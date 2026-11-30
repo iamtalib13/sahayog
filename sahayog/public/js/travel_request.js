@@ -46,4 +46,13 @@ frappe.ui.form.on("Travel Request", {
             });
         }
     },
+
+    // Persist typed approver remarks (and any other unsaved edits) before the
+    // workflow action reloads the document from the database, otherwise the
+    // remark typed in the form would be discarded.
+    before_workflow_action(frm) {
+        if (frm.is_dirty()) {
+            return frm.save();
+        }
+    },
 });
