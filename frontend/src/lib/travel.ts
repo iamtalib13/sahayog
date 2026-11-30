@@ -467,10 +467,30 @@ export async function applyTravelWorkflow(
   action: string,
   remarks?: string,
 ): Promise<unknown> {
-  const doc: Record<string, unknown> = { doctype: DOCTYPE, name }
-  if (remarks && remarks.trim()) doc.approver_remarks = remarks.trim()
+  const trimmed = remarks?.trim()
+  if (trimmed) {
+    // `apply_workflow` reloads the doc from the database, so a remark passed
+    // inside its doc payload would be discarded. Persist it first.
+    await call('frappe.client.set_value', {
+      doctype: DOCTYPE,
+      name,
+      fieldname: 'approver_remarks',
+      value: trimmed,
+    })
+    // Keep a per-approval audit trail in the document timeline (visible in
+    // Desk too), since `approver_remarks` is a single field that gets
+    // overwritten by the next approver.
+    const user = travelStore.user
+    await call('frappe.desk.form.utils.add_comment', {
+      reference_doctype: DOCTYPE,
+      reference_name: name,
+      content: `${action}: ${trimmed}`,
+      comment_email: user,
+      comment_by: user,
+    }).catch(() => undefined)
+  }
   return call('frappe.model.workflow.apply_workflow', {
-    doc: JSON.stringify(doc),
+    doc: JSON.stringify({ doctype: DOCTYPE, name }),
     action,
   })
 }
