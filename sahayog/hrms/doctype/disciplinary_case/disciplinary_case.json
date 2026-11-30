@@ -220,11 +220,15 @@
   },
   {
    "allow_on_submit": 1,
+   "fetch_from": "employee_id.company_email",
+   "fetch_if_empty": 1,
    "fieldname": "employee_email",
    "fieldtype": "Data",
    "label": "Employee Email"
   },
   {
+   "fetch_from": "employee_id.personal_email",
+   "fetch_if_empty": 1,
    "fieldname": "personal_email",
    "fieldtype": "Data",
    "label": "Personal Email"
