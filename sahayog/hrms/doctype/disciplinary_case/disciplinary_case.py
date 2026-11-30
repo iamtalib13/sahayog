@@ -246,7 +246,7 @@ def get_employee_email(employee):
     try:
         dc_email = frappe.db.get_value(
             "Disciplinary Case",
-            {"employee_id": employee, "employee_email": ["not in", ["", None]]},
+            {"employee_id": employee, "employee_email": ["not in", [""]]},
             "employee_email",
             order_by="modified desc",
         )
@@ -254,7 +254,7 @@ def get_employee_email(employee):
             return dc_email
         dc_personal = frappe.db.get_value(
             "Disciplinary Case",
-            {"employee_id": employee, "personal_email": ["not in", ["", None]]},
+            {"employee_id": employee, "personal_email": ["not in", [""]]},
             "personal_email",
             order_by="modified desc",
         )
