@@ -40,6 +40,7 @@ frappe.ui.form.on("Branch Visit Review", {
 		// set_visit_details_access(frm);
 		set_visitor_signoff_access(frm);
 		set_branch_head_signoff_access(frm);
+		set_admin_status_actions(frm);
 		if (frm.doc.template) {
 			render_checklist(frm, frm.doc.template);
 		} else if (frm.doc.responses && frm.doc.responses.length > 0) {
@@ -265,6 +266,54 @@ function set_signoff_access(frm, flag_field, value, method, arg_name) {
 			frm.set_df_property(flag_field, "read_only", can_sign ? 0 : 1);
 		},
 	});
+}
+
+function set_admin_status_actions(frm) {
+	if (frm.is_new() || !frm.doc.name) return;
+
+	const isAdmin = ["Administration", "Admin"].includes(frm.doc.department) || !!frm._bvr_is_admin_template;
+	if (!isAdmin) return;
+
+	if (frm.doc.docstatus === 1 && frm.doc.status === "Pending from BM") {
+		frappe.call({
+			method: "sahayog.branch_visit_review.api.can_branch_head_sign_off",
+			args: { branch: frm.doc.branch },
+			callback: function (r) {
+				if (!r.message) return;
+				frm.add_custom_button(__("Send to CFO"), function () {
+					frappe.confirm(__("Send this review to CFO?"), function () {
+						frm.call({
+							method: "set_admin_review_status",
+							doc: frm.doc,
+							args: { status: "Pending from CFO" },
+							freeze: true,
+							callback: function () {
+								frm.reload_doc();
+							},
+						});
+					});
+				}).addClass("btn-primary");
+			},
+		});
+	}
+
+	if (frm.doc.docstatus === 1 && frm.doc.status === "Pending from CFO") {
+		const isCFO = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("CFO");
+		if (!isCFO) return;
+		frm.add_custom_button(__("Accept by CFO"), function () {
+			frappe.confirm(__("Mark this review as Accepted by CFO?"), function () {
+				frm.call({
+					method: "set_admin_review_status",
+					doc: frm.doc,
+					args: { status: "Accepted by CFO" },
+					freeze: true,
+					callback: function () {
+						frm.reload_doc();
+					},
+				});
+			});
+		}).addClass("btn-primary");
+	}
 }
 
 function bindCustomEvents(frm, $row, cat, $area) {
