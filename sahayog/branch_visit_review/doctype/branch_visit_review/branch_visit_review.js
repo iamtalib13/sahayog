@@ -43,6 +43,7 @@ frappe.ui.form.on("Branch Visit Review", {
 		set_visitor_signoff_access(frm);
 		set_branch_head_signoff_access(frm);
 		set_admin_status_actions(frm);
+		render_status_flow(frm);
 		if (frm.doc.template) {
 			render_checklist(frm, frm.doc.template);
 		} else if (frm.doc.responses && frm.doc.responses.length > 0) {
@@ -268,6 +269,42 @@ function set_signoff_access(frm, flag_field, value, method, arg_name) {
 			frm.set_df_property(flag_field, "read_only", can_sign ? 0 : 1);
 		},
 	});
+}
+
+function render_status_flow(frm) {
+	const field = frm.fields_dict.status_flow;
+	if (!field) return;
+
+	const is_admin_user = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
+	const is_admin_dept = ["Administration", "Admin"].includes(frm.doc.department);
+	if (!is_admin_user || !is_admin_dept) {
+		frm.set_df_property("status_flow", "hidden", 1);
+		field.$wrapper.empty();
+		return;
+	}
+
+	frm.set_df_property("status_flow", "hidden", 0);
+	const steps = ["Draft", "Pending from BM", "Pending from CFO", "Accepted by CFO"];
+	const current = frm.doc.status || "Draft";
+	const current_idx = Math.max(steps.indexOf(current), 0);
+
+	let html = "<div class='bvr-status-flow' style='display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f8f9fb;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:12px;flex-wrap:wrap;'>";
+	steps.forEach(function (step, i) {
+		const done = i < current_idx;
+		const active = i === current_idx;
+		const bg = active ? "#5e64ff" : done ? "#28a745" : "#e9ecef";
+		const color = (active || done) ? "#fff" : "#6c7680";
+		const border = active ? "#5e64ff" : done ? "#28a745" : "#d1d8e0";
+		html += "<div style='display:flex;align-items:center;gap:8px;'>";
+		html += "<span style='display:inline-flex;align-items:center;justify-content:center;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;background:" + bg + ";color:" + color + ";border:1px solid " + border + ";white-space:nowrap;'>" + frappe.utils.escape_html(step) + "</span>";
+		if (i < steps.length - 1) {
+			html += "<span style='color:" + (done ? "#28a745" : "#adb5bd") + ";font-size:14px;font-weight:700;'>&rarr;</span>";
+		}
+		html += "</div>";
+	});
+	html += "</div>";
+
+	field.$wrapper.html(html);
 }
 
 function set_admin_status_actions(frm) {
