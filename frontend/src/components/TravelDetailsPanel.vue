@@ -31,6 +31,8 @@ const emit = defineEmits<{ close: [] }>()
 const remarks = ref('')
 const acting = ref(false)
 const actionError = ref('')
+const confirmOpen = ref(false)
+const pendingAction = ref('')
 
 const currentUser = computed(() => travelStore.user)
 const currentEmployee = computed(() => travelStore.employee?.name || '')
@@ -80,7 +82,35 @@ const availableActions = computed(() => {
   return actions
 })
 
+// Show the "awaiting you" hint only when this user can actually act on the
+// request, so other approvers do not see a misleading message.
+const awaitingMyApproval = computed(() => {
+  const state = props.request?.workflow_state
+  if (!state || state === STATES.draft || state === STATES.approved || state === STATES.rejected) {
+    return false
+  }
+  return availableActions.value.length > 0
+})
+
 async function runAction(action: string) {
+  if (!props.request || acting.value) return
+  actionError.value = ''
+
+  // Rejections must carry a reason and need explicit confirmation.
+  if (isRejectAction(action)) {
+    if (!remarks.value.trim()) {
+      actionError.value = 'Please add a reason before rejecting this request.'
+      return
+    }
+    pendingAction.value = action
+    confirmOpen.value = true
+    return
+  }
+
+  await executeAction(action)
+}
+
+async function executeAction(action: string) {
   if (!props.request || acting.value) return
   acting.value = true
   actionError.value = ''
@@ -95,6 +125,22 @@ async function runAction(action: string) {
   } finally {
     acting.value = false
   }
+}
+
+function isRejectAction(action: string): boolean {
+  return action.toLowerCase().includes('reject')
+}
+
+function cancelReject() {
+  confirmOpen.value = false
+  pendingAction.value = ''
+}
+
+async function confirmReject() {
+  const action = pendingAction.value
+  confirmOpen.value = false
+  pendingAction.value = ''
+  if (action) await executeAction(action)
 }
 
 function actionTone(tone: string): string {
@@ -112,6 +158,8 @@ watch(
   () => {
     remarks.value = ''
     actionError.value = ''
+    confirmOpen.value = false
+    pendingAction.value = ''
   },
 )
 
@@ -143,6 +191,14 @@ const deskUrl = computed(() =>
 
     <div class="flex-1 px-[22px] pb-5 pt-4">
       <StatusBadge :state="request.workflow_state" :full="true" />
+
+      <div
+        v-if="awaitingMyApproval"
+        class="mt-3 flex items-center gap-2 rounded-[6px] bg-[#FFF7E8] px-3 py-2 text-[11px] font-medium leading-[14px] text-[#936416]"
+      >
+        <span class="h-[7px] w-[7px] shrink-0 rounded-full bg-[#B17A1E]" />
+        Awaiting your approval
+      </div>
 
       <p class="mt-5 text-[22px] font-semibold leading-[27px] text-[#172B4D]">
         {{ request.from_city || '—' }} → {{ request.to_city || '—' }}
@@ -214,6 +270,12 @@ const deskUrl = computed(() =>
         <p class="mt-2 text-[12px] font-medium leading-[15px] text-[#172B4D]">
           {{ formatCurrency(request.advance_amount) }}
         </p>
+        <p
+          v-if="request.advance_justification"
+          class="mt-1 text-[10px] leading-[14px] text-[#68778D]"
+        >
+          {{ request.advance_justification }}
+        </p>
       </div>
 
       <div v-if="request.deviation_requested" class="mt-6">
@@ -246,7 +308,7 @@ const deskUrl = computed(() =>
         <textarea
           v-model="remarks"
           rows="2"
-          placeholder="Approver remarks (optional)"
+          placeholder="Approver remarks (required to reject)"
           class="mt-2 w-full rounded-[6px] border border-[#E5EAF1] bg-white px-3 py-2 text-[12px] leading-[16px] text-[#172B4D] placeholder:text-[#68778D] focus:border-[#2563EB] focus:outline-none"
         />
         <p v-if="actionError" class="mt-2 text-[11px] leading-[14px] text-[#B42318]">
@@ -283,5 +345,50 @@ const deskUrl = computed(() =>
         View travel request <span aria-hidden="true">→</span>
       </a>
     </div>
+
+    <Teleport to="body">
+      <div
+        v-if="confirmOpen"
+        class="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-4 sm:items-center"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reject-confirm-title"
+      >
+        <div class="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
+          <p
+            id="reject-confirm-title"
+            class="text-[15px] font-semibold leading-[19px] text-[#172B4D]"
+          >
+            Reject travel request?
+          </p>
+          <p class="mt-2 text-[12px] leading-[17px] text-[#68778D]">
+            {{ request.name }} will be rejected and the employee will need to
+            resubmit. Your reason will be saved in the timeline.
+          </p>
+          <p
+            class="mt-4 rounded-[6px] bg-[#F8FAFC] px-3 py-2 text-[12px] leading-[17px] text-[#172B4D]"
+          >
+            “{{ remarks.trim() }}”
+          </p>
+          <div class="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              class="inline-flex h-10 items-center rounded-[6px] border border-[#E5EAF1] bg-white px-4 text-[12px] font-medium leading-[15px] text-[#172B4D] hover:bg-[#F8FAFC]"
+              @click="cancelReject"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              :disabled="acting"
+              class="inline-flex h-10 items-center rounded-[6px] bg-[#B42318] px-4 text-[12px] font-medium leading-[15px] text-white hover:bg-[#9a1c13] disabled:opacity-50"
+              @click="confirmReject"
+            >
+              Reject request
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
