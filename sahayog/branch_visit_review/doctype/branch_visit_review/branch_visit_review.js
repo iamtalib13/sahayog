@@ -284,15 +284,15 @@ function render_status_flow(frm) {
 	}
 
 	frm.set_df_property("status_flow", "hidden", 0);
-	const steps = ["Draft", "Pending from BM", "Pending from CFO", "Accepted by CFO"];
+	const steps = ["Draft", "Pending from BM", "Pending from CFO"];
+	const status_order = ["Draft", "Pending from BM", "Pending from CFO", "Accepted by CFO"];
 	const current = frm.doc.status || "Draft";
-	const current_idx = Math.max(steps.indexOf(current), 0);
+	const current_idx = Math.max(status_order.indexOf(current), 0);
 
 	let html = "<div class='bvr-status-flow' style='display:flex;align-items:stretch;width:100%;gap:0;background:#fff;border:1px solid #e6e9ef;border-radius:8px;margin-bottom:10px;overflow:hidden;'>";
 	steps.forEach(function (step, i) {
-		const active = i === current_idx;
-		const done = i < current_idx || (active && step === "Accepted by CFO");
-		const is_active = active && !done;
+		const done = current_idx > i || (current_idx === status_order.length - 1 && i === steps.length - 1);
+		const is_active = current_idx === i && !done;
 		const is_last = i === steps.length - 1;
 		const bg = is_active ? "#f5f6ff" : done ? "#f2fbf5" : "#fcfcfd";
 		const title_color = is_active ? "#4338ca" : done ? "#15803d" : "#667085";
@@ -302,10 +302,7 @@ function render_status_flow(frm) {
 		const icon = done ? "&#10003;" : (i + 1);
 		const state_label = is_active ? "Current" : done ? "Done" : "Upcoming";
 		const border_right = is_last ? "none" : "1px solid #eceff3";
-		let display_step = (done && !is_last && step.startsWith("Pending from ")) ? step.replace("Pending from ", "Accepted by ") : step;
-		if (done && !is_last && display_step === steps[steps.length - 1]) {
-			display_step = step;
-		}
+		const display_step = (done && step.startsWith("Pending from ")) ? step.replace("Pending from ", "Accepted by ") : step;
 
 		html += "<div style='flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:" + bg + ";border-right:" + border_right + ";'>";
 		html += "<span style='flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:" + dot_bg + ";color:" + dot_color + ";box-shadow:" + (is_active ? "0 0 0 3px rgba(94,100,255,.12)" : "none") + ";'>" + icon + "</span>";
