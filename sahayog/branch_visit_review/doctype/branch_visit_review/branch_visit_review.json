@@ -7,6 +7,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "status_flow",
   "visit_details_section",
   "branch",
   "branch_code",
@@ -256,22 +257,25 @@
    "label": "Department"
   },
   {
+   "allow_on_submit": 1,
    "default": "Draft",
    "fieldname": "status",
    "fieldtype": "Select",
-   "in_list_view": 0,
-   "in_standard_filter": 0,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Status",
    "options": "Draft\nPending from BM\nPending from CFO\nAccepted by CFO",
-   "allow_on_submit": 1,
-   "read_only": 1,
-   "permlevel": 1
+   "read_only": 1
+  },
+  {
+   "fieldname": "status_flow",
+   "fieldtype": "HTML"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-30 17:46:49.381261",
+ "modified": "2026-12-01 11:29:50.422973",
  "modified_by": "Administrator",
  "module": "Branch Visit Review",
  "name": "Branch Visit Review",
@@ -304,12 +308,6 @@
    "role": "All",
    "share": 1,
    "submit": 1,
-   "write": 1
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "System Manager",
    "write": 1
   }
  ],
