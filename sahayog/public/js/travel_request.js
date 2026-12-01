@@ -51,8 +51,24 @@ frappe.ui.form.on("Travel Request", {
     // workflow action reloads the document from the database, otherwise the
     // remark typed in the form would be discarded.
     before_workflow_action(frm) {
+        const action = frm.selected_workflow_action || "";
+        if (
+            action.toLowerCase().includes("reject") &&
+            !(frm.doc.approver_remarks || "").trim()
+        ) {
+            // Frappe freezes the form before this hook; release it since we
+            // are blocking the action.
+            frappe.dom.unfreeze();
+            frappe.throw(
+                __(
+                    "Please add a reason in Approver Remarks before rejecting this travel request."
+                )
+            );
+            return;
+        }
         if (frm.is_dirty()) {
             return frm.save();
         }
+        return;
     },
 });
