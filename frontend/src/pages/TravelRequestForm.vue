@@ -678,7 +678,7 @@ function cancel() {
     <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
       <button
         type="button"
-        class="mr-auto text-[12px] font-medium leading-[15px] text-[#68778D] hover:text-[#172B4D]"
+        class="mr-auto inline-flex min-h-[40px] items-center px-1 text-[12px] font-medium leading-[15px] text-[#68778D] hover:text-[#172B4D]"
         @click="cancel"
       >
         Cancel
