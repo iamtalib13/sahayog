@@ -115,6 +115,7 @@
    "label": "Review Checklist"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "responses",
    "fieldtype": "Table",
    "label": "Review Responses",
@@ -126,6 +127,7 @@
    "label": "Action Items"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "action_items",
    "fieldtype": "Table",
    "label": "Action Items",
@@ -137,16 +139,19 @@
    "label": "Summary & Rating"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "key_strengths",
    "fieldtype": "Small Text",
    "label": "Key Strengths (Top 3)"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "areas_requiring_attention",
    "fieldtype": "Small Text",
    "label": "Areas Requiring Attention (Top 3)"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "overall_assessment",
    "fieldtype": "Select",
    "label": "Overall Assessment",
@@ -158,6 +163,7 @@
    "label": "Sign-Off"
   },
   {
+   "allow_on_submit": 1,
    "default": "0",
    "fieldname": "visitor_signoff",
    "fieldtype": "Check",
@@ -181,6 +187,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "allow_on_submit": 1,
    "default": "0",
    "fieldname": "branch_head_signoff",
    "fieldtype": "Check",
@@ -193,6 +200,7 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "leadership_remarks",
    "fieldtype": "Text",
    "label": "Leadership Remarks"
