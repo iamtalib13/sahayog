@@ -67,6 +67,8 @@ class BranchVisitReview(Document):
 		self.validate_visitor_signoff()
 		self.validate_branch_head_signoff()
 		self.validate_admin_status_flow()
+		self.validate_department_edit_access()
+		self.validate_edit_allowed_for_status()
 
 	def before_submit(self):
 		self.validate_responses()
@@ -140,10 +142,59 @@ class BranchVisitReview(Document):
 		user = frappe.session.user
 		return user == "Administrator" or "CFO" in frappe.get_roles(user)
 
+	def validate_edit_allowed_for_status(self):
+		"""Block non-Administration users from editing once the doc is submitted
+		and status has moved beyond Draft (i.e. Pending from BM / Pending from CFO /
+		Accepted by CFO).  Administration users are always allowed."""
+		# Only applies to submitted docs
+		if self.docstatus != 1:
+			return
+
+		# Skip when the status-transition method itself is saving
+		if self.flags.get("ignore_department_edit_access"):
+			return
+
+		locked_statuses = {"Pending from BM", "Pending from CFO", "Accepted by CFO"}
+		if (self.get("status") or "Draft") not in locked_statuses:
+			return
+
+		user = frappe.session.user
+		if user == "Administrator":
+			return
+
+		user_dept = frappe.db.get_value("Employee", {"user_id": user}, "department")
+		if user_dept in ("Administration", "Admin"):
+			return
+
+		frappe.throw(
+			_("This Branch Visit Review is locked for editing. Only Administration users can make changes at status '{0}'.").format(
+				self.status
+			),
+			frappe.PermissionError,
+		)
+
+	def validate_department_edit_access(self):
+		if self.department not in ("Administration", "Admin"):
+			return
+		if self.flags.get("ignore_department_edit_access"):
+			return
+
+		user = frappe.session.user
+		if user == "Administrator":
+			return
+
+		user_dept = frappe.db.get_value("Employee", {"user_id": user}, "department")
+		if user_dept not in ("Administration", "Admin"):
+			frappe.throw(
+				_("Only users from the Administration department can edit this Branch Visit Review."),
+				frappe.PermissionError,
+			)
+
 	@frappe.whitelist()
 	def set_admin_review_status(self, status):
 		if not self.is_admin_review():
 			frappe.throw(_("Status flow applies only to Administration/Admin Branch Visit Reviews."))
+		self.flags.ignore_department_edit_access = True
 		self.status = status
 		self.save(ignore_permissions=True)
 		return self.get("status")
