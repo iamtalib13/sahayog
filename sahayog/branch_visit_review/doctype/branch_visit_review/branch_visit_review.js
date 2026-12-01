@@ -30,6 +30,8 @@ function log_matching_branch_visit_template(frm) {
 
 frappe.ui.form.on("Branch Visit Review", {
 	refresh(frm) {
+		const is_admin = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
+		frm.set_df_property("status", "hidden", is_admin ? 0 : 1);
 		if (frappe.session.user !== "Administrator") {
 			frm.set_df_property("review_section", "hidden", 1);
 			frm.set_df_property("action_section", "hidden", 1);
