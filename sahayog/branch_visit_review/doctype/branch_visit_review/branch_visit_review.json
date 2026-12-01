@@ -259,12 +259,13 @@
    "default": "Draft",
    "fieldname": "status",
    "fieldtype": "Select",
-   "in_list_view": 1,
-   "in_standard_filter": 1,
+   "in_list_view": 0,
+   "in_standard_filter": 0,
    "label": "Status",
    "options": "Draft\nPending from BM\nPending from CFO\nAccepted by CFO",
    "allow_on_submit": 1,
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   }
  ],
  "index_web_pages_for_search": 1,
@@ -303,6 +304,12 @@
    "role": "All",
    "share": 1,
    "submit": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
    "write": 1
   }
  ],
