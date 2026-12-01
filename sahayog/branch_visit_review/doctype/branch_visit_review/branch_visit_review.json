@@ -311,6 +311,23 @@
  "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": [],
+ "states": [
+  {
+   "color": "Gray",
+   "title": "Draft"
+  },
+  {
+   "color": "Orange",
+   "title": "Pending from BM"
+  },
+  {
+   "color": "Yellow",
+   "title": "Pending from CFO"
+  },
+  {
+   "color": "Green",
+   "title": "Accepted by CFO"
+  }
+ ],
  "title_field": "branch"
 }
