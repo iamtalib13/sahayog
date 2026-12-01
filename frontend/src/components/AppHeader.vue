@@ -104,6 +104,26 @@ const employeeRole = computed(() => {
           <path d="M3 4.5 6 7.5 9 4.5" />
         </svg>
       </a>
+
+      <a
+        href="/app/sahayog-home"
+        class="flex h-8 w-8 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC]"
+        aria-label="Home"
+        title="Home"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          class="h-[18px] w-[18px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3.2 8.7 10 3.1l6.8 5.6" />
+          <path d="M5.1 8v8.4h9.8V8" />
+        </svg>
+      </a>
     </div>
   </header>
 </template>
