@@ -72,8 +72,19 @@ class BranchVisitReview(Document):
 
 	def before_submit(self):
 		self.validate_responses()
+		self.validate_signoffs_before_submit()
 		if self.is_admin_review() and (self.get("status") or "Draft") == "Draft":
 			self.status = "Pending from BM"
+
+	def validate_signoffs_before_submit(self):
+		"""For non-admin reviews, both sign-offs are required before submission.
+		For admin reviews, sign-offs are checked at the Pending from BM → Pending from CFO transition instead."""
+		if self.is_admin_review():
+			return
+		if not self.visitor_signoff:
+			frappe.throw(_("Visitor Sign-Off is required before submitting this review."))
+		if not self.branch_head_signoff:
+			frappe.throw(_("Branch Head Sign-Off is required before submitting this review."))
 
 	def validate_responses(self):
 		if not self.responses:
@@ -122,6 +133,10 @@ class BranchVisitReview(Document):
 		if prev_status == "Pending from BM" and status == "Pending from CFO":
 			if not self._can_bm_transition_status():
 				frappe.throw(_("Only the Branch Manager can move this review to Pending from CFO."), frappe.PermissionError)
+			if not self.visitor_signoff:
+				frappe.throw(_("Visitor Sign-Off is required before moving this review to Pending from CFO."))
+			if not self.branch_head_signoff:
+				frappe.throw(_("Branch Head Sign-Off is required before moving this review to Pending from CFO."))
 			return
 
 		if prev_status == "Pending from CFO" and status == "Accepted by CFO":
