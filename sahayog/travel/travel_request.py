@@ -23,6 +23,7 @@ def validate(doc, method=None):
     validate_manager(doc)
     validate_advance(doc)
     validate_deviation(doc)
+    validate_rejection_remarks(doc)
     show_policy_hints(doc)
 
 
@@ -83,6 +84,25 @@ def validate_deviation(doc):
     if cint(doc.deviation_requested) and not doc.deviation_reason:
         frappe.throw(
             _("Deviation Reason is required when Deviation Requested is checked.")
+        )
+
+
+def validate_rejection_remarks(doc):
+    """A rejection must always carry a reason.
+
+    The portal enforces this before calling the workflow, but Desk users and
+    direct API calls can bypass the UI, so validate it here as well.
+    """
+    if doc.get("workflow_state") != REJECTED:
+        return
+
+    previous = doc.get_doc_before_save()
+    if previous and previous.get("workflow_state") == REJECTED:
+        return
+
+    if not (doc.get("approver_remarks") or "").strip():
+        frappe.throw(
+            _("Please add a reason in Approver Remarks before rejecting this travel request.")
         )
 
 
