@@ -133,7 +133,7 @@ const deskUrl = computed(() =>
       <button
         v-if="closable"
         type="button"
-        class="-mr-1 flex h-7 w-7 items-center justify-center rounded-md text-[19px] leading-none text-[#68778D] hover:bg-[#F8FAFC]"
+        class="-mr-1 flex h-9 w-9 items-center justify-center rounded-md text-[19px] leading-none text-[#68778D] hover:bg-[#F8FAFC] sm:h-7 sm:w-7"
         aria-label="Close details"
         @click="$emit('close')"
       >
@@ -258,7 +258,7 @@ const deskUrl = computed(() =>
             :key="action.action"
             type="button"
             :disabled="acting"
-            class="inline-flex h-[34px] items-center justify-center rounded-[6px] border px-3 text-[11px] font-medium leading-[13px] disabled:opacity-50"
+            class="inline-flex min-h-[40px] items-center justify-center rounded-[6px] border px-4 text-[12px] font-medium leading-[13px] disabled:opacity-50 sm:min-h-0 sm:h-[34px] sm:px-3 sm:text-[11px]"
             :class="actionTone(action.tone)"
             @click="runAction(action.action)"
           >
@@ -272,13 +272,13 @@ const deskUrl = computed(() =>
       <RouterLink
         v-if="request.workflow_state === 'Draft'"
         :to="`/requests/${request.name}/edit`"
-        class="mb-2 flex h-[38px] items-center justify-center gap-2 rounded-[6px] border border-[#E5EAF1] bg-white text-[12px] font-medium leading-[15px] text-[#172B4D] hover:bg-[#F8FAFC]"
+        class="mb-2 flex h-11 items-center justify-center gap-2 rounded-[6px] border border-[#E5EAF1] bg-white text-[12px] font-medium leading-[15px] text-[#172B4D] hover:bg-[#F8FAFC] sm:h-[38px]"
       >
         Edit draft <span aria-hidden="true">→</span>
       </RouterLink>
       <a
         :href="deskUrl"
-        class="flex h-[38px] items-center justify-center gap-2 rounded-[6px] bg-[#2563EB] text-[12px] font-medium leading-[15px] text-white hover:bg-[#1d4fd8]"
+        class="flex h-11 items-center justify-center gap-2 rounded-[6px] bg-[#2563EB] text-[12px] font-medium leading-[15px] text-white hover:bg-[#1d4fd8] sm:h-[38px]"
       >
         View travel request <span aria-hidden="true">→</span>
       </a>
