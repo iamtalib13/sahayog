@@ -19,7 +19,57 @@ const headClass =
 </script>
 
 <template>
-  <div class="overflow-x-auto touch-pan-x">
+  <!-- Mobile: card list instead of a horizontally scrolling table. -->
+  <div class="divide-y divide-[#E5EAF1] md:hidden">
+    <div v-for="row in rows" :key="row.name" class="px-4 py-4">
+      <div class="flex items-start justify-between gap-3">
+        <span class="text-[12px] font-semibold leading-[15px] text-[#2563EB]">
+          {{ row.name }}
+        </span>
+        <StatusBadge :state="row.workflow_state" />
+      </div>
+
+      <p v-if="showEmployee" class="mt-2 truncate text-[13px] font-medium leading-[16px] text-[#172B4D]">
+        {{ toTitleCase(row.employee_name) || '—' }}
+        <span class="font-normal text-[#68778D]"> · {{ row.travel_type || 'Domestic' }} travel</span>
+      </p>
+
+      <p class="mt-1 truncate text-[13px] font-medium leading-[16px] text-[#172B4D]">
+        {{ row.from_city || '—' }} → {{ row.to_city || '—' }}
+      </p>
+
+      <p class="mt-1 text-[12px] leading-[15px] text-[#68778D]">
+        {{ formatRange(row.departure_date, row.return_date) }}
+        · {{ tripDays(row.departure_date, row.return_date) }} days
+        <template v-if="!showEmployee">
+          · Submitted {{ formatDate(row.creation) }}
+        </template>
+      </p>
+
+      <p v-if="row.purpose_of_travel" class="mt-1 truncate text-[12px] leading-[15px] text-[#68778D]">
+        {{ row.purpose_of_travel }}
+      </p>
+
+      <div class="mt-2 flex flex-wrap items-center gap-x-5">
+        <button
+          type="button"
+          class="inline-flex min-h-[44px] items-center text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
+          @click="$emit('select', row)"
+        >
+          View details →
+        </button>
+        <RouterLink
+          v-if="row.workflow_state === 'Draft'"
+          :to="`/requests/${row.name}/edit`"
+          class="inline-flex min-h-[44px] items-center text-[12px] font-medium leading-[15px] text-[#68778D] hover:text-[#2563EB] hover:underline"
+        >
+          Edit draft →
+        </RouterLink>
+      </div>
+    </div>
+  </div>
+
+  <div class="hidden overflow-x-auto touch-pan-x md:block">
     <table
       class="w-full border-collapse text-left"
       :class="showEmployee ? 'min-w-[880px]' : 'min-w-[780px]'"
