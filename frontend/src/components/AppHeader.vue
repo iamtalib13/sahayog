@@ -23,12 +23,12 @@ const employeeRole = computed(() => {
 
 <template>
   <header
-    class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[#E5EAF1] bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8"
+    class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[#E5EAF1] bg-white/95 px-3 backdrop-blur sm:px-6 lg:px-8"
   >
-    <div class="flex min-w-0 items-center gap-3">
+    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
       <button
         type="button"
-        class="-ml-1 flex h-9 w-9 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC] lg:hidden"
+        class="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC] lg:hidden"
         aria-label="Open navigation"
         @click="$emit('toggleNav')"
       >
@@ -54,7 +54,7 @@ const employeeRole = computed(() => {
       </div>
     </div>
 
-    <div class="flex items-center gap-3 sm:gap-4">
+    <div class="flex items-center gap-1 sm:gap-3 lg:gap-4">
       <span
         class="hidden rounded-[4px] bg-[#F1F4F8] px-2 py-1 text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#68778D] sm:inline-flex"
       >
@@ -63,7 +63,7 @@ const employeeRole = computed(() => {
 
       <button
         type="button"
-        class="flex h-8 w-8 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC]"
+        class="flex h-10 w-10 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC] sm:h-8 sm:w-8"
         aria-label="Notifications"
       >
         <svg
@@ -82,7 +82,7 @@ const employeeRole = computed(() => {
 
       <a
         href="/app/user"
-        class="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-[#F8FAFC]"
+        class="flex min-h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-md px-1 py-1 hover:bg-[#F8FAFC] sm:min-h-0 sm:min-w-0 sm:justify-start"
       >
         <span class="hidden min-w-0 text-right sm:block">
           <span class="block max-w-[190px] truncate text-[12px] font-medium leading-[15px] text-[#172B4D]">
@@ -107,7 +107,7 @@ const employeeRole = computed(() => {
 
       <a
         href="/app/sahayog-home"
-        class="flex h-8 w-8 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC]"
+        class="flex h-10 w-10 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC] sm:h-8 sm:w-8"
         aria-label="Home"
         title="Home"
       >
