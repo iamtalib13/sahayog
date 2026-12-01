@@ -210,7 +210,7 @@ function previousPage() {
     <section
       class="mt-8 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
     >
-      <div class="relative overflow-x-auto border-b border-[#E5EAF1]">
+      <div class="scrollbar-hide relative overflow-x-auto border-b border-[#E5EAF1]">
         <div class="flex min-w-max items-center gap-7 px-[22px]">
           <button
             v-for="tab in REQUEST_TABS"
@@ -266,14 +266,14 @@ function previousPage() {
             v-model="search"
             type="search"
             placeholder="Search by request ID, employee or route"
-            class="h-[38px] w-full rounded-[6px] border border-[#E5EAF1] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#172B4D] placeholder:text-[#68778D] focus:border-[#2563EB] focus:outline-none"
+            class="h-11 w-full rounded-[6px] border border-[#E5EAF1] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#172B4D] placeholder:text-[#68778D] focus:border-[#2563EB] focus:outline-none sm:h-[38px]"
           />
         </div>
 
         <div class="relative w-full sm:w-auto sm:ml-auto">
           <select
             v-model="dateFilter"
-            class="h-[38px] w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+            class="h-11 w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB] sm:h-[38px]"
             aria-label="Filter by date"
           >
             <option value="all">All dates</option>
@@ -290,7 +290,7 @@ function previousPage() {
         <div class="relative w-full sm:w-auto">
           <select
             v-model="statusFilter"
-            class="h-[38px] w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+            class="h-11 w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB] sm:h-[38px]"
             aria-label="Filter by status"
           >
             <option value="all">All statuses</option>
@@ -310,12 +310,6 @@ function previousPage() {
         show-employee
         @select="openDetails"
       />
-      <p
-        v-if="pageRows.length"
-        class="px-[22px] pb-2 pt-1 text-[10px] leading-[12px] text-[#68778D] sm:hidden"
-      >
-        Swipe horizontally to view all columns.
-      </p>
       <EmptyState
         v-else
         title="No requests found"
@@ -333,7 +327,7 @@ function previousPage() {
         <div class="ml-auto flex items-center gap-2">
           <button
             type="button"
-            class="h-[38px] rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
+            class="h-10 rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="page === 1"
             @click="previousPage"
           >
@@ -344,7 +338,7 @@ function previousPage() {
             v-for="number in pageNumbers"
             :key="number"
             type="button"
-            class="h-[38px] w-[34px] rounded-[6px] text-[12px]"
+            class="h-10 w-10 rounded-[6px] text-[12px]"
             :class="
               number === page
                 ? 'bg-[#EFF5FF] font-semibold text-[#2563EB]'
@@ -357,7 +351,7 @@ function previousPage() {
 
           <button
             type="button"
-            class="h-[38px] rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
+            class="h-10 rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="page === pageCount"
             @click="nextPage"
           >
