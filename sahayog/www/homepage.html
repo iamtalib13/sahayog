@@ -148,7 +148,7 @@
       }
 
       .icon-grid {
-        grid-template-columns: repeat(4, 1fr) !important;
+        grid-template-columns: repeat(3, 1fr) !important;
         gap: 0.75rem 0.35rem !important;
       }
 
@@ -536,23 +536,27 @@
       .tab-bar {
         gap: 0.35rem !important;
         margin-bottom: 0.65rem !important;
-        overflow-x: auto !important;
-        flex-wrap: nowrap !important;
-        -webkit-overflow-scrolling: touch !important;
-        scrollbar-width: none !important;
-        padding-bottom: 4px !important;
+        flex-wrap: wrap !important;
+        overflow-x: visible !important;
+        padding-bottom: 0 !important;
       }
 
-      .tab-bar::-webkit-scrollbar {
-        display: none !important;
+      .search-inline-wrapper {
+        width: 100% !important;
       }
 
       .search-inline-input {
-        width: 160px !important;
+        width: 100% !important;
+        font-size: 16px !important;
       }
 
       .search-inline-input:focus {
-        width: 190px !important;
+        width: 100% !important;
+      }
+
+      .tab-btn {
+        min-height: 38px !important;
+        padding: 0.4rem 0.85rem !important;
       }
     }
 
