@@ -90,7 +90,7 @@ function departureDate(row: TravelRequestRow): Date | null {
       />
     </div>
 
-    <div class="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4 xl:gap-6">
+    <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4 xl:gap-6">
       <KpiCard
         label="Total requests"
         :value="totalLabel"
@@ -132,7 +132,7 @@ function departureDate(row: TravelRequestRow): Date | null {
         </div>
         <RouterLink
           to="/calendar"
-          class="text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
+          class="inline-flex min-h-[40px] items-center text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
         >
           View calendar →
         </RouterLink>
@@ -197,7 +197,7 @@ function departureDate(row: TravelRequestRow): Date | null {
             </span>
             <button
               type="button"
-              class="mt-2 block text-[10px] leading-[12px] text-[#68778D] hover:text-[#2563EB]"
+              class="mt-1 flex min-h-[40px] items-center text-[11px] leading-[13px] text-[#68778D] hover:text-[#2563EB]"
               @click="openDetails(trip)"
             >
               {{ trip.name }}
@@ -222,7 +222,7 @@ function departureDate(row: TravelRequestRow): Date | null {
         </h2>
         <RouterLink
           to="/requests"
-          class="text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
+          class="inline-flex min-h-[40px] items-center text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
         >
           View all requests →
         </RouterLink>
