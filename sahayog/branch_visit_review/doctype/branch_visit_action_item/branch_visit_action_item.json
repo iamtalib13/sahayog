@@ -20,6 +20,7 @@
  ],
  "fields": [
   {
+   "allow_on_submit": 1,
    "columns": 3,
    "fieldname": "action_item",
    "fieldtype": "Data",
@@ -27,6 +28,7 @@
    "label": "Action Item"
   },
   {
+   "allow_on_submit": 1,
    "columns": 2,
    "fieldname": "responsible",
    "fieldtype": "Data",
@@ -34,6 +36,7 @@
    "label": "Responsible"
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "default": "Medium",
    "fieldname": "priority",
@@ -43,6 +46,7 @@
    "options": "\nHigh\nMedium\nLow"
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "fieldname": "tat",
    "fieldtype": "Date",
@@ -50,24 +54,28 @@
    "label": "Target Date (TAT)"
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "fieldname": "stage_2_tat",
    "fieldtype": "Date",
    "label": "Stage 2 TAT"
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "fieldname": "stage_3_tat",
    "fieldtype": "Date",
    "label": "Stage 3 TAT"
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "fieldname": "stage_4_tat",
    "fieldtype": "Date",
    "label": "Stage 4 TAT"
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "default": "Open",
    "fieldname": "status",
@@ -77,6 +85,7 @@
    "options": "Open\nIn Progress\nResolved"
   },
   {
+   "allow_on_submit": 1,
    "columns": 3,
    "fieldname": "resolution_notes",
    "fieldtype": "Data",
@@ -84,6 +93,7 @@
    "label": "Resolution Notes"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "proof",
    "fieldtype": "Attach",
    "label": "Proof"
