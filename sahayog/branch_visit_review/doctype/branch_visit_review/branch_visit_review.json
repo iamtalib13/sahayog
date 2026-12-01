@@ -18,6 +18,7 @@
   "visit_date",
   "visited_by",
   "department",
+  "status",
   "branch_head",
   "visit_duration",
   "template",
@@ -253,6 +254,17 @@
    "fieldname": "department",
    "fieldtype": "Data",
    "label": "Department"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nPending from BM\nPending from CFO\nAccepted by CFO",
+   "allow_on_submit": 1,
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
