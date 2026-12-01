@@ -66,9 +66,12 @@ class BranchVisitReview(Document):
 		# self.validate_visit_details_edit()
 		self.validate_visitor_signoff()
 		self.validate_branch_head_signoff()
+		self.validate_admin_status_flow()
 
 	def before_submit(self):
 		self.validate_responses()
+		if self.is_admin_review() and (self.get("status") or "Draft") == "Draft":
+			self.status = "Pending from BM"
 
 	def validate_responses(self):
 		if not self.responses:
@@ -76,6 +79,74 @@ class BranchVisitReview(Document):
 
 		if not any((row.response or "").strip() for row in self.responses):
 			frappe.throw(_("At least one Review Response row must have a Response filled before submission."))
+
+	def is_admin_review(self):
+		dept = (self.department or "").strip()
+		if dept in ("Administration", "Admin"):
+			return True
+		if self.template:
+			template_dept = frappe.db.get_value("Branch Visit Template", self.template, "department")
+			return template_dept in ("Administration", "Admin")
+		return False
+
+	def validate_admin_status_flow(self):
+		if not self.is_admin_review():
+			return
+
+		status = self.get("status") or "Draft"
+		allowed = {"Draft", "Pending from BM", "Pending from CFO", "Accepted by CFO"}
+		if status not in allowed:
+			frappe.throw(_("Invalid Branch Visit Review status: {0}").format(status))
+
+		if self.is_new():
+			self.status = "Draft"
+			return
+
+		previous = self.get_doc_before_save()
+		prev_status = (previous.get("status") if previous else None) or "Draft"
+
+		if self.docstatus == 0:
+			if status != "Draft":
+				frappe.throw(_("Admin Branch Visit Review must remain in Draft until submitted."))
+			self.status = "Draft"
+			return
+
+		if prev_status == status:
+			return
+
+		if prev_status == "Draft" and status == "Pending from BM":
+			return
+
+		if prev_status == "Pending from BM" and status == "Pending from CFO":
+			if not self._can_bm_transition_status():
+				frappe.throw(_("Only the Branch Manager can move this review to Pending from CFO."), frappe.PermissionError)
+			return
+
+		if prev_status == "Pending from CFO" and status == "Accepted by CFO":
+			if not self._can_cfo_transition_status():
+				frappe.throw(_("Only CFO can move this review to Accepted by CFO."), frappe.PermissionError)
+			return
+
+		frappe.throw(
+			_("Invalid status transition for Admin Branch Visit Review: {0} -> {1}.").format(
+				prev_status, status
+			)
+		)
+
+	def _can_bm_transition_status(self):
+		return can_sign_branch_head(self.branch)
+
+	def _can_cfo_transition_status(self):
+		user = frappe.session.user
+		return user == "Administrator" or "CFO" in frappe.get_roles(user)
+
+	@frappe.whitelist()
+	def set_admin_review_status(self, status):
+		if not self.is_admin_review():
+			frappe.throw(_("Status flow applies only to Administration/Admin Branch Visit Reviews."))
+		self.status = status
+		self.save(ignore_permissions=True)
+		return self.get("status")
 
 	def format_numbered_fields(self):
 		if self.key_strengths:
