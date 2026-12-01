@@ -192,14 +192,6 @@ const deskUrl = computed(() =>
     <div class="flex-1 px-[22px] pb-5 pt-4">
       <StatusBadge :state="request.workflow_state" :full="true" />
 
-      <div
-        v-if="awaitingMyApproval"
-        class="mt-3 flex items-center gap-2 rounded-[6px] bg-[#FFF7E8] px-3 py-2 text-[11px] font-medium leading-[14px] text-[#936416]"
-      >
-        <span class="h-[7px] w-[7px] shrink-0 rounded-full bg-[#B17A1E]" />
-        Awaiting your approval
-      </div>
-
       <p class="mt-5 text-[22px] font-semibold leading-[27px] text-[#172B4D]">
         {{ request.from_city || '—' }} → {{ request.to_city || '—' }}
       </p>
@@ -289,22 +281,35 @@ const deskUrl = computed(() =>
 
       <div class="my-5 h-px bg-[#E5EAF1]" />
 
-      <p v-if="request.approver_remarks" class="text-[11px] leading-[16px] text-[#68778D]">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[6px] border-l-[3px] border-[#2563EB] bg-[#EDF3FF] py-2 pl-3 pr-3">
+        <span class="text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#68778D]">
+          Reporting manager
+        </span>
+        <span class="text-[12px] font-semibold leading-[15px] text-[#172B4D]">
+          {{
+            toTitleCase(travelStore.managerNames[request.reporting_manager || '']) ||
+            request.reporting_manager ||
+            '—'
+          }}
+        </span>
+      </div>
+      <p v-if="request.approver_remarks" class="mt-2 text-[11px] leading-[16px] text-[#68778D]">
         {{ request.approver_remarks }}
-      </p>
-      <p v-else class="text-[11px] leading-[13px] text-[#68778D]">
-        Reporting manager:
-        {{
-          toTitleCase(travelStore.managerNames[request.reporting_manager || '']) ||
-          request.reporting_manager ||
-          '—'
-        }}
       </p>
 
       <div v-if="availableActions.length" class="mt-6">
-        <p class="text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#68778D]">
-          Approval action
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#68778D]">
+            Approval action
+          </p>
+          <span
+            v-if="awaitingMyApproval"
+            class="inline-flex items-center gap-1 rounded-full bg-[#FFF7E8] px-2 py-0.5 text-[10px] font-medium leading-[14px] text-[#936416]"
+          >
+            <span class="h-[5px] w-[5px] shrink-0 rounded-full bg-[#B17A1E]" />
+            Awaiting your approval
+          </span>
+        </div>
         <textarea
           v-model="remarks"
           rows="2"
