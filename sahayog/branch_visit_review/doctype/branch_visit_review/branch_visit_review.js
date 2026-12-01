@@ -288,7 +288,7 @@ function render_status_flow(frm) {
 	const current = frm.doc.status || "Draft";
 	const current_idx = Math.max(steps.indexOf(current), 0);
 
-	let html = "<div class='bvr-status-flow' style='display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f8f9fb;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:12px;flex-wrap:wrap;'>";
+	let html = "<div class='bvr-status-flow' style='display:flex;align-items:center;gap:8px;background:#f8f9fb;border-radius:8px;margin-bottom:12px;flex-wrap:wrap;'>";
 	steps.forEach(function (step, i) {
 		const done = i < current_idx;
 		const active = i === current_idx;
