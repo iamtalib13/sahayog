@@ -290,19 +290,30 @@ function render_status_flow(frm) {
 	const current_idx = Math.max(status_order.indexOf(current), 0);
 
 	let html = "<div class='bvr-status-flow' style='display:flex;align-items:stretch;width:100%;gap:0;background:#fff;border:1px solid #e6e9ef;border-radius:8px;margin-bottom:10px;overflow:hidden;'>";
+	const status_colors = {
+		"Draft": { bg: "#f3f4f6", fg: "#4b5563", dot: "#9ca3af", soft: "#f9fafb" },
+		"Pending from BM": { bg: "#fff7ed", fg: "#c2410c", dot: "#f97316", soft: "#fffaf5" },
+		"Pending from CFO": { bg: "#fefce8", fg: "#a16207", dot: "#eab308", soft: "#fffef5" },
+		"Accepted by CFO": { bg: "#ecfdf3", fg: "#15803d", dot: "#22c55e", soft: "#f6fef9" },
+		"Accepted by BM": { bg: "#ecfdf3", fg: "#15803d", dot: "#22c55e", soft: "#f6fef9" }
+	};
+
 	steps.forEach(function (step, i) {
 		const done = current_idx > i || (current_idx === status_order.length - 1 && i === steps.length - 1);
 		const is_active = current_idx === i && !done;
 		const is_last = i === steps.length - 1;
-		const bg = is_active ? "#f5f6ff" : done ? "#f2fbf5" : "#fcfcfd";
-		const title_color = is_active ? "#4338ca" : done ? "#15803d" : "#667085";
-		const sub_color = is_active ? "#6366f1" : done ? "#16a34a" : "#98a2b3";
-		const dot_bg = is_active ? "#5e64ff" : done ? "#22c55e" : "#e4e7ec";
-		const dot_color = (is_active || done) ? "#fff" : "#667085";
+		const display_step = (done && step.startsWith("Pending from ")) ? step.replace("Pending from ", "Accepted by ") : step;
+		const color_key = is_active ? step : (done ? display_step : "Draft");
+		const colors = status_colors[color_key] || status_colors["Draft"];
+		const muted = !is_active && !done;
+		const bg = muted ? "#fcfcfd" : colors.soft;
+		const title_color = muted ? "#667085" : colors.fg;
+		const sub_color = muted ? "#98a2b3" : colors.fg;
+		const dot_bg = muted ? "#e4e7ec" : colors.dot;
+		const dot_color = muted ? "#667085" : "#fff";
 		const icon = done ? "&#10003;" : (i + 1);
 		const state_label = is_active ? "Current" : done ? "Done" : "Upcoming";
 		const border_right = is_last ? "none" : "1px solid #eceff3";
-		const display_step = (done && step.startsWith("Pending from ")) ? step.replace("Pending from ", "Accepted by ") : step;
 
 		html += "<div style='flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:" + bg + ";border-right:" + border_right + ";'>";
 		html += "<span style='flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:" + dot_bg + ";color:" + dot_color + ";box-shadow:" + (is_active ? "0 0 0 3px rgba(94,100,255,.12)" : "none") + ";'>" + icon + "</span>";
