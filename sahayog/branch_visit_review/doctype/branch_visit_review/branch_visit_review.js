@@ -303,7 +303,7 @@ function render_status_flow(frm) {
 		const is_active = current_idx === i && !done;
 		const is_last = i === steps.length - 1;
 		const display_step = (done && step.startsWith("Pending from ")) ? step.replace("Pending from ", "Accepted by ") : step;
-		const color_key = is_active ? step : (done ? display_step : "Draft");
+		const color_key = is_active ? step : "Accepted by CFO";
 		const colors = status_colors[color_key] || status_colors["Draft"];
 		const muted = !is_active && !done;
 		const bg = muted ? "#fcfcfd" : colors.soft;
@@ -312,7 +312,10 @@ function render_status_flow(frm) {
 		const dot_bg = muted ? "#e4e7ec" : colors.dot;
 		const dot_color = muted ? "#667085" : "#fff";
 		const icon = done ? "&#10003;" : (i + 1);
-		const state_label = is_active ? "Current" : done ? "Done" : "Upcoming";
+		let state_label = is_active ? "Current" : done ? "Done" : "Upcoming";
+		if (done && step === "Draft") {
+			state_label = "Submitted by visitor";
+		}
 		const border_right = is_last ? "none" : "1px solid #eceff3";
 
 		html += "<div style='flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:" + bg + ";border-right:" + border_right + ";'>";
