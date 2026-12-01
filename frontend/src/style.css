@@ -17,3 +17,25 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* iOS Safari zooms the page when a focused control is smaller than 16px.
+   Keep mobile form controls at 16px so tapping a field does not jump the
+   layout; desktop keeps the compact 11-12px sizing. */
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px !important;
+    line-height: 20px;
+  }
+}
+
+/* Horizontal tab strips stay swipeable without showing a scrollbar. */
+.scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
