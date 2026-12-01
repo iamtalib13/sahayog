@@ -617,6 +617,7 @@ function render_checklist(frm, template) {
 				frm._bvr_is_admin_template = is_admin_template;
 				let checklist_html = "";
 				let branch_checklist_html = "";
+				let show_bm_input = (frm.doc.status || "Draft") !== "Draft";
 
 
 					let has_branch_items = all_items.some(function (row) {
@@ -638,7 +639,10 @@ function render_checklist(frm, template) {
 						Object.keys(grouped).forEach(function (cat) {
 							let safe_cat = cat.replace(/[^a-zA-Z0-9]/g, "_");
 							html += "<div class='category-header'><h5>" + cat + "</h5><button class='bvr-btn-add add-category-row' data-category='" + safe_cat + "' title='Add new row'>+</button></div>";
-							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>Response Type</th><th style='width:180px;'>BM Input</th>";
+							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>Response Type</th>";
+							if (show_bm_input) {
+								thead += "<th style='width:180px;'>BM Input</th>";
+							}
 							if (is_branch_tab) {
 								thead += "<th style='width:100px;'>QTY</th><th style='width:140px;'>Condition</th>";
 							}
@@ -687,7 +691,10 @@ function render_checklist(frm, template) {
 								let admin_input_html = is_admin_user
 									? '<input type="text" class="form-control admin-input" data-parameter="' + i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
 									: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
-								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + admin_input_html + "</td>";
+								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td><td>" + response_html + "</td>";
+								if (show_bm_input) {
+									html += "<td>" + admin_input_html + "</td>";
+								}
 								if (is_branch_tab) {
 									let saved_qty = saved ? (saved.qty || "") : "";
 									let saved_cond = saved ? (saved.condition || "") : "";
@@ -736,7 +743,12 @@ function render_checklist(frm, template) {
 						// append additional/custom items to visitor checklist
 						let sr = visitor_items.length + 1;
 						checklist_html += "<div class='category-header'><h5>Additional Items</h5></div>";
-						checklist_html += "<table><thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>Response Type</th><th style='width:180px;'>BM Input</th><th style='width:200px; text-align:center;'>Review</th><th style='width:36px;'></th></tr></thead><tbody>";
+						let additional_thead = "<table><thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>Response Type</th>";
+						if (show_bm_input) {
+							additional_thead += "<th style='width:180px;'>BM Input</th>";
+						}
+						additional_thead += "<th style='width:200px; text-align:center;'>Review</th><th style='width:36px;'></th></tr></thead><tbody>";
+						checklist_html += additional_thead;
 						custom_items.forEach(function (resp) {
 							let custom_i = all_items.length;
 							let response_html = '<input type="text" class="form-control observation-input" data-parameter="' + custom_i + '" placeholder="Enter the text" value="' + (resp.response || "") + '">';
@@ -752,7 +764,11 @@ function render_checklist(frm, template) {
 							let admin_input_html = is_admin_user
 								? '<input type="text" class="form-control admin-input" data-parameter="' + custom_i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
 								: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
-							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + admin_input_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td style='width:36px;'></td></tr>";
+							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td>";
+							if (show_bm_input) {
+								checklist_html += "<td>" + admin_input_html + "</td>";
+							}
+							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td style='width:36px;'></td></tr>";
 							sr++;
 							all_items.push(resp);
 						});
