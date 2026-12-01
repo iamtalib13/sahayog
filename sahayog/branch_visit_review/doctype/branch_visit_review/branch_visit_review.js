@@ -288,17 +288,28 @@ function render_status_flow(frm) {
 	const current = frm.doc.status || "Draft";
 	const current_idx = Math.max(steps.indexOf(current), 0);
 
-	let html = "<div class='bvr-status-flow' style='display:flex;align-items:center;gap:8px;background:#f8f9fb;border-radius:8px;margin-bottom:12px;flex-wrap:wrap;'>";
+	let html = "<div class='bvr-status-flow' style='display:flex;align-items:stretch;width:100%;gap:0;background:#fff;border:1px solid #e6e9ef;border-radius:10px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.04);'>";
 	steps.forEach(function (step, i) {
 		const done = i < current_idx;
 		const active = i === current_idx;
-		const bg = active ? "#5e64ff" : done ? "#28a745" : "#e9ecef";
-		const color = (active || done) ? "#fff" : "#6c7680";
-		const border = active ? "#5e64ff" : done ? "#28a745" : "#d1d8e0";
-		html += "<div style='display:flex;align-items:center;gap:8px;'>";
-		html += "<span style='display:inline-flex;align-items:center;justify-content:center;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;background:" + bg + ";color:" + color + ";border:1px solid " + border + ";white-space:nowrap;'>" + frappe.utils.escape_html(step) + "</span>";
-		if (i < steps.length - 1) {
-			html += "<span style='color:" + (done ? "#28a745" : "#adb5bd") + ";font-size:14px;font-weight:700;'>&rarr;</span>";
+		const is_last = i === steps.length - 1;
+		const bg = active ? "#eef2ff" : done ? "#ecfdf3" : "#fafbfc";
+		const title_color = active ? "#4338ca" : done ? "#067647" : "#667085";
+		const sub_color = active ? "#6366f1" : done ? "#12b76a" : "#98a2b3";
+		const dot_bg = active ? "#5e64ff" : done ? "#16a34a" : "#d0d5dd";
+		const dot_color = (active || done) ? "#fff" : "#667085";
+		const icon = done ? "&#10003;" : (i + 1);
+		const state_label = active ? "Current" : done ? "Completed" : "Upcoming";
+		const border_right = is_last ? "none" : "1px solid #e6e9ef";
+
+		html += "<div style='flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 14px;background:" + bg + ";border-right:" + border_right + ";'>";
+		html += "<span style='flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:" + dot_bg + ";color:" + dot_color + ";box-shadow:" + (active ? "0 0 0 4px rgba(94,100,255,.12)" : "none") + ";'>" + icon + "</span>";
+		html += "<div style='min-width:0;display:flex;flex-direction:column;gap:2px;'>";
+		html += "<span style='font-size:13px;font-weight:600;color:" + title_color + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + frappe.utils.escape_html(step) + "</span>";
+		html += "<span style='font-size:11px;font-weight:500;color:" + sub_color + ";letter-spacing:.01em;'>" + state_label + "</span>";
+		html += "</div>";
+		if (!is_last) {
+			html += "<span style='margin-left:auto;color:" + (done ? "#16a34a" : "#cbd5e1") + ";font-size:16px;line-height:1;flex:0 0 auto;'>&rsaquo;</span>";
 		}
 		html += "</div>";
 	});
