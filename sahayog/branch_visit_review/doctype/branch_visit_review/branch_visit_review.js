@@ -301,11 +301,12 @@ function render_status_flow(frm) {
 		const icon = done ? "&#10003;" : (i + 1);
 		const state_label = active ? "Current" : done ? "Done" : "Upcoming";
 		const border_right = is_last ? "none" : "1px solid #eceff3";
+		const display_step = (done && !is_last && step.startsWith("Pending from ")) ? step.replace("Pending from ", "Accepted by ") : step;
 
 		html += "<div style='flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:" + bg + ";border-right:" + border_right + ";'>";
 		html += "<span style='flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:" + dot_bg + ";color:" + dot_color + ";box-shadow:" + (active ? "0 0 0 3px rgba(94,100,255,.12)" : "none") + ";'>" + icon + "</span>";
 		html += "<div style='min-width:0;display:flex;align-items:baseline;gap:6px;flex:1;'>";
-		html += "<span style='font-size:12px;font-weight:600;color:" + title_color + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + frappe.utils.escape_html(step) + "</span>";
+		html += "<span style='font-size:12px;font-weight:600;color:" + title_color + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + frappe.utils.escape_html(display_step) + "</span>";
 		html += "<span style='font-size:10px;font-weight:500;color:" + sub_color + ";white-space:nowrap;'>" + state_label + "</span>";
 		html += "</div>";
 		if (!is_last) {
