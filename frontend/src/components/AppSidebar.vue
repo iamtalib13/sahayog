@@ -126,7 +126,7 @@ function isActive(item: NavItem): boolean {
         </p>
         <a
           href="/app/travel-request"
-          class="mt-4 inline-flex items-center gap-1 text-[11px] font-medium leading-[13px] text-[#2563EB] hover:underline"
+          class="mt-4 inline-flex min-h-[40px] items-center gap-1 py-2 text-[11px] font-medium leading-[13px] text-[#2563EB] hover:underline"
         >
           View travel requests <span aria-hidden="true">↗</span>
         </a>
@@ -134,7 +134,7 @@ function isActive(item: NavItem): boolean {
 
       <a
         href="/app"
-        class="mt-4 flex items-center gap-3 px-2 py-1 text-[12px] leading-[15px] text-[#68778D] hover:text-[#172B4D]"
+        class="mt-4 flex min-h-[44px] items-center gap-3 px-2 py-1 text-[12px] leading-[15px] text-[#68778D] hover:text-[#172B4D]"
       >
         <svg
           viewBox="0 0 18 18"
