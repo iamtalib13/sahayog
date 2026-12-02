@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatDate, formatRange, toTitleCase, tripDays } from '../lib/format'
-import type { TravelRequestRow } from '../lib/travel'
+import { formatRouteChain, type TravelRequestRow } from '../lib/travel'
 import StatusBadge from './StatusBadge.vue'
 
 withDefaults(
@@ -35,7 +35,13 @@ const headClass =
       </p>
 
       <p class="mt-1 truncate text-[13px] font-medium leading-[16px] text-[#172B4D]">
-        {{ row.from_city || '—' }} → {{ row.to_city || '—' }}
+        {{ formatRouteChain(row) }}
+        <span
+          v-if="(row.itinerary?.length || 0) > 1"
+          class="ml-1 rounded bg-[#EFF5FF] px-1.5 py-0.5 text-[10px] font-medium text-[#2563EB]"
+        >
+          {{ row.itinerary?.length }} legs
+        </span>
       </p>
 
       <p class="mt-1 text-[12px] leading-[15px] text-[#68778D]">
@@ -90,7 +96,7 @@ const headClass =
         <tr
           v-for="row in rows"
           :key="row.name"
-          class="h-[72px] border-b border-[#E5EAF1] last:border-b-0"
+          class="h-[56px] border-b border-[#E5EAF1] last:border-b-0"
         >
           <td class="whitespace-nowrap px-3 py-2 sm:px-[22px] sm:py-3">
             <span class="text-[12px] font-medium leading-[15px] text-[#2563EB]">
@@ -107,10 +113,18 @@ const headClass =
             </p>
           </td>
 
-          <td class="px-3 py-2 sm:px-[22px] sm:py-3">
-            <p class="whitespace-nowrap text-[12px] font-medium leading-[15px] text-[#172B4D]">
-              {{ row.from_city || '—' }} → {{ row.to_city || '—' }}
-            </p>
+          <td class="px-3 py-2 sm:px-[22px] sm:py-2.5">
+            <div class="flex items-center gap-1.5">
+              <p class="max-w-[240px] truncate text-[12px] font-medium leading-[15px] text-[#172B4D]">
+                {{ formatRouteChain(row) }}
+              </p>
+              <span
+                v-if="(row.itinerary?.length || 0) > 1"
+                class="shrink-0 rounded bg-[#EFF5FF] px-1.5 py-0.5 text-[10px] font-medium text-[#2563EB]"
+              >
+                {{ row.itinerary?.length }}
+              </span>
+            </div>
           </td>
 
           <td class="px-3 py-2 sm:px-[22px] sm:py-3">

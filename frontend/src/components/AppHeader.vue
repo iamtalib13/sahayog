@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Avatar } from 'frappe-ui'
 import { toTitleCase } from '../lib/format'
-import { travelStore } from '../lib/travel'
+import { PENDING_STATES, travelStore } from '../lib/travel'
 
 defineEmits<{ toggleNav: [] }>()
 
@@ -29,85 +28,103 @@ const isFormRoute = computed(
   () => route.path.startsWith('/requests/new') || route.path.endsWith('/edit'),
 )
 
+const isCalendarRoute = computed(() => route.path === '/calendar')
+
 const mobileTitle = computed(() => {
-  if (route.path === '/requests') return 'Travel Requests'
-  if (route.path === '/calendar') return 'Travel Calendar'
-  if (route.path.startsWith('/requests/new')) return 'New Travel Request'
-  if (route.path.endsWith('/edit')) return 'Edit Travel Request'
-  return 'Sahayog Travel'
+  if (route.path === '/requests') return 'Requests'
+  if (route.path === '/calendar') return 'Calendar'
+  if (route.path === '/profile') return 'Profile'
+  return 'Travel'
 })
+
+const hasPending = computed(() =>
+  travelStore.requests.some((row) =>
+    PENDING_STATES.includes(row.workflow_state || ''),
+  ),
+)
 
 function goBack() {
   if (window.history.length > 1) {
     router.back()
   } else {
-    router.push('/')
+    router.push('/requests')
   }
 }
 </script>
 
 <template>
-  <!-- Mobile header: Frappe HR style clean sticky top bar -->
+  <!-- Mobile header (hidden on form routes because TravelRequestForm renders the Figma back + Draft header) -->
   <header
-    class="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between bg-white px-4 shadow-sm md:hidden"
+    v-if="!isFormRoute"
+    class="sticky top-0 z-20 flex shrink-0 items-center justify-between bg-white px-5 pb-2 pt-4 md:hidden"
   >
     <div class="flex min-w-0 items-center gap-2">
       <button
-        v-if="isFormRoute"
+        v-if="isCalendarRoute"
         type="button"
-        class="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-700 active:bg-gray-100"
+        class="-ml-2 flex h-10 w-10 items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
         aria-label="Go back"
         @click="goBack"
       >
         <svg
-          viewBox="0 0 20 20"
-          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          class="h-6 w-6"
           fill="none"
           stroke="currentColor"
           stroke-width="1.8"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M12.5 5 7.5 10l5 5" />
+          <path d="m15 18-6-6 6-6" />
         </svg>
       </button>
-      <h1 class="truncate text-lg font-bold text-gray-900">
+      <h1 class="truncate text-[28px] font-semibold leading-[34px] text-[#1D2C2C]">
         {{ mobileTitle }}
       </h1>
     </div>
 
-    <div class="flex items-center gap-3">
-      <a
-        href="/app/sahayog-home"
-        class="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 active:bg-gray-100"
-        aria-label="Sahayog Home"
-        title="Sahayog Home"
+    <div class="flex items-center gap-1">
+      <RouterLink
+        to="/calendar"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
+        aria-label="Calendar view"
       >
         <svg
-          viewBox="0 0 20 20"
-          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
           fill="none"
           stroke="currentColor"
           stroke-width="1.7"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M3.2 8.7 10 3.1l6.8 5.6" />
-          <path d="M5.1 8v8.4h9.8V8" />
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M3 10h18M8 3v4M16 3v4" />
         </svg>
-      </a>
+      </RouterLink>
 
-      <a
-        href="/app/user"
-        class="flex items-center rounded-full"
-        aria-label="Profile"
+      <RouterLink
+        to="/requests?scope=team"
+        class="relative flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
+        aria-label="Notifications"
       >
-        <Avatar
-          :image="travelStore.employee?.image || ''"
-          :label="employeeName || 'U'"
-          size="lg"
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z" />
+          <path d="M9.5 19a2.5 2.5 0 0 0 5 0" />
+        </svg>
+        <span
+          v-if="hasPending"
+          class="absolute right-[11px] top-[9px] h-[6px] w-[6px] rounded-full bg-[#478384]"
         />
-      </a>
+      </RouterLink>
     </div>
   </header>
 

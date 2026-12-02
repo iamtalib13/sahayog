@@ -20,6 +20,7 @@ import {
   tripDays,
 } from '../lib/format'
 import {
+  formatRouteChain,
   loadTravel,
   PENDING_STATES,
   STATES,
@@ -130,59 +131,59 @@ function departureDate(row: TravelRequestRow): Date | null {
 </script>
 
 <template>
-  <!-- Mobile: Frappe HR /hrms/home style view -->
-  <div class="flex flex-col gap-7 px-4 py-6 md:hidden">
-    <!-- Greeting & Primary Action Card (mirrors CheckInPanel) -->
-    <section class="w-full rounded-lg bg-white px-4 py-6">
-      <h2 class="text-lg font-bold text-gray-900">
+  <!-- Mobile: Figma Teal/Mint + Frappe HR Home layout -->
+  <div class="flex flex-col gap-6 bg-white px-5 pb-6 pt-2 md:hidden">
+    <!-- Greeting & Primary Action Card -->
+    <section class="w-full rounded-[16px] bg-[#F5F8F7] px-4 py-5">
+      <h2 class="text-[18px] font-semibold text-[#1D2C2C]">
         Hey, {{ greetingName || 'there' }} 👋
       </h2>
-      <p class="mt-1.5 text-sm font-medium text-gray-500">
+      <p class="mt-1 text-[13px] font-medium text-[#6C7B7B]">
         <span>{{ pendingCount }} pending · {{ upcomingIn30.length }} upcoming</span>
         <span class="whitespace-pre"> &middot; </span>
-        <RouterLink to="/requests" class="underline">
+        <RouterLink to="/requests" class="font-semibold text-[#356C6D] underline">
           View List
         </RouterLink>
       </p>
 
       <RouterLink
         to="/requests/new"
-        class="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-3 text-base font-medium text-white shadow-sm transition active:scale-[0.99]"
+        class="mt-4 flex h-[48px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#3B7374] px-4 text-[16px] font-semibold text-white transition active:scale-[0.99]"
       >
         <svg
           viewBox="0 0 20 20"
           class="h-4 w-4"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.9"
+          stroke-width="2"
           stroke-linecap="round"
         >
           <path d="M10 4.5v11M4.5 10h11" />
         </svg>
-        <span>Request Travel</span>
+        <span>New Request</span>
       </RouterLink>
     </section>
 
-    <!-- Quick Links Grouped List (mirrors QuickLinks.vue) -->
-    <section class="flex w-full flex-col gap-3">
-      <h2 class="text-lg font-medium text-gray-900">
+    <!-- Quick Links Grouped List -->
+    <section class="flex w-full flex-col gap-2.5">
+      <h2 class="text-[16px] font-semibold text-[#1D2C2C]">
         Quick Links
       </h2>
-      <div class="flex flex-col divide-y divide-gray-100 rounded-lg bg-white">
+      <div class="flex flex-col divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] bg-[#F5F8F7]">
         <RouterLink
           v-for="link in mobileQuickLinks"
           :key="link.key"
           :to="link.to"
-          class="flex items-center justify-between p-4 transition active:bg-gray-50"
+          class="flex items-center justify-between p-4 transition active:bg-[#EAF2F1]"
         >
           <div class="flex items-center gap-3">
             <svg
               v-if="link.icon === 'plus'"
               viewBox="0 0 20 20"
-              class="h-5 w-5 text-gray-500"
+              class="h-5 w-5 text-[#478384]"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.6"
+              stroke-width="1.7"
               stroke-linecap="round"
             >
               <circle cx="10" cy="10" r="7.2" />
@@ -191,10 +192,10 @@ function departureDate(row: TravelRequestRow): Date | null {
             <svg
               v-else-if="link.icon === 'list'"
               viewBox="0 0 20 20"
-              class="h-5 w-5 text-gray-500"
+              class="h-5 w-5 text-[#478384]"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.6"
+              stroke-width="1.7"
               stroke-linecap="round"
               stroke-linejoin="round"
             >
@@ -204,10 +205,10 @@ function departureDate(row: TravelRequestRow): Date | null {
             <svg
               v-else-if="link.icon === 'clock'"
               viewBox="0 0 20 20"
-              class="h-5 w-5 text-gray-500"
+              class="h-5 w-5 text-[#478384]"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.6"
+              stroke-width="1.7"
               stroke-linecap="round"
               stroke-linejoin="round"
             >
@@ -217,10 +218,10 @@ function departureDate(row: TravelRequestRow): Date | null {
             <svg
               v-else-if="link.icon === 'plane'"
               viewBox="0 0 20 20"
-              class="h-5 w-5 text-gray-500"
+              class="h-5 w-5 text-[#478384]"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.6"
+              stroke-width="1.7"
               stroke-linecap="round"
               stroke-linejoin="round"
             >
@@ -230,17 +231,17 @@ function departureDate(row: TravelRequestRow): Date | null {
             <svg
               v-else
               viewBox="0 0 20 20"
-              class="h-5 w-5 text-gray-500"
+              class="h-5 w-5 text-[#478384]"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.6"
+              stroke-width="1.7"
               stroke-linecap="round"
               stroke-linejoin="round"
             >
               <rect x="3" y="4.2" width="14" height="12.8" rx="1.6" />
               <path d="M3 8.2h14M6.8 2.5v3.2M13.2 2.5v3.2" />
             </svg>
-            <span class="text-base font-normal text-gray-800">
+            <span class="text-[15px] font-medium text-[#1D2C2C]">
               {{ link.title }}
             </span>
           </div>
@@ -248,13 +249,13 @@ function departureDate(row: TravelRequestRow): Date | null {
           <div class="flex items-center gap-2">
             <span
               v-if="link.count !== null"
-              class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600"
+              class="rounded-full bg-[#EAF2F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#356C6D]"
             >
               {{ link.count }}
             </span>
             <svg
               viewBox="0 0 20 20"
-              class="h-4 w-4 text-gray-400"
+              class="h-4 w-4 text-[#6C7B7B]"
               fill="none"
               stroke="currentColor"
               stroke-width="1.8"
@@ -268,7 +269,7 @@ function departureDate(row: TravelRequestRow): Date | null {
       </div>
     </section>
 
-    <!-- Requests Feed with Segmented Control (mirrors RequestPanel.vue) -->
+    <!-- Requests Feed with Segmented Control -->
     <section class="w-full">
       <SegmentedTabs
         v-model="mobileFeedTab"
@@ -277,7 +278,7 @@ function departureDate(row: TravelRequestRow): Date | null {
 
       <div
         v-if="(mobileFeedTab === 'my' ? myFeedRows : teamFeedRows).length"
-        class="mt-4 divide-y divide-gray-100 overflow-hidden rounded-lg bg-white"
+        class="mt-3.5 space-y-3"
       >
         <MobileRequestRow
           v-for="row in mobileFeedTab === 'my' ? myFeedRows : teamFeedRows"
@@ -288,14 +289,14 @@ function departureDate(row: TravelRequestRow): Date | null {
         />
 
         <RouterLink
-          to="/requests"
-          class="flex w-full items-center justify-center py-4 text-sm font-medium text-gray-600 transition active:bg-gray-50"
+          :to="mobileFeedTab === 'team' ? '/requests?scope=team' : '/requests'"
+          class="flex h-11 w-full items-center justify-center rounded-[12px] border border-[#E5ECEA] bg-white text-[13px] font-semibold text-[#356C6D] transition active:bg-[#F5F8F7]"
         >
-          View List
+          View all requests
         </RouterLink>
       </div>
 
-      <div v-else class="mt-4 rounded-lg bg-white">
+      <div v-else class="mt-3.5 rounded-[16px] bg-[#F5F8F7]">
         <EmptyState
           :title="mobileFeedTab === 'my' ? 'You have no requests' : 'No team requests'"
           :description="
@@ -308,32 +309,29 @@ function departureDate(row: TravelRequestRow): Date | null {
     </section>
   </div>
 
-  <!-- Desktop / Tablet: existing wide dashboard -->
-  <div class="mx-auto hidden w-full max-w-[1180px] px-4 pb-10 pt-7 md:block sm:px-6 lg:px-8">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+  <!-- Desktop / Tablet: existing wide dashboard (compact low-scroll rhythm) -->
+  <div class="mx-auto hidden w-full max-w-[1220px] px-4 pb-6 pt-5 md:block sm:px-6 lg:px-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="min-w-0">
         <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.06em] text-[#68778D]">
           {{ longDate }}
         </p>
-        <h1 class="mt-2 text-[27px] font-semibold leading-[33px] text-[#172B4D]">
+        <h1 class="mt-1 text-[22px] font-semibold leading-7 text-[#172B4D]">
           Welcome back, {{ greetingName }}
         </h1>
-        <p class="mt-1 text-[13px] leading-4 text-[#68778D]">
-          Here's an overview of your business travel.
-        </p>
       </div>
 
       <Button
         theme="blue"
         variant="solid"
-        size="lg"
+        size="md"
         icon-left="lucide-plus"
         label="Create travel request"
         route="/requests/new"
       />
     </div>
 
-    <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4 xl:gap-6">
+    <div class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <KpiCard
         label="Total requests"
         :value="totalLabel"
@@ -362,40 +360,40 @@ function departureDate(row: TravelRequestRow): Date | null {
     </div>
 
     <section
-      class="mt-8 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
+      class="mt-5 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
     >
-      <div class="flex flex-wrap items-start justify-between gap-3 px-[22px] pt-5">
-        <div>
-          <h2 class="text-[16px] font-semibold leading-[19px] text-[#172B4D]">
+      <div class="flex flex-wrap items-center justify-between gap-3 px-[22px] py-3.5">
+        <div class="flex items-baseline gap-2.5">
+          <h2 class="text-[15px] font-semibold leading-[19px] text-[#172B4D]">
             Upcoming travel
           </h2>
-          <p class="mt-1.5 text-[12px] leading-[15px] text-[#68778D]">
-            Your next business trips at a glance
+          <p class="text-[11px] text-[#68778D]">
+            Next business trips at a glance
           </p>
         </div>
         <RouterLink
           to="/calendar"
-          class="inline-flex min-h-[40px] items-center text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
+          class="inline-flex items-center text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
         >
           View calendar →
         </RouterLink>
       </div>
 
-      <div class="mt-5 h-px bg-[#E5EAF1]" />
+      <div class="h-px bg-[#E5EAF1]" />
 
       <div v-if="upcomingPreview.length" class="grid sm:grid-cols-3">
         <div
           v-for="(trip, index) in upcomingPreview"
           :key="trip.name"
-          class="px-[22px] py-5 sm:border-l sm:border-[#E5EAF1] sm:first:border-l-0"
+          class="px-[22px] py-3.5 sm:border-l sm:border-[#E5EAF1] sm:first:border-l-0"
           :class="index > 0 ? 'border-t border-[#E5EAF1] sm:border-t-0' : ''"
         >
-          <div class="flex items-start gap-4">
+          <div class="flex items-start gap-3">
             <div
               v-if="departureDate(trip)"
-              class="w-[48px] shrink-0 rounded-[7px] bg-[#F2F6FC] py-1.5 text-center"
+              class="w-[44px] shrink-0 rounded-[7px] bg-[#F2F6FC] py-1 text-center"
             >
-              <p class="text-[20px] font-semibold leading-[24px] text-[#172B4D]">
+              <p class="text-[18px] font-semibold leading-[22px] text-[#172B4D]">
                 {{ formatDayPadded(departureDate(trip) as Date) }}
               </p>
               <p class="text-[9px] font-semibold leading-[11px] text-[#68778D]">
@@ -403,25 +401,22 @@ function departureDate(row: TravelRequestRow): Date | null {
               </p>
             </div>
             <div class="min-w-0 flex-1">
-              <p class="truncate text-[14px] font-semibold leading-[17px] text-[#172B4D]">
+              <p class="truncate text-[13px] font-semibold leading-[17px] text-[#172B4D]">
                 {{ toTitleCase(trip.employee_name) || '—' }}
               </p>
-              <p class="mt-1 truncate text-[11px] leading-[13px] text-[#172B4D]">
-                {{ trip.from_city || '—' }} → {{ trip.to_city || '—' }}
+              <p class="mt-0.5 truncate text-[11px] leading-[14px] text-[#172B4D]">
+                {{ formatRouteChain(trip) }}
               </p>
-              <p class="mt-1 truncate text-[11px] leading-[13px] text-[#68778D]">
-                {{ trip.purpose_of_travel || 'Business travel' }}
-              </p>
-              <p class="mt-1 text-[11px] leading-[13px] text-[#68778D]">
+              <p class="mt-0.5 truncate text-[11px] leading-[13px] text-[#68778D]">
+                {{ trip.purpose_of_travel || 'Business travel' }} ·
                 {{ formatRange(trip.departure_date, trip.return_date) }}
-                · {{ tripDays(trip.departure_date, trip.return_date) }} days
               </p>
             </div>
           </div>
 
-          <div class="mt-4">
+          <div class="mt-2.5 flex items-center justify-between gap-2">
             <span
-              class="inline-flex items-center gap-1.5 rounded-[5px] px-[10px] py-[6px] text-[11px] font-medium leading-[13px]"
+              class="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 text-[10px] font-medium leading-[12px]"
               :class="{
                 'bg-[#EDF8F3] text-[#227453]': trip.workflow_state === STATES.approved,
                 'bg-[#FFF7E8] text-[#936416]':
@@ -440,10 +435,10 @@ function departureDate(row: TravelRequestRow): Date | null {
             </span>
             <button
               type="button"
-              class="mt-1 flex min-h-[40px] items-center text-[11px] leading-[13px] text-[#68778D] hover:text-[#2563EB]"
+              class="text-[11px] font-medium text-[#2563EB] hover:underline"
               @click="openDetails(trip)"
             >
-              {{ trip.name }}
+              {{ trip.name }} →
             </button>
           </div>
         </div>

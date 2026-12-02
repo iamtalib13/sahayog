@@ -21,6 +21,7 @@ import {
 } from '../lib/format'
 import {
   ALL_STATES,
+  formatRouteChain,
   loadTravel,
   stateLabel,
   stateTone,
@@ -302,7 +303,7 @@ function selectEvent(event: CalendarEvent) {
                     <p
                       class="min-w-0 truncate text-[14px] font-medium leading-snug text-gray-900"
                     >
-                      {{ event.from_city || '—' }} → {{ event.to_city || '—' }}
+                      {{ formatRouteChain(event.row) }}
                     </p>
                     <span
                       class="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium leading-[12px] text-gray-600"

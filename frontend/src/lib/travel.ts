@@ -96,6 +96,22 @@ export const LIST_FIELDS = [
   'owner',
 ]
 
+export interface TravelItineraryLeg {
+  name?: string
+  idx?: number
+  travel_from: string
+  travel_to: string
+  departure_date: string
+  arrival_date?: string
+  mode_of_travel: string
+  estimated_cost?: number | string
+  lodging_required?: number | boolean
+  preferred_area_for_lodging?: string
+  check_in_date?: string
+  check_out_date?: string
+  other_details?: string
+}
+
 export interface TravelRequestRow {
   name: string
   employee?: string
@@ -121,6 +137,7 @@ export interface TravelRequestRow {
   docstatus?: number
   creation?: string
   owner?: string
+  itinerary?: TravelItineraryLeg[]
 }
 
 export interface EmployeeInfo {
@@ -268,7 +285,19 @@ async function fetchTravel(): Promise<void> {
       }).catch(() => []),
     ])
 
-    travelStore.requests = requests || []
+    const rows = requests || []
+    const names = rows.map((row) => row.name).filter(Boolean)
+    const itineraryMap = names.length
+      ? await call<Record<string, TravelItineraryLeg[]>>(
+          'sahayog.travel.travel_request.get_travel_itineraries',
+          { names },
+        ).catch(() => ({} as Record<string, TravelItineraryLeg[]>))
+      : ({} as Record<string, TravelItineraryLeg[]>)
+
+    travelStore.requests = rows.map((row) => ({
+      ...row,
+      itinerary: itineraryMap[row.name] || [],
+    }))
     travelStore.employee = employeeRows?.[0] || null
     travelStore.purposeOptions = (purposes || []).map((purpose) =>
       String(purpose.name),
@@ -430,36 +459,121 @@ export async function getEmployee(
   return rows?.[0] || null
 }
 
+export function formatRouteChain(row: {
+  from_city?: string
+  to_city?: string
+  itinerary?: TravelItineraryLeg[]
+}): string {
+  const legs = row.itinerary || []
+  if (!legs.length) {
+    return `${row.from_city || '—'} → ${row.to_city || '—'}`
+  }
+  const parts: string[] = []
+  for (const leg of legs) {
+    const from = (leg.travel_from || '').trim()
+    const to = (leg.travel_to || '').trim()
+    if (!parts.length) {
+      if (from) parts.push(from)
+      if (to) parts.push(to)
+    } else if (from && from.toLowerCase() === parts[parts.length - 1].toLowerCase()) {
+      if (to) parts.push(to)
+    } else {
+      const seg = [from, to].filter(Boolean).join(' → ')
+      if (seg) parts.push(seg)
+    }
+  }
+  return parts.length ? parts.join(' → ') : `${row.from_city || '—'} → ${row.to_city || '—'}`
+}
+
 export async function getTravelRequest(
   name: string,
 ): Promise<TravelRequestRow | null> {
   if (!name) return null
-  const rows = await call<TravelRequestRow[]>('frappe.client.get_list', {
-    doctype: DOCTYPE,
-    filters: { name },
-    fields: LIST_FIELDS,
-    limit_page_length: 1,
-  }).catch(() => [])
-  return rows?.[0] || null
+  return call<TravelRequestRow>(
+    'sahayog.travel.travel_request.get_travel_request_detail',
+    { name },
+  ).catch(() => null)
 }
 
 export async function updateTravelRequest(
   name: string,
   values: Record<string, unknown>,
 ): Promise<TravelRequestRow> {
-  return call<TravelRequestRow>('frappe.client.set_value', {
-    doctype: DOCTYPE,
-    name,
-    fieldname: values,
-  })
+  return call<TravelRequestRow>(
+    'sahayog.travel.travel_request.save_travel_request',
+    { name, values },
+  )
 }
 
 export async function createTravelRequest(
   values: Record<string, unknown>,
 ): Promise<TravelRequestRow> {
-  return call<TravelRequestRow>('frappe.client.insert', {
-    doc: { doctype: DOCTYPE, ...values },
-  })
+  return call<TravelRequestRow>(
+    'sahayog.travel.travel_request.save_travel_request',
+    { values },
+  )
+}
+
+export interface TravelWorkflowAction {
+  label: string
+  action: string
+  tone: 'green' | 'amber' | 'red' | 'blue'
+}
+
+export function getAvailableTravelActions(
+  request: TravelRequestRow | null,
+  user: string,
+  employeeId: string,
+  roles: string[],
+): TravelWorkflowAction[] {
+  if (!request) return []
+  const state = request.workflow_state || STATES.draft
+  const deviation = !!request.deviation_requested
+  const actions: TravelWorkflowAction[] = []
+
+  if (state === STATES.manager) {
+    if (roles.includes('HR Manager')) {
+      actions.push({
+        label: 'HR approve',
+        action: deviation ? 'HR Approve with Deviation' : 'HR Approve',
+        tone: 'green',
+      })
+      actions.push({ label: 'HR reject', action: 'HR Reject', tone: 'red' })
+    } else if (
+      roles.includes('Employee') &&
+      employeeId &&
+      employeeId === request.reporting_manager
+    ) {
+      if (deviation) {
+        actions.push({
+          label: 'Approve with deviation',
+          action: 'Approve with Deviation',
+          tone: 'amber',
+        })
+      } else {
+        actions.push({ label: 'Approve', action: 'Approve', tone: 'green' })
+      }
+      actions.push({ label: 'Reject', action: 'Reject', tone: 'red' })
+    }
+  } else if (state === STATES.fna && roles.includes('Accounts Manager')) {
+    actions.push({ label: 'Approve', action: 'Approve', tone: 'green' })
+    actions.push({ label: 'Reject', action: 'Reject', tone: 'red' })
+  } else if (state === STATES.coo && roles.includes('Travel Policy Approver')) {
+    actions.push({
+      label: 'Approve deviation',
+      action: 'Approve Deviation',
+      tone: 'green',
+    })
+    actions.push({
+      label: 'Reject deviation',
+      action: 'Reject Deviation',
+      tone: 'red',
+    })
+  } else if (state === STATES.rejected && request.owner === user) {
+    actions.push({ label: 'Resubmit', action: 'Resubmit', tone: 'blue' })
+  }
+
+  return actions
 }
 
 export async function applyTravelWorkflow(

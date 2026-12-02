@@ -30,6 +30,11 @@ export const router = createRouter({
       name: 'travel-request-edit',
       component: () => import('./pages/TravelRequestForm.vue'),
     },
+    {
+      path: '/profile',
+      name: 'travel-profile',
+      component: () => import('./pages/Profile.vue'),
+    },
     { path: '/:path(.*)*', component: () => import('./pages/NotFound.vue') },
   ],
   scrollBehavior: () => ({ top: 0 }),

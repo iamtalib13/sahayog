@@ -16,11 +16,11 @@ const props = withDefaults(
 )
 
 const toneClasses: Record<StatusTone, string> = {
-  green: 'bg-[#EDF8F3] text-[#227453]',
-  amber: 'bg-[#FFF7E8] text-[#936416]',
-  gray: 'bg-[#F0F3F7] text-[#677489]',
-  blue: 'bg-[#EFF5FF] text-[#2563EB]',
-  red: 'bg-[#FDECEC] text-[#B42318]',
+  green: 'bg-[#E9F7EF] text-[#217344]',
+  amber: 'bg-[#FFF6DD] text-[#8D620C]',
+  gray: 'bg-[#F0F2F5] text-[#596574]',
+  blue: 'bg-[#EAF2F1] text-[#356C6D]',
+  red: 'bg-[#FDECEC] text-[#B43930]',
 }
 
 const label = computed(() =>

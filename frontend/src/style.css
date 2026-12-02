@@ -7,13 +7,13 @@ body,
 }
 
 html {
-  background-color: #f8fafc;
+  background-color: #ffffff;
 }
 
 body {
   margin: 0;
-  background-color: #f4f5f6;
-  color: #172b4d;
+  background-color: #ffffff;
+  color: #1d2c2c;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;

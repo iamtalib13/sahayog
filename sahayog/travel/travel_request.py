@@ -19,12 +19,68 @@ def before_insert(doc, method=None):
 
 
 def validate(doc, method=None):
+    sync_from_itinerary(doc)
     validate_dates(doc)
     validate_manager(doc)
     validate_advance(doc)
     validate_deviation(doc)
     validate_rejection_remarks(doc)
     show_policy_hints(doc)
+
+
+def sync_from_itinerary(doc):
+    legs = doc.get("itinerary") or []
+    if not legs:
+        if not (doc.from_city and doc.to_city and doc.departure_date and doc.mode_of_travel):
+            frappe.throw(_("Please add at least one travel leg in Travel Itinerary."))
+        return
+
+    dep_dates = []
+    end_dates = []
+    modes = []
+    total_cost = 0.0
+
+    for idx, row in enumerate(legs, start=1):
+        row.travel_from = (row.get("travel_from") or "").strip()
+        row.travel_to = (row.get("travel_to") or "").strip()
+
+        if not row.travel_from or not row.travel_to:
+            frappe.throw(
+                _("Row #{0}: Travel From and Travel To are required.").format(idx)
+            )
+        if not row.get("departure_date"):
+            frappe.throw(_("Row #{0}: Departure Date is required.").format(idx))
+        if not row.get("mode_of_travel"):
+            frappe.throw(_("Row #{0}: Mode of Travel is required.").format(idx))
+
+        dep = getdate(row.departure_date)
+        dep_dates.append(dep)
+
+        if row.get("arrival_date"):
+            arr = getdate(row.arrival_date)
+            if arr < dep:
+                frappe.throw(
+                    _("Row #{0}: Arrival Date cannot be before Departure Date.").format(idx)
+                )
+            end_dates.append(arr)
+        else:
+            end_dates.append(dep)
+
+        if cint(row.get("lodging_required")) and row.get("check_in_date") and row.get("check_out_date"):
+            if getdate(row.check_out_date) < getdate(row.check_in_date):
+                frappe.throw(
+                    _("Row #{0}: Check-out Date cannot be before Check-in Date.").format(idx)
+                )
+
+        modes.append(row.mode_of_travel)
+        total_cost += flt(row.get("estimated_cost"))
+
+    doc.from_city = legs[0].travel_from
+    doc.to_city = legs[-1].travel_to
+    doc.departure_date = str(min(dep_dates))
+    doc.return_date = str(max(end_dates))
+    doc.mode_of_travel = "Air" if "Air" in modes else modes[0]
+    doc.estimated_travel_cost = total_cost
 
 
 def on_update(doc, method=None):
@@ -107,7 +163,10 @@ def validate_rejection_remarks(doc):
 
 
 def show_policy_hints(doc):
-    if doc.mode_of_travel == "Air":
+    has_air = doc.mode_of_travel == "Air" or any(
+        row.get("mode_of_travel") == "Air" for row in (doc.get("itinerary") or [])
+    )
+    if has_air:
         frappe.msgprint(
             _(
                 "Air travel must be Economy class on the lowest fare. "
@@ -240,3 +299,152 @@ def _notify_user(user, subject, doc):
         )
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Travel Request email failed")
+
+
+ITINERARY_FIELDS = [
+    "name",
+    "parent",
+    "idx",
+    "travel_from",
+    "travel_to",
+    "departure_date",
+    "arrival_date",
+    "mode_of_travel",
+    "estimated_cost",
+    "lodging_required",
+    "preferred_area_for_lodging",
+    "check_in_date",
+    "check_out_date",
+    "other_details",
+]
+
+ALLOWED_REQUEST_FIELDS = (
+    "employee",
+    "purpose_of_travel",
+    "travel_type",
+    "reporting_manager",
+    "advance_required",
+    "advance_amount",
+    "advance_justification",
+    "deviation_requested",
+    "deviation_reason",
+    "description",
+    "from_city",
+    "to_city",
+    "departure_date",
+    "return_date",
+    "mode_of_travel",
+    "estimated_travel_cost",
+)
+
+ALLOWED_ITINERARY_FIELDS = (
+    "travel_from",
+    "travel_to",
+    "departure_date",
+    "arrival_date",
+    "mode_of_travel",
+    "estimated_cost",
+    "lodging_required",
+    "preferred_area_for_lodging",
+    "check_in_date",
+    "check_out_date",
+    "other_details",
+)
+
+
+def _normalize_leg_datetime(value):
+    if not value:
+        return None
+    text = str(value).strip()
+    if len(text) == 10:
+        return f"{text} 00:00:00"
+    return text
+
+
+def _normalize_itinerary_rows(rows):
+    normalized = []
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        item = {key: row.get(key) for key in ALLOWED_ITINERARY_FIELDS if key in row}
+        item["departure_date"] = _normalize_leg_datetime(item.get("departure_date"))
+        item["arrival_date"] = _normalize_leg_datetime(item.get("arrival_date"))
+        item["lodging_required"] = cint(item.get("lodging_required"))
+        if not item["lodging_required"]:
+            item["preferred_area_for_lodging"] = ""
+            item["check_in_date"] = None
+            item["check_out_date"] = None
+        item["estimated_cost"] = flt(item.get("estimated_cost"))
+        normalized.append(item)
+    return normalized
+
+
+@frappe.whitelist()
+def get_travel_itineraries(names=None):
+    if isinstance(names, str):
+        names = frappe.parse_json(names)
+    if not names or not isinstance(names, list):
+        return {}
+
+    permitted = frappe.get_list(
+        "Travel Request",
+        filters={"name": ["in", names]},
+        pluck="name",
+        limit_page_length=0,
+    )
+    if not permitted:
+        return {}
+
+    rows = frappe.get_all(
+        "Travel Itinerary",
+        filters={"parenttype": "Travel Request", "parent": ["in", permitted]},
+        fields=ITINERARY_FIELDS,
+        order_by="parent asc, idx asc",
+        limit_page_length=0,
+    )
+
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(row.parent, []).append(row)
+    return grouped
+
+
+@frappe.whitelist()
+def get_travel_request_detail(name):
+    if not name:
+        frappe.throw(_("Travel Request name is required."))
+    doc = frappe.get_doc("Travel Request", name)
+    doc.check_permission("read")
+    return doc.as_dict()
+
+
+@frappe.whitelist()
+def save_travel_request(values, name=None):
+    if isinstance(values, str):
+        values = frappe.parse_json(values)
+    if not isinstance(values, dict):
+        frappe.throw(_("Invalid payload."))
+
+    payload = {key: values.get(key) for key in ALLOWED_REQUEST_FIELDS if key in values}
+    legs = _normalize_itinerary_rows(values.get("itinerary"))
+
+    if name:
+        doc = frappe.get_doc("Travel Request", name)
+        doc.check_permission("write")
+        if doc.get("workflow_state") and doc.get("workflow_state") != "Draft":
+            frappe.throw(_("Only draft requests can be edited."))
+        doc.update(payload)
+        if "itinerary" in values:
+            doc.set("itinerary", legs)
+        doc.save()
+    else:
+        doc = frappe.get_doc(
+            {
+                "doctype": "Travel Request",
+                **payload,
+                "itinerary": legs,
+            }
+        )
+        doc.insert()
+
+    return doc.as_dict()

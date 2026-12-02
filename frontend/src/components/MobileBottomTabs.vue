@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { PENDING_STATES, travelStore } from '../lib/travel'
 
 const route = useRoute()
 
 interface TabItem {
   label: string
   to: string
-  icon: 'home' | 'requests' | 'calendar' | 'plus'
+  icon: 'home' | 'requests' | 'profile'
   match: (path: string) => boolean
 }
 
@@ -23,109 +21,88 @@ const tabs: TabItem[] = [
     label: 'Requests',
     to: '/requests',
     icon: 'requests',
-    match: (path) => path === '/requests',
+    match: (path) => path.startsWith('/requests') || path === '/calendar',
   },
   {
-    label: 'Calendar',
-    to: '/calendar',
-    icon: 'calendar',
-    match: (path) => path === '/calendar',
-  },
-  {
-    label: 'New Trip',
-    to: '/requests/new',
-    icon: 'plus',
-    match: (path) => path.startsWith('/requests/new'),
+    label: 'Profile',
+    to: '/profile',
+    icon: 'profile',
+    match: (path) => path === '/profile',
   },
 ]
-
-const pendingCount = computed(
-  () =>
-    travelStore.requests.filter((row) =>
-      PENDING_STATES.includes(row.workflow_state || ''),
-    ).length,
-)
 </script>
 
 <template>
   <nav
     aria-label="Mobile navigation"
-    class="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-gray-200/80 bg-white py-2 pb-safe-bottom shadow-[0_-2px_10px_rgba(15,23,42,0.05)] md:hidden"
+    class="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#EDF1F0] bg-white pb-[max(12px,env(safe-area-inset-bottom))] pt-2 md:hidden"
   >
     <RouterLink
       v-for="tab in tabs"
       :key="tab.to"
       :to="tab.to"
-      class="relative flex min-w-[64px] flex-col items-center justify-center gap-1 py-0.5 text-[11px] leading-tight transition active:scale-95"
-      :class="
-        tab.match(route.path)
-          ? 'font-semibold text-gray-900'
-          : 'font-normal text-gray-500'
-      "
+      class="flex flex-1 flex-col items-center justify-center gap-1 transition active:scale-95"
     >
-      <span class="relative inline-flex">
+      <span
+        class="flex h-[29px] w-[56px] items-center justify-center rounded-[15px] transition-colors"
+        :class="tab.match(route.path) ? 'bg-[#EAF2F1]' : 'bg-transparent'"
+      >
         <svg
           v-if="tab.icon === 'home'"
-          viewBox="0 0 20 20"
-          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          class="h-[21px] w-[21px]"
+          :class="tab.match(route.path) ? 'text-[#478384]' : 'text-[#6C7B7B]'"
           fill="none"
           stroke="currentColor"
           stroke-width="1.7"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M3 8.8 10 3l7 5.8" />
-          <path d="M5 7.5V16.5a.8.8 0 0 0 .8.8h8.4a.8.8 0 0 0 .8-.8V7.5" />
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9v10.5a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V9" />
         </svg>
 
         <svg
           v-else-if="tab.icon === 'requests'"
-          viewBox="0 0 20 20"
-          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          class="h-[21px] w-[21px]"
+          :class="tab.match(route.path) ? 'text-[#478384]' : 'text-[#6C7B7B]'"
           fill="none"
           stroke="currentColor"
           stroke-width="1.7"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M5 2.8h10a1 1 0 0 1 1 1v12.4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3.8a1 1 0 0 1 1-1Z" />
-          <path d="M7.2 7h5.6M7.2 10h5.6M7.2 13h3.4" />
-        </svg>
-
-        <svg
-          v-else-if="tab.icon === 'calendar'"
-          viewBox="0 0 20 20"
-          class="h-5 w-5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="3" y="4.2" width="14" height="12.8" rx="1.6" />
-          <path d="M3 8.2h14M6.8 2.5v3.2M13.2 2.5v3.2" />
+          <path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
+          <path d="M9 8h6M9 12h6M9 16h4" />
         </svg>
 
         <svg
           v-else
-          viewBox="0 0 20 20"
-          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          class="h-[21px] w-[21px]"
+          :class="tab.match(route.path) ? 'text-[#478384]' : 'text-[#6C7B7B]'"
           fill="none"
           stroke="currentColor"
           stroke-width="1.7"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <circle cx="10" cy="10" r="7.5" />
-          <path d="M10 6.8v6.4M6.8 10h6.4" />
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 20a8 8 0 0 1 16 0" />
         </svg>
-
-        <span
-          v-if="tab.icon === 'requests' && pendingCount > 0"
-          class="absolute -right-1.5 -top-1 inline-flex h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white"
-        />
       </span>
-      <span>{{ tab.label }}</span>
+
+      <span
+        class="text-[12px] leading-[15px]"
+        :class="
+          tab.match(route.path)
+            ? 'font-semibold text-[#356C6D]'
+            : 'font-medium text-[#6C7B7B]'
+        "
+      >
+        {{ tab.label }}
+      </span>
     </RouterLink>
   </nav>
 </template>
