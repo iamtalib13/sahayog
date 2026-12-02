@@ -44,6 +44,34 @@ const barTone: Record<StatusTone, string> = {
   red: 'bg-[#FDECEC] text-[#B42318] border-[#B42318]',
 }
 
+const dotTone: Record<StatusTone, string> = {
+  green: 'bg-[#227453]',
+  amber: 'bg-[#B17A1E]',
+  gray: 'bg-[#8090A6]',
+  blue: 'bg-[#2563EB]',
+  red: 'bg-[#B42318]',
+}
+
+// Phones get a compact month calendar: day numbers plus status dots, tapping a
+// day opens the first request of that day. Full bars stay on md+ screens.
+const mobileDays = computed(() =>
+  monthWeeks(props.cursor)
+    .flat()
+    .map((day) => {
+      const iso = toISODate(day)
+      const dayEvents = props.events.filter(
+        (event) => event.start <= iso && iso <= event.end,
+      )
+      return {
+        date: day,
+        iso,
+        inMonth: isSameMonth(day, props.cursor),
+        isToday: isSameDay(day, TODAY),
+        events: dayEvents,
+      }
+    }),
+)
+
 const weeks = computed(() => {
   const rows =
     props.mode === 'week' ? [weekDays(props.cursor)] : monthWeeks(props.cursor)
@@ -71,10 +99,60 @@ function barClasses(event: CalendarEvent): string {
 </script>
 
 <template>
-  <div
-    class="overflow-x-auto rounded-lg border border-[#E5EAF1] bg-white"
-  >
-    <div class="min-w-[640px]">
+  <div class="rounded-lg border border-[#E5EAF1] bg-white">
+    <!-- Phone: compact month calendar with status dots -->
+    <div class="md:hidden">
+      <div class="grid grid-cols-7 border-b border-[#E5EAF1] bg-[#F8FAFC]">
+        <div
+          v-for="day in WEEKDAYS"
+          :key="day"
+          class="py-2 text-center text-[9px] font-semibold leading-[11px] tracking-[0.04em] text-[#68778D]"
+        >
+          {{ day }}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-7">
+        <button
+          v-for="day in mobileDays"
+          :key="day.iso"
+          type="button"
+          class="relative flex min-h-[56px] flex-col items-center border-b border-r border-[#E5EAF1] px-1 pb-1 pt-1.5"
+          :class="day.inMonth ? 'bg-white' : 'bg-[#FBFCFE]'"
+          :disabled="!day.events.length"
+          @click="day.events.length && emit('select', day.events[0])"
+        >
+          <span
+            class="flex h-[22px] w-[22px] items-center justify-center rounded-[5px] text-[11px] font-medium leading-[13px]"
+            :class="[
+              day.isToday ? 'bg-[#2563EB] font-semibold text-white' : '',
+              !day.isToday && day.inMonth ? 'text-[#172B4D]' : '',
+              !day.isToday && !day.inMonth ? 'text-[#B1BAC8]' : '',
+            ]"
+          >
+            {{ day.date.getDate() }}
+          </span>
+          <span class="mt-1 flex h-[6px] items-center gap-[3px]">
+            <span
+              v-for="event in day.events.slice(0, 3)"
+              :key="event.id"
+              class="h-[5px] w-[5px] rounded-full"
+              :class="dotTone[stateTone(event.workflow_state)]"
+            />
+            <span
+              v-if="day.events.length > 3"
+              class="text-[8px] font-medium leading-none text-[#68778D]"
+            >
+              +{{ day.events.length - 3 }}
+            </span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tablet / desktop: full month or week bars -->
+    <div class="hidden overflow-x-auto md:block">
+      <div class="min-w-[640px]">
       <div class="grid grid-cols-7 border-b border-[#E5EAF1]">
       <div
         v-for="day in WEEKDAYS"
@@ -144,5 +222,6 @@ function barClasses(event: CalendarEvent): string {
       </div>
       </div>
     </div>
+  </div>
   </div>
 </template>

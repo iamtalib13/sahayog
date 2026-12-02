@@ -29,12 +29,12 @@ function isActive(item: NavItem): boolean {
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-30 bg-black/20 lg:hidden"
+    class="fixed inset-0 z-30 hidden bg-black/20 md:block lg:hidden"
     @click="$emit('close')"
   />
 
   <aside
-    class="fixed inset-y-0 left-0 z-40 flex w-[232px] shrink-0 flex-col border-r border-[#E5EAF1] bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+    class="fixed inset-y-0 left-0 z-40 hidden w-[232px] shrink-0 flex-col border-r border-[#E5EAF1] bg-white transition-transform duration-200 md:flex lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
     :class="open ? 'translate-x-0' : '-translate-x-full'"
   >
     <div class="px-6 pb-4 pt-[26px]">
@@ -126,7 +126,7 @@ function isActive(item: NavItem): boolean {
         </p>
         <a
           href="/app/travel-request"
-          class="mt-4 inline-flex items-center gap-1 text-[11px] font-medium leading-[13px] text-[#2563EB] hover:underline"
+          class="mt-4 inline-flex min-h-[40px] items-center gap-1 py-2 text-[11px] font-medium leading-[13px] text-[#2563EB] hover:underline"
         >
           View travel requests <span aria-hidden="true">↗</span>
         </a>
@@ -134,7 +134,7 @@ function isActive(item: NavItem): boolean {
 
       <a
         href="/app"
-        class="mt-4 flex items-center gap-3 px-2 py-1 text-[12px] leading-[15px] text-[#68778D] hover:text-[#172B4D]"
+        class="mt-4 flex min-h-[44px] items-center gap-3 px-2 py-1 text-[12px] leading-[15px] text-[#68778D] hover:text-[#172B4D]"
       >
         <svg
           viewBox="0 0 18 18"

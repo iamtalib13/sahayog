@@ -2965,9 +2965,9 @@ def bulk_upload_training(month=None):
         if ext == "csv":
             rows = read_csv_content(content)
         elif ext in ("xlsx", "xls"):
-            # read_xlsx needs a File doc
-            tmp = frappe.get_doc({"doctype": "File", "file_name": file_doc.filename, "content": content})
-            rows = read_xlsx_file_from_attached_file(tmp)
+            # Pass raw bytes — Frappe reads them directly without creating a
+            # File doc / DB query (the old unsaved File doc caused a 500).
+            rows = read_xlsx_file_from_attached_file(fcontent=content)
         else:
             return {"success": False, "message": _("Unsupported file format: '{0}'. Please upload CSV or XLSX").format(ext or "unknown")}
         if not rows or len(rows) < 2:
@@ -3138,7 +3138,7 @@ def bulk_upload_training(month=None):
                 trainer_id if (trainer_id and frappe.db.exists("Employee", trainer_id))
                 else frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
             )
-            _block_hol, _ = evaluate_training_holidays(
+            _block_hol, _holiday_skip = evaluate_training_holidays(
                 trainer=_trainer_for_row,
                 from_date=training_date,
                 to_date=training_date,
@@ -3198,9 +3198,14 @@ def bulk_upload_training(month=None):
                 )
             )
             zone_sheet = resolve_geo(get_val(row, "Zone"), valid_zones)
-            if get_val(row, "Zone") and zone_sheet is None:
-                errors.append(f"Row {i}: Zone '{get_val(row, 'Zone')}' not recognised (valid: {', '.join(valid_zones)})")
-                continue
+            zone_sheet_input = (get_val(row, "Zone") or "").strip()
+            zone_accepted_fresh = False
+            if zone_sheet_input and zone_sheet is None:
+                # Zone not present in the branch master yet (e.g. a new zone
+                # like "Zone 7") - accept it as a free-form zone on the Training
+                # zone (Data) field instead of rejecting the whole row.
+                zone_sheet = re.sub(r"[\s_]+", "-", zone_sheet_input.upper()).strip("-")
+                zone_accepted_fresh = True
             region_list = []
             if region_all:
                 if branch_code:
@@ -3225,7 +3230,7 @@ def bulk_upload_training(month=None):
                 if branch_code:
                     errors.append(f"Row {i}: Multiple regions cannot be combined with Branch '{branch_raw}' — leave Branch blank or set a single Region")
                     continue
-                if zone_sheet:
+                if zone_sheet and not zone_accepted_fresh:
                     zone_regions = {r[0] for r in frappe.db.sql(
                         "SELECT DISTINCT region FROM `tabSahayog Branch` "
                         "WHERE zone = %s AND region IS NOT NULL AND region != ''", (zone_sheet,))}
