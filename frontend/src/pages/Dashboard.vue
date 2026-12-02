@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Button, Dialog } from 'frappe-ui'
+import { Button } from 'frappe-ui'
 import EmptyState from '../components/EmptyState.vue'
 import KpiCard from '../components/KpiCard.vue'
+import MobileRequestRow from '../components/MobileRequestRow.vue'
+import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
-import TravelDetailsPanel from '../components/TravelDetailsPanel.vue'
+import SegmentedTabs from '../components/SegmentedTabs.vue'
 import {
   formatDateLong,
   formatDayPadded,
@@ -54,6 +56,68 @@ const totalLabel = computed(() => String(rows.value.length).padStart(2, '0'))
 
 const detailsOpen = ref(false)
 const selectedRequest = ref<TravelRequestRow | null>(null)
+const mobileFeedTab = ref<'my' | 'team'>('my')
+
+const myFeedRows = computed(() => {
+  const empId = travelStore.employee?.name
+  const userId = travelStore.user
+  const list = rows.value.filter((row) =>
+    empId ? row.employee === empId : row.owner === userId,
+  )
+  return list.slice(0, 10)
+})
+
+const teamFeedRows = computed(() => {
+  const empId = travelStore.employee?.name
+  const userId = travelStore.user
+  const list = rows.value.filter((row) =>
+    empId ? row.employee !== empId : row.owner !== userId,
+  )
+  return list.slice(0, 10)
+})
+
+const mobileTabOptions = computed(() => [
+  { key: 'my', label: 'My Requests', count: myFeedRows.value.length },
+  { key: 'team', label: 'Team Requests', count: teamFeedRows.value.length },
+])
+
+const mobileQuickLinks = computed(() => [
+  {
+    key: 'new',
+    title: 'Request Travel',
+    to: '/requests/new',
+    icon: 'plus',
+    count: null as number | null,
+  },
+  {
+    key: 'all',
+    title: 'My Travel Requests',
+    to: '/requests',
+    icon: 'list',
+    count: rows.value.length,
+  },
+  {
+    key: 'pending',
+    title: 'Pending Approval',
+    to: '/requests?tab=pending',
+    icon: 'clock',
+    count: pendingCount.value,
+  },
+  {
+    key: 'upcoming',
+    title: 'Upcoming Trips (30d)',
+    to: '/requests?date=upcoming',
+    icon: 'plane',
+    count: upcomingIn30.value.length,
+  },
+  {
+    key: 'calendar',
+    title: 'Travel Calendar',
+    to: '/calendar',
+    icon: 'calendar',
+    count: null as number | null,
+  },
+])
 
 function openDetails(row: TravelRequestRow) {
   selectedRequest.value = row
@@ -66,7 +130,186 @@ function departureDate(row: TravelRequestRow): Date | null {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-7 sm:px-6 lg:px-8">
+  <!-- Mobile: Frappe HR /hrms/home style view -->
+  <div class="flex flex-col gap-7 px-4 py-6 md:hidden">
+    <!-- Greeting & Primary Action Card (mirrors CheckInPanel) -->
+    <section class="w-full rounded-lg bg-white px-4 py-6">
+      <h2 class="text-lg font-bold text-gray-900">
+        Hey, {{ greetingName || 'there' }} 👋
+      </h2>
+      <p class="mt-1.5 text-sm font-medium text-gray-500">
+        <span>{{ pendingCount }} pending · {{ upcomingIn30.length }} upcoming</span>
+        <span class="whitespace-pre"> &middot; </span>
+        <RouterLink to="/requests" class="underline">
+          View List
+        </RouterLink>
+      </p>
+
+      <RouterLink
+        to="/requests/new"
+        class="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-3 text-base font-medium text-white shadow-sm transition active:scale-[0.99]"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          class="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+        >
+          <path d="M10 4.5v11M4.5 10h11" />
+        </svg>
+        <span>Request Travel</span>
+      </RouterLink>
+    </section>
+
+    <!-- Quick Links Grouped List (mirrors QuickLinks.vue) -->
+    <section class="flex w-full flex-col gap-3">
+      <h2 class="text-lg font-medium text-gray-900">
+        Quick Links
+      </h2>
+      <div class="flex flex-col divide-y divide-gray-100 rounded-lg bg-white">
+        <RouterLink
+          v-for="link in mobileQuickLinks"
+          :key="link.key"
+          :to="link.to"
+          class="flex items-center justify-between p-4 transition active:bg-gray-50"
+        >
+          <div class="flex items-center gap-3">
+            <svg
+              v-if="link.icon === 'plus'"
+              viewBox="0 0 20 20"
+              class="h-5 w-5 text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            >
+              <circle cx="10" cy="10" r="7.2" />
+              <path d="M10 6.8v6.4M6.8 10h6.4" />
+            </svg>
+            <svg
+              v-else-if="link.icon === 'list'"
+              viewBox="0 0 20 20"
+              class="h-5 w-5 text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M5 2.8h10a1 1 0 0 1 1 1v12.4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3.8a1 1 0 0 1 1-1Z" />
+              <path d="M7.2 7h5.6M7.2 10h5.6M7.2 13h3.4" />
+            </svg>
+            <svg
+              v-else-if="link.icon === 'clock'"
+              viewBox="0 0 20 20"
+              class="h-5 w-5 text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="10" cy="10" r="7.2" />
+              <path d="M10 6v4l2.6 1.6" />
+            </svg>
+            <svg
+              v-else-if="link.icon === 'plane'"
+              viewBox="0 0 20 20"
+              class="h-5 w-5 text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M17.2 2.8 9.6 10.4" />
+              <path d="m17.2 2.8-4.8 14.4-2.8-6.4-6.4-2.8 14-5.2Z" />
+            </svg>
+            <svg
+              v-else
+              viewBox="0 0 20 20"
+              class="h-5 w-5 text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="4.2" width="14" height="12.8" rx="1.6" />
+              <path d="M3 8.2h14M6.8 2.5v3.2M13.2 2.5v3.2" />
+            </svg>
+            <span class="text-base font-normal text-gray-800">
+              {{ link.title }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span
+              v-if="link.count !== null"
+              class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600"
+            >
+              {{ link.count }}
+            </span>
+            <svg
+              viewBox="0 0 20 20"
+              class="h-4 w-4 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m7.5 5 5 5-5 5" />
+            </svg>
+          </div>
+        </RouterLink>
+      </div>
+    </section>
+
+    <!-- Requests Feed with Segmented Control (mirrors RequestPanel.vue) -->
+    <section class="w-full">
+      <SegmentedTabs
+        v-model="mobileFeedTab"
+        :options="mobileTabOptions"
+      />
+
+      <div
+        v-if="(mobileFeedTab === 'my' ? myFeedRows : teamFeedRows).length"
+        class="mt-4 divide-y divide-gray-100 overflow-hidden rounded-lg bg-white"
+      >
+        <MobileRequestRow
+          v-for="row in mobileFeedTab === 'my' ? myFeedRows : teamFeedRows"
+          :key="row.name"
+          :row="row"
+          :show-employee="mobileFeedTab === 'team'"
+          @select="openDetails"
+        />
+
+        <RouterLink
+          to="/requests"
+          class="flex w-full items-center justify-center py-4 text-sm font-medium text-gray-600 transition active:bg-gray-50"
+        >
+          View List
+        </RouterLink>
+      </div>
+
+      <div v-else class="mt-4 rounded-lg bg-white">
+        <EmptyState
+          :title="mobileFeedTab === 'my' ? 'You have no requests' : 'No team requests'"
+          :description="
+            mobileFeedTab === 'my'
+              ? 'Create your first travel request to see it here.'
+              : 'Team travel requests awaiting your review or visibility will appear here.'
+          "
+        />
+      </div>
+    </section>
+  </div>
+
+  <!-- Desktop / Tablet: existing wide dashboard -->
+  <div class="mx-auto hidden w-full max-w-[1180px] px-4 pb-10 pt-7 md:block sm:px-6 lg:px-8">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
         <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.06em] text-[#68778D]">
@@ -250,8 +493,7 @@ function departureDate(row: TravelRequestRow): Date | null {
       approval policy.
     </p>
 
-    <Dialog v-model:open="detailsOpen" :title="selectedRequest?.name || 'Travel details'" size="sm">
-      <TravelDetailsPanel :request="selectedRequest" plain />
-    </Dialog>
   </div>
+
+  <RequestDetailsModal v-model:open="detailsOpen" :request="selectedRequest" />
 </template>
