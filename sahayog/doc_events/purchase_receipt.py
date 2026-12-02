@@ -54,19 +54,20 @@ def set_gst_amounts(doc, method=None):
         vendor_control_total += (rate * qty) + full_gst_amount
 
     if has_gst:
-        total = sum((item.get("amount") or 0) for item in doc.get("items", []))
-        doc.total = total
-        doc.net_total = total
-        doc.grand_total = total
-        doc.rounded_total = round(total)
-        doc.base_total = total * (doc.conversion_rate or 1)
-        doc.base_net_total = total * (doc.conversion_rate or 1)
-        doc.base_grand_total = total * (doc.conversion_rate or 1)
-        doc.base_rounded_total = round(total * (doc.conversion_rate or 1))
+        stock_total = sum((item.get("amount") or 0) for item in doc.get("items", []))  # amount + 1/2 GST
+        grand_with_gst = vendor_control_total  # complete amount + full GST
+        doc.total = grand_with_gst
+        doc.net_total = grand_with_gst
+        doc.grand_total = grand_with_gst
+        doc.rounded_total = round(grand_with_gst)
+        doc.base_total = grand_with_gst * (doc.conversion_rate or 1)
+        doc.base_net_total = grand_with_gst * (doc.conversion_rate or 1)
+        doc.base_grand_total = grand_with_gst * (doc.conversion_rate or 1)
+        doc.base_rounded_total = round(grand_with_gst * (doc.conversion_rate or 1))
 
         # Stationery accounting fields
         if hasattr(doc, "custom_stationery_stock_amount") or doc.meta.get_field("custom_stationery_stock_amount"):
-            doc.custom_stationery_stock_amount = total
+            doc.custom_stationery_stock_amount = stock_total
         if hasattr(doc, "custom_input_gst_amount") or doc.meta.get_field("custom_input_gst_amount"):
             doc.custom_input_gst_amount = input_gst_total
         if hasattr(doc, "custom_vendor_control_amount") or doc.meta.get_field("custom_vendor_control_amount"):
