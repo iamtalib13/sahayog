@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Button, Dialog } from 'frappe-ui'
+import { Button } from 'frappe-ui'
 import EmptyState from '../components/EmptyState.vue'
+import MobileRequestRow from '../components/MobileRequestRow.vue'
+import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
-import TravelDetailsPanel from '../components/TravelDetailsPanel.vue'
+import SegmentedTabs from '../components/SegmentedTabs.vue'
 import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
@@ -176,6 +178,21 @@ function openDetails(row: TravelRequestRow) {
   detailsOpen.value = true
 }
 
+const MOBILE_TAB_LABELS: Record<string, string> = {
+  all: 'All',
+  pending: 'Pending',
+  approved: 'Approved',
+  draft: 'Drafts',
+}
+
+const mobileTabOptions = computed(() =>
+  REQUEST_TABS.map((tab) => ({
+    key: tab.key,
+    label: MOBILE_TAB_LABELS[tab.key] || tab.label,
+    count: tabCounts.value[tab.key] || 0,
+  })),
+)
+
 function nextPage() {
   if (page.value < pageCount.value) page.value += 1
 }
@@ -186,7 +203,111 @@ function previousPage() {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-7 sm:px-6 lg:px-8">
+  <!-- Mobile: Frappe HR ListView style -->
+  <div class="flex flex-col gap-4 px-4 py-5 md:hidden">
+    <div class="scrollbar-hide overflow-x-auto">
+      <SegmentedTabs
+        v-model="activeTab"
+        :options="mobileTabOptions"
+        class="min-w-max sm:min-w-0"
+      />
+    </div>
+
+    <div class="flex flex-col gap-2.5">
+      <div class="relative">
+        <svg
+          viewBox="0 0 18 18"
+          class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+        >
+          <circle cx="8" cy="8" r="5.2" />
+          <path d="m12 12 3.4 3.4" />
+        </svg>
+        <input
+          v-model="search"
+          type="search"
+          placeholder="Search ID, employee or city"
+          class="h-11 w-full rounded-lg bg-white pl-9 pr-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <select
+          v-model="dateFilter"
+          aria-label="Filter by date"
+          class="h-10 w-full rounded-lg bg-white px-3 text-xs font-medium text-gray-700 focus:outline-none focus:ring-1 focus:ring-gray-300"
+        >
+          <option value="all">All dates</option>
+          <option value="upcoming">Upcoming (30d)</option>
+          <option value="this-month">This month</option>
+          <option value="last-30">Last 30 days</option>
+          <option value="this-year">This year</option>
+        </select>
+
+        <select
+          v-model="statusFilter"
+          aria-label="Filter by status"
+          class="h-10 w-full rounded-lg bg-white px-3 text-xs font-medium text-gray-700 focus:outline-none focus:ring-1 focus:ring-gray-300"
+        >
+          <option value="all">All statuses</option>
+          <option v-for="state in ALL_STATES" :key="state" :value="state">
+            {{ stateLabel(state) }}
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <div
+      v-if="pageRows.length"
+      class="divide-y divide-gray-100 overflow-hidden rounded-lg bg-white"
+    >
+      <MobileRequestRow
+        v-for="row in pageRows"
+        :key="row.name"
+        :row="row"
+        show-employee
+        @select="openDetails"
+      />
+    </div>
+
+    <div v-else class="rounded-lg bg-white">
+      <EmptyState
+        title="No requests found"
+        description="Try a different tab, search term or filter."
+      />
+    </div>
+
+    <div
+      v-if="pageRows.length && pageCount > 1"
+      class="flex items-center justify-between rounded-lg bg-white px-4 py-3"
+    >
+      <button
+        type="button"
+        class="rounded-md px-3 py-1.5 text-xs font-medium text-gray-700 active:bg-gray-100 disabled:opacity-40"
+        :disabled="page === 1"
+        @click="previousPage"
+      >
+        ‹ Previous
+      </button>
+      <span class="text-xs font-medium text-gray-500">
+        Page {{ page }} of {{ pageCount }}
+      </span>
+      <button
+        type="button"
+        class="rounded-md px-3 py-1.5 text-xs font-medium text-gray-700 active:bg-gray-100 disabled:opacity-40"
+        :disabled="page === pageCount"
+        @click="nextPage"
+      >
+        Next ›
+      </button>
+    </div>
+  </div>
+
+  <!-- Desktop / Tablet: existing requests view -->
+  <div class="mx-auto hidden w-full max-w-[1180px] px-4 pb-10 pt-7 md:block sm:px-6 lg:px-8">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
         <h1 class="text-[27px] font-semibold leading-[33px] text-[#172B4D]">
@@ -371,12 +492,7 @@ function previousPage() {
       </p>
     </div>
 
-    <Dialog
-      v-model:open="detailsOpen"
-      :title="selectedRequest?.name || 'Travel details'"
-      size="sm"
-    >
-      <TravelDetailsPanel :request="selectedRequest" plain />
-    </Dialog>
   </div>
+
+  <RequestDetailsModal v-model:open="detailsOpen" :request="selectedRequest" />
 </template>
