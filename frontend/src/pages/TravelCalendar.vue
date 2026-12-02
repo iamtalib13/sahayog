@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import MonthView from '../components/MonthView.vue'
+import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import TravelDetailsPanel from '../components/TravelDetailsPanel.vue'
 import {
   addDays,
@@ -56,6 +57,7 @@ const events = computed(() =>
 const selectedEvent = computed<CalendarEvent | null>(
   () => events.value.find((event) => event.id === selectedId.value) || null,
 )
+const mobileDetailsOpen = ref(false)
 
 // Phone/tablet agenda: the 7-column month grid is too dense below `lg`, so we
 // render the visible period as a date-grouped list instead.
@@ -137,6 +139,9 @@ function goToday() {
 
 function selectEvent(event: CalendarEvent) {
   selectedId.value = event.id
+  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    mobileDetailsOpen.value = true
+  }
 }
 </script>
 
@@ -282,27 +287,25 @@ function selectEvent(event: CalendarEvent) {
                 {{ formatMonthShort(group.date) }}
               </p>
 
-              <div class="space-y-2">
+              <div class="divide-y divide-gray-100 overflow-hidden rounded-lg bg-white">
                 <button
                   v-for="event in group.events"
                   :key="event.id"
                   type="button"
-                  class="w-full rounded-lg border bg-white px-3 py-3 text-left transition-shadow hover:shadow-sm"
+                  class="w-full px-4 py-3.5 text-left transition active:bg-gray-50"
                   :class="
-                    selectedId === event.id
-                      ? 'border-[#2563EB] ring-1 ring-[#2563EB]'
-                      : 'border-[#E5EAF1]'
+                    selectedId === event.id ? 'bg-gray-50' : ''
                   "
                   @click="selectEvent(event)"
                 >
                   <div class="flex items-start justify-between gap-3">
                     <p
-                      class="min-w-0 truncate text-[13px] font-semibold leading-[16px] text-[#172B4D]"
+                      class="min-w-0 truncate text-[14px] font-medium leading-snug text-gray-900"
                     >
                       {{ event.from_city || '—' }} → {{ event.to_city || '—' }}
                     </p>
                     <span
-                      class="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium leading-[12px] text-[#68778D]"
+                      class="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium leading-[12px] text-gray-600"
                     >
                       <span
                         class="h-[6px] w-[6px] rounded-full"
@@ -311,10 +314,10 @@ function selectEvent(event: CalendarEvent) {
                       {{ stateLabel(event.workflow_state) }}
                     </span>
                   </div>
-                  <p class="mt-1 truncate text-[12px] leading-[15px] text-[#68778D]">
+                  <p class="mt-1 truncate text-xs text-gray-600">
                     {{ toTitleCase(event.employee_name) || '—' }}
                   </p>
-                  <p class="mt-1 text-[11px] leading-[14px] text-[#68778D]">
+                  <p class="mt-0.5 text-[11px] text-gray-500">
                     {{ formatRange(event.start, event.end) }}
                   </p>
                 </button>
@@ -368,11 +371,18 @@ function selectEvent(event: CalendarEvent) {
       </aside>
     </div>
 
-    <div v-if="selectedEvent" class="mt-5 lg:hidden">
+    <div v-if="selectedEvent" class="mt-5 hidden md:block lg:hidden">
       <TravelDetailsPanel
         :request="selectedEvent.row"
         closable
         @close="selectedId = ''"
+      />
+    </div>
+
+    <div class="md:hidden">
+      <RequestDetailsModal
+        v-model:open="mobileDetailsOpen"
+        :request="selectedEvent?.row || null"
       />
     </div>
   </div>
