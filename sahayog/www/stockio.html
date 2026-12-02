@@ -3460,7 +3460,7 @@
                         />
                       </td>
                       <td style="padding: 10px; text-align: center; font-size: 0.9rem; color: var(--text-main); font-weight: 600;">
-                        [[ formatCurrency(((item.rate || 0) + ((item.rate || 0) * (((item.gst ?? 18) * 0.5) / 100))) * (item.qty || 0)) ]]
+                        [[ formatCurrency(((item.rate || 0) + ((item.rate || 0) * (((item.gst ?? 18)) / 100))) * (item.qty || 0)) ]]
                       </td>
                       <td style="padding: 10px; text-align: center;">
                         <button class="btn-action" @click="removeInwardItem(index)" title="Remove">
@@ -20949,7 +20949,7 @@
                 const rate = i.rate || 0;
                 const qty = i.qty || 1;
                 const gst = i.gst ?? 18;
-                const calculatedAmount = (rate + (rate * ((gst * 0.5) / 100))) * qty;
+                const calculatedAmount = (rate + (rate * (gst / 100))) * qty;
                 return {
                   item_code: i.item_code,
                   description: i.description,
