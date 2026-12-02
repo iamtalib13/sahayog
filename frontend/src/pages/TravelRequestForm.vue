@@ -262,22 +262,24 @@ function cancel() {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-7 sm:px-6 lg:px-8">
-    <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.06em] text-[#68778D]">
-      Travel management
-    </p>
-    <h1 class="mt-2 text-[27px] font-semibold leading-[33px] text-[#172B4D]">
-      {{ isEdit ? 'Edit travel request' : 'Create travel request' }}
-    </h1>
-    <p class="mt-1 text-[13px] leading-4 text-[#68778D]">
-      {{
-        isEdit
-          ? 'Update your draft and submit it for approval.'
-          : 'Provide your trip details to get your travel approved.'
-      }}
-    </p>
+  <div class="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-5 md:pb-10 md:pt-7 sm:px-6 lg:px-8">
+    <div class="hidden md:block">
+      <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.06em] text-[#68778D]">
+        Travel management
+      </p>
+      <h1 class="mt-2 text-[27px] font-semibold leading-[33px] text-[#172B4D]">
+        {{ isEdit ? 'Edit travel request' : 'Create travel request' }}
+      </h1>
+      <p class="mt-1 text-[13px] leading-4 text-[#68778D]">
+        {{
+          isEdit
+            ? 'Update your draft and submit it for approval.'
+            : 'Provide your trip details to get your travel approved.'
+        }}
+      </p>
+    </div>
 
-    <div class="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_322px]">
+    <div class="mt-2 grid items-start gap-5 md:mt-8 lg:grid-cols-[minmax(0,1fr)_322px]">
       <div class="space-y-6">
         <section
           class="rounded-[9px] border border-[#E5EAF1] bg-white px-6 pb-6 pt-5"
@@ -675,7 +677,7 @@ function cancel() {
       {{ error }}
     </div>
 
-    <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
+    <div class="mt-6 hidden flex-wrap items-center justify-end gap-3 md:flex">
       <button
         type="button"
         class="mr-auto inline-flex min-h-[40px] items-center px-1 text-[12px] font-medium leading-[15px] text-[#68778D] hover:text-[#172B4D]"
@@ -701,6 +703,28 @@ function cancel() {
         :disabled="saving || !editable"
         @click="save(true)"
       />
+    </div>
+
+    <!-- Mobile sticky bottom action bar (mirrors Frappe HR FormView) -->
+    <div
+      class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 rounded-t-xl border-t border-gray-200 bg-white px-4 py-3 pb-safe-bottom shadow-[0_-4px_14px_rgba(15,23,42,0.08)] md:hidden"
+    >
+      <button
+        type="button"
+        class="flex-1 rounded-lg border border-gray-300 bg-white py-3 text-sm font-medium text-gray-800 active:bg-gray-50 disabled:opacity-50"
+        :disabled="saving || !editable"
+        @click="save(false)"
+      >
+        {{ saving && !submitting ? 'Saving...' : 'Save Draft' }}
+      </button>
+      <button
+        type="button"
+        class="flex-1 rounded-lg bg-gray-900 py-3 text-sm font-medium text-white active:bg-gray-800 disabled:opacity-50"
+        :disabled="saving || !editable"
+        @click="save(true)"
+      >
+        {{ saving && submitting ? 'Submitting...' : 'Submit' }}
+      </button>
     </div>
 
     <p class="mt-3 text-right text-[10px] leading-[12px] text-[#68778D]">
