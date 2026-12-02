@@ -29,12 +29,12 @@ function isActive(item: NavItem): boolean {
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-30 bg-black/20 lg:hidden"
+    class="fixed inset-0 z-30 hidden bg-black/20 md:block lg:hidden"
     @click="$emit('close')"
   />
 
   <aside
-    class="fixed inset-y-0 left-0 z-40 flex w-[232px] shrink-0 flex-col border-r border-[#E5EAF1] bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+    class="fixed inset-y-0 left-0 z-40 hidden w-[232px] shrink-0 flex-col border-r border-[#E5EAF1] bg-white transition-transform duration-200 md:flex lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
     :class="open ? 'translate-x-0' : '-translate-x-full'"
   >
     <div class="px-6 pb-4 pt-[26px]">
