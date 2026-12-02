@@ -35,6 +35,12 @@ export const router = createRouter({
       name: 'travel-profile',
       component: () => import('./pages/Profile.vue'),
     },
+    {
+      path: '/mobile',
+      name: 'travel-mobile',
+      component: () => import('./pages/TravelMobile.vue'),
+      meta: { standalone: true },
+    },
     { path: '/:path(.*)*', component: () => import('./pages/NotFound.vue') },
   ],
   scrollBehavior: () => ({ top: 0 }),
