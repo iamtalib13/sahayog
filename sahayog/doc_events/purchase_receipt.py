@@ -32,19 +32,26 @@ def validate_store_incharge(doc, method):
 def set_gst_amounts(doc, method=None):
     """Set GST-calculated amount on Purchase Receipt items and totals."""
     has_gst = False
+    input_gst_total = 0
+    vendor_control_total = 0
     for item in doc.get("items", []):
         gst = item.get("custom_gst")
         if gst is None:
             continue
         has_gst = True
-        rate = item.get("rate") or 0
-        qty = item.get("qty") or 0
-        calc = (rate + (rate * ((float(gst) * 0.5) / 100))) * qty
+        rate = float(item.get("rate") or 0)
+        qty = float(item.get("qty") or 0)
+        gst = float(gst)
+        half_gst_amount = rate * qty * ((gst * 0.5) / 100)
+        full_gst_amount = rate * qty * (gst / 100)
+        calc = (rate * qty) + half_gst_amount
         item.custom_calculated_amount = calc
         item.amount = calc
         item.net_amount = calc
         item.base_amount = calc * (doc.conversion_rate or 1)
         item.base_net_amount = calc * (doc.conversion_rate or 1)
+        input_gst_total += half_gst_amount
+        vendor_control_total += (rate * qty) + full_gst_amount
 
     if has_gst:
         total = sum((item.get("amount") or 0) for item in doc.get("items", []))
@@ -56,3 +63,11 @@ def set_gst_amounts(doc, method=None):
         doc.base_net_total = total * (doc.conversion_rate or 1)
         doc.base_grand_total = total * (doc.conversion_rate or 1)
         doc.base_rounded_total = round(total * (doc.conversion_rate or 1))
+
+        # Stationery accounting fields
+        if hasattr(doc, "custom_stationery_stock_amount") or doc.meta.get_field("custom_stationery_stock_amount"):
+            doc.custom_stationery_stock_amount = total
+        if hasattr(doc, "custom_input_gst_amount") or doc.meta.get_field("custom_input_gst_amount"):
+            doc.custom_input_gst_amount = input_gst_total
+        if hasattr(doc, "custom_vendor_control_amount") or doc.meta.get_field("custom_vendor_control_amount"):
+            doc.custom_vendor_control_amount = vendor_control_total
