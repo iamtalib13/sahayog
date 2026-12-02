@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Button, toast } from 'frappe-ui'
+import { Badge, Button, TabButtons, toast } from 'frappe-ui'
 import EmptyState from '../components/EmptyState.vue'
 import FilterSheet from '../components/FilterSheet.vue'
 import MobileRequestRow from '../components/MobileRequestRow.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
-import SegmentedTabs from '../components/SegmentedTabs.vue'
 import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
@@ -211,8 +210,8 @@ function openDetails(row: TravelRequestRow) {
 }
 
 const scopeOptions = [
-  { key: 'my', label: 'My Requests' },
-  { key: 'team', label: 'Team Requests' },
+  { value: 'my', label: 'My Request' },
+  { value: 'team', label: 'Team Request' },
 ]
 
 function isOwnRow(row: TravelRequestRow): boolean {
@@ -299,20 +298,19 @@ function previousPage() {
 </script>
 
 <template>
-  <!-- Mobile: Figma My Requests / Team Requests design -->
-  <div class="flex flex-col bg-white px-5 pb-36 pt-2 md:hidden">
-    <!-- Scope Tabs (My Requests | Team Requests) -->
-    <SegmentedTabs
-      v-model="scopeTab"
-      :options="scopeOptions"
-    />
+  <!-- Mobile: flat frappe-ui list -->
+  <div class="flex flex-col bg-white pb-24 md:hidden">
+    <!-- Scope Tabs (My Request | Team Request) -->
+    <div class="px-5 pt-1">
+      <TabButtons v-model="scopeTab" fluid :options="scopeOptions" />
+    </div>
 
     <!-- Search + Filter Row -->
-    <div class="mt-2.5 flex items-center gap-2">
+    <div class="mt-3 flex items-center gap-2 px-5">
       <div class="relative flex-1">
         <svg
           viewBox="0 0 20 20"
-          class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6C7B7B]"
+          class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-gray-5"
           fill="none"
           stroke="currentColor"
           stroke-width="1.7"
@@ -324,20 +322,20 @@ function previousPage() {
         <input
           v-model="search"
           type="search"
-          :placeholder="scopeTab === 'team' ? 'Search by name, ID or purpose' : 'Search by ID or purpose'"
-          class="h-[44px] w-full rounded-[12px] bg-[#F4F7F6] pl-10 pr-3 text-[14px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+          :placeholder="scopeTab === 'team' ? 'Search team requests' : 'Search requests'"
+          class="h-10 w-full rounded-4 bg-surface-gray-2 pl-9 pr-3 text-base text-ink-gray-8 placeholder:text-ink-gray-4 focus:bg-surface-base focus:outline-none focus:ring-2 focus:ring-outline-gray-3"
         />
       </div>
 
       <button
         type="button"
-        class="inline-flex h-[44px] shrink-0 items-center gap-1.5 rounded-[12px] bg-[#EAF2F1] px-3 text-[13px] font-medium text-[#356C6D] active:opacity-80"
+        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-4 bg-surface-gray-2 px-3 text-sm font-medium text-ink-gray-7 active:bg-surface-gray-3"
         @click="filterSheetOpen = true"
       >
         <span class="max-w-[84px] truncate">{{ activeFilterLabel }}</span>
         <svg
           viewBox="0 0 16 16"
-          class="h-4 w-4 text-[#6C7B7B]"
+          class="size-4 text-ink-gray-5"
           fill="none"
           stroke="currentColor"
           stroke-width="1.7"
@@ -349,25 +347,33 @@ function previousPage() {
       </button>
     </div>
 
-    <!-- List Header -->
-    <div class="mt-4 flex items-center justify-between">
-      <template v-if="scopeTab === 'team'">
-        <h2 class="text-[14px] font-semibold text-[#1D2C2C]">
-          Approval inbox
-        </h2>
-        <span class="rounded-[14px] bg-[#EAF2F1] px-3 py-1 text-[11px] font-semibold text-[#356C6D]">
-          {{ teamPendingCount }} pending
-        </span>
-      </template>
-      <template v-else>
-        <p class="text-[13px] font-medium text-[#6C7B7B]">
-          {{ mobileFilteredRows.length }} {{ mobileFilteredRows.length === 1 ? 'request' : 'requests' }}
-        </p>
-      </template>
+    <!-- List summary + primary action -->
+    <div class="mt-4 flex items-center justify-between gap-2 px-5">
+      <p class="text-sm text-ink-gray-5">
+        {{ mobileFilteredRows.length }}
+        {{ mobileFilteredRows.length === 1 ? 'request' : 'requests' }}
+      </p>
+
+      <div class="flex items-center gap-2">
+        <Badge
+          v-if="scopeTab === 'team' && teamPendingCount"
+          variant="subtle"
+          theme="amber"
+          :label="`${teamPendingCount} pending`"
+        />
+        <Button
+          v-if="scopeTab === 'my'"
+          variant="ghost"
+          size="sm"
+          icon-left="lucide-plus"
+          label="New"
+          route="/requests/new"
+        />
+      </div>
     </div>
 
-    <!-- Request Cards -->
-    <div v-if="mobileFilteredRows.length" class="mt-3 space-y-3">
+    <!-- Request rows -->
+    <div v-if="mobileFilteredRows.length" class="mt-1">
       <MobileRequestRow
         v-for="row in mobileFilteredRows"
         :key="row.name"
@@ -382,46 +388,15 @@ function previousPage() {
       />
     </div>
 
-    <div v-else class="mt-4 rounded-[16px] bg-[#F5F8F7]">
-      <EmptyState
-        :title="scopeTab === 'team' ? 'No team requests' : 'No requests found'"
-        :description="
-          scopeTab === 'team'
-            ? 'Team requests awaiting your approval or visibility will appear here.'
-            : 'Try another search term or filter, or create a new travel request.'
-        "
-      />
-    </div>
-
-    <p
-      v-if="scopeTab === 'team' && mobileFilteredRows.length"
-      class="mt-4 text-[11px] text-[#6C7B7B]"
-    >
-      Showing requests visible to your role and reporting lines.
+    <p v-else class="px-5 py-10 text-center text-md text-ink-gray-5">
+      {{
+        search
+          ? 'No requests match your search.'
+          : scopeTab === 'team'
+            ? 'No team requests to review.'
+            : 'No travel requests yet.'
+      }}
     </p>
-
-    <!-- Sticky Primary Action above Bottom Navigation (My Requests screen) -->
-    <div
-      v-if="scopeTab === 'my'"
-      class="fixed inset-x-0 bottom-[74px] z-20 bg-white/95 px-5 py-2.5 backdrop-blur md:hidden"
-    >
-      <RouterLink
-        to="/requests/new"
-        class="flex h-[48px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#478384] text-[17px] font-semibold text-white transition active:scale-[0.99]"
-      >
-        <svg
-          viewBox="0 0 20 20"
-          class="h-5 w-5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        >
-          <path d="M10 4.5v11M4.5 10h11" />
-        </svg>
-        <span>New Request</span>
-      </RouterLink>
-    </div>
 
     <FilterSheet
       v-model:open="filterSheetOpen"
