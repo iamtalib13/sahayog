@@ -30,6 +30,8 @@ function log_matching_branch_visit_template(frm) {
 
 frappe.ui.form.on("Branch Visit Review", {
 	refresh(frm) {
+		const is_admin = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
+		frm.set_df_property("status", "hidden", is_admin ? 0 : 1);
 		if (frappe.session.user !== "Administrator") {
 			frm.set_df_property("review_section", "hidden", 1);
 			frm.set_df_property("action_section", "hidden", 1);
@@ -40,6 +42,8 @@ frappe.ui.form.on("Branch Visit Review", {
 		// set_visit_details_access(frm);
 		set_visitor_signoff_access(frm);
 		set_branch_head_signoff_access(frm);
+		set_admin_status_actions(frm);
+		render_status_flow(frm);
 		if (frm.doc.template) {
 			render_checklist(frm, frm.doc.template);
 		} else if (frm.doc.responses && frm.doc.responses.length > 0) {
@@ -267,6 +271,117 @@ function set_signoff_access(frm, flag_field, value, method, arg_name) {
 	});
 }
 
+function render_status_flow(frm) {
+	const field = frm.fields_dict.status_flow;
+	if (!field) return;
+
+	const is_admin_user = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
+	const is_admin_dept = ["Administration", "Admin"].includes(frm.doc.department);
+	if (!is_admin_user || !is_admin_dept) {
+		frm.set_df_property("status_flow", "hidden", 1);
+		field.$wrapper.empty();
+		return;
+	}
+
+	frm.set_df_property("status_flow", "hidden", 0);
+	const steps = ["Draft", "Pending from BM", "Pending from CFO"];
+	const status_order = ["Draft", "Pending from BM", "Pending from CFO", "Accepted by CFO"];
+	const current = frm.doc.status || "Draft";
+	const current_idx = Math.max(status_order.indexOf(current), 0);
+
+	let html = "<div class='bvr-status-flow' style='display:flex;align-items:stretch;width:100%;gap:0;background:#fff;border:1px solid #e6e9ef;border-radius:8px;margin-bottom:10px;overflow:hidden;'>";
+	const status_colors = {
+		"Draft": { bg: "#f3f4f6", fg: "#4b5563", dot: "#9ca3af", soft: "#f9fafb" },
+		"Pending from BM": { bg: "#fff7ed", fg: "#c2410c", dot: "#f97316", soft: "#fffaf5" },
+		"Pending from CFO": { bg: "#fefce8", fg: "#a16207", dot: "#eab308", soft: "#fffef5" },
+		"Accepted by CFO": { bg: "#ecfdf3", fg: "#15803d", dot: "#22c55e", soft: "#f6fef9" },
+		"Accepted by BM": { bg: "#ecfdf3", fg: "#15803d", dot: "#22c55e", soft: "#f6fef9" }
+	};
+
+	steps.forEach(function (step, i) {
+		const done = current_idx > i || (current_idx === status_order.length - 1 && i === steps.length - 1);
+		const is_active = current_idx === i && !done;
+		const is_last = i === steps.length - 1;
+		const display_step = (done && step.startsWith("Pending from ")) ? step.replace("Pending from ", "Accepted by ") : step;
+		const color_key = is_active ? step : "Accepted by CFO";
+		const colors = status_colors[color_key] || status_colors["Draft"];
+		const muted = !is_active && !done;
+		const bg = muted ? "#fcfcfd" : colors.soft;
+		const title_color = muted ? "#667085" : colors.fg;
+		const sub_color = muted ? "#98a2b3" : colors.fg;
+		const dot_bg = muted ? "#e4e7ec" : colors.dot;
+		const dot_color = muted ? "#667085" : "#fff";
+		const icon = done ? "&#10003;" : (i + 1);
+		let state_label = is_active ? "Current" : done ? "Done" : "Upcoming";
+		if (done && step === "Draft") {
+			state_label = "Submitted by visitor";
+		}
+		const border_right = is_last ? "none" : "1px solid #eceff3";
+
+		html += "<div style='flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:" + bg + ";border-right:" + border_right + ";'>";
+		html += "<span style='flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:" + dot_bg + ";color:" + dot_color + ";box-shadow:" + (is_active ? "0 0 0 3px rgba(94,100,255,.12)" : "none") + ";'>" + icon + "</span>";
+		html += "<div style='min-width:0;display:flex;align-items:baseline;gap:6px;flex:1;'>";
+		html += "<span style='font-size:12px;font-weight:600;color:" + title_color + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + frappe.utils.escape_html(display_step) + "</span>";
+		html += "<span style='font-size:10px;font-weight:500;color:" + sub_color + ";white-space:nowrap;'>" + state_label + "</span>";
+		html += "</div>";
+		if (!is_last) {
+			html += "<span style='color:" + (done ? "#22c55e" : "#cfd4dc") + ";font-size:14px;line-height:1;flex:0 0 auto;padding-left:2px;'>&rsaquo;</span>";
+		}
+		html += "</div>";
+	});
+	html += "</div>";
+
+	field.$wrapper.html(html);
+}
+
+function set_admin_status_actions(frm) {
+	if (frm.is_new() || !frm.doc.name) return;
+
+	const isAdmin = ["Administration", "Admin"].includes(frm.doc.department) || !!frm._bvr_is_admin_template;
+	if (!isAdmin) return;
+
+	if (frm.doc.docstatus === 1 && frm.doc.status === "Pending from BM") {
+		frappe.call({
+			method: "sahayog.branch_visit_review.api.can_branch_head_sign_off",
+			args: { branch: frm.doc.branch },
+			callback: function (r) {
+				if (!r.message) return;
+				frm.add_custom_button(__("Send to CFO"), function () {
+					frappe.confirm(__("Send this review to CFO?"), function () {
+						frm.call({
+							method: "set_admin_review_status",
+							doc: frm.doc,
+							args: { status: "Pending from CFO" },
+							freeze: true,
+							callback: function () {
+								frm.reload_doc();
+							},
+						});
+					});
+				}).addClass("btn-primary");
+			},
+		});
+	}
+
+	if (frm.doc.docstatus === 1 && frm.doc.status === "Pending from CFO") {
+		const isCFO = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("CFO");
+		if (!isCFO) return;
+		frm.add_custom_button(__("Accept by CFO"), function () {
+			frappe.confirm(__("Mark this review as Accepted by CFO?"), function () {
+				frm.call({
+					method: "set_admin_review_status",
+					doc: frm.doc,
+					args: { status: "Accepted by CFO" },
+					freeze: true,
+					callback: function () {
+						frm.reload_doc();
+					},
+				});
+			});
+		}).addClass("btn-primary");
+	}
+}
+
 function bindCustomEvents(frm, $row, cat, $area) {
 	$area.find(".star").on("click", function () {
 		let val = parseInt($(this).data("value"));
@@ -377,9 +492,9 @@ function open_action_item_dialog(frm, idx, item) {
 	let tat3_value = item.stage_3_tat || "";
 	let tat4_value = item.stage_4_tat || "";
 	if (is_admin_template && is_add) {
-		if (!tat2_value) tat2_value = frappe.datetime.add_days(tat_value, 4);
-		if (!tat3_value) tat3_value = frappe.datetime.add_days(tat2_value, 4);
-		if (!tat4_value) tat4_value = frappe.datetime.add_days(tat3_value, 4);
+		if (!tat2_value) tat2_value = frappe.datetime.add_days(tat_value, 15);
+		if (!tat3_value) tat3_value = frappe.datetime.add_days(tat2_value, 7);
+		if (!tat4_value) tat4_value = frappe.datetime.add_days(tat3_value, 7);
 	}
 
 	let modal_html = "";
@@ -403,7 +518,7 @@ function open_action_item_dialog(frm, idx, item) {
 	} else {
 		modal_html += "<div class='bvr-modal-field'><label>Target Date (TAT)</label><input type='text' class='form-control bvr-modal-input' data-field='tat' placeholder='dd/mm/yyyy' value='" + bvr_escape(fmt_disp(tat_value)) + "'></div>";
 	}
-	modal_html += "<div class='bvr-modal-field'><label>Status</label><select class='form-control bvr-modal-input' data-field='status'>" + select_options(["Open", "In Progress", "Resolved"], item.status || "Open") + "</select></div>";
+	modal_html += "<div class='bvr-modal-field'><label>Status</label><div style='position:relative;'><select class='form-control bvr-modal-input' data-field='status' style='appearance:auto; padding-right:28px;'>" + select_options(["Open", "In Progress", "Resolved"], item.status || "Open") + "</select><i class='fa fa-caret-down' style='position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none; color:#6c757d;'></i></div></div>";
 	modal_html += "</div>";
 	modal_html += "<div class='bvr-modal-field'><label>Resolution Notes</label><textarea class='form-control bvr-modal-input' data-field='resolution_notes' rows='3' placeholder='Enter notes'>" + bvr_escape(item.resolution_notes) + "</textarea></div>";
 	if (is_admin_template) {
@@ -568,6 +683,7 @@ function render_checklist(frm, template) {
 				frm._bvr_is_admin_template = is_admin_template;
 				let checklist_html = "";
 				let branch_checklist_html = "";
+				let show_bm_input = (frm.doc.status || "Draft") !== "Draft";
 
 
 					let has_branch_items = all_items.some(function (row) {
@@ -590,6 +706,9 @@ function render_checklist(frm, template) {
 							let safe_cat = cat.replace(/[^a-zA-Z0-9]/g, "_");
 							html += "<div class='category-header'><h5>" + cat + "</h5><button class='bvr-btn-add add-category-row' data-category='" + safe_cat + "' title='Add new row'>+</button></div>";
 							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>Response Type</th>";
+							if (show_bm_input) {
+								thead += "<th style='width:180px;'>BM Input</th>";
+							}
 							if (is_branch_tab) {
 								thead += "<th style='width:100px;'>QTY</th><th style='width:140px;'>Condition</th>";
 							}
@@ -633,7 +752,15 @@ function render_checklist(frm, template) {
 								} else {
 									review_cell_html = '<button type="button" class="bvr-btn-add-review" data-parameter="' + i + '" title="Add review">+</button>';
 								}
+								let is_admin_user = (frappe.session.user === "Administrator") || frappe.user.has_role("System Manager") || is_admin_template;
+								let saved_admin_input = saved ? (saved.admin_input || "") : "";
+								let admin_input_html = is_admin_user
+									? '<input type="text" class="form-control admin-input" data-parameter="' + i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
+									: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
 								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td><td>" + response_html + "</td>";
+								if (show_bm_input) {
+									html += "<td>" + admin_input_html + "</td>";
+								}
 								if (is_branch_tab) {
 									let saved_qty = saved ? (saved.qty || "") : "";
 									let saved_cond = saved ? (saved.condition || "") : "";
@@ -682,7 +809,12 @@ function render_checklist(frm, template) {
 						// append additional/custom items to visitor checklist
 						let sr = visitor_items.length + 1;
 						checklist_html += "<div class='category-header'><h5>Additional Items</h5></div>";
-						checklist_html += "<table><thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>Response Type</th><th style='width:200px; text-align:center;'>Review</th><th style='width:36px;'></th></tr></thead><tbody>";
+						let additional_thead = "<table><thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>Response Type</th>";
+						if (show_bm_input) {
+							additional_thead += "<th style='width:180px;'>BM Input</th>";
+						}
+						additional_thead += "<th style='width:200px; text-align:center;'>Review</th><th style='width:36px;'></th></tr></thead><tbody>";
+						checklist_html += additional_thead;
 						custom_items.forEach(function (resp) {
 							let custom_i = all_items.length;
 							let response_html = '<input type="text" class="form-control observation-input" data-parameter="' + custom_i + '" placeholder="Enter the text" value="' + (resp.response || "") + '">';
@@ -693,7 +825,16 @@ function render_checklist(frm, template) {
 							} else {
 								review_cell_html = '<button type="button" class="bvr-btn-add-review" data-parameter="' + custom_i + '" title="Add review">+</button>';
 							}
-							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td style='width:36px;'></td></tr>";
+							let is_admin_user = (frappe.session.user === "Administrator") || frappe.user.has_role("System Manager") || (frm._bvr_is_admin_template);
+							let saved_admin_input = resp.admin_input || "";
+							let admin_input_html = is_admin_user
+								? '<input type="text" class="form-control admin-input" data-parameter="' + custom_i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
+								: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
+							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td>";
+							if (show_bm_input) {
+								checklist_html += "<td>" + admin_input_html + "</td>";
+							}
+							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td style='width:36px;'></td></tr>";
 							sr++;
 							all_items.push(resp);
 						});
@@ -1257,6 +1398,27 @@ function render_checklist(frm, template) {
 					if (!val) {
 						$this.closest(".review-cell").html('<button type="button" class="bvr-btn-add-review" data-parameter="' + param_idx + '" title="Add review">+</button>');
 					}
+				}
+			});
+
+			frm.fields_dict.checklist.$wrapper.off("blur.bvr-admin-input", ".admin-input").on("blur.bvr-admin-input", ".admin-input", function () {
+				let $this = $(this);
+				let param_idx = $this.data("parameter");
+				let val = $this.val();
+				let item = template_items[param_idx] || all_items[param_idx];
+				if (item) {
+					let param_name = item.parameter_name || "";
+					let existing = frm.doc.responses ? frm.doc.responses.find(function (r) { return r.parameter_name === param_name; }) : null;
+					if (existing) {
+						existing.admin_input = val;
+					} else {
+						frm.add_child("responses", {
+							category: item.category,
+							parameter_name: param_name,
+							admin_input: val,
+						});
+					}
+					frm.refresh_field("responses");
 				}
 			});
 

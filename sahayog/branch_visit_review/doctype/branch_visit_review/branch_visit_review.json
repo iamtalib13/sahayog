@@ -7,6 +7,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "status_flow",
   "visit_details_section",
   "branch",
   "branch_code",
@@ -17,6 +18,8 @@
   "column_break_visit",
   "visit_date",
   "visited_by",
+  "department",
+  "status",
   "branch_head",
   "visit_duration",
   "template",
@@ -59,7 +62,7 @@
    "reqd": 1
   },
   {
-   "fetch_from": "branch.sol_id",
+   "fetch_from": "branch.branch",
    "fieldname": "branch_code",
    "fieldtype": "Data",
    "label": "Branch Code"
@@ -67,8 +70,10 @@
   {
    "fetch_from": "branch.district",
    "fieldname": "district",
-   "fieldtype": "Data",
-   "label": "District"
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "District",
+   "options": "District"
   },
   {
    "fieldname": "column_break_visit",
@@ -110,6 +115,7 @@
    "label": "Review Checklist"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "responses",
    "fieldtype": "Table",
    "label": "Review Responses",
@@ -121,6 +127,7 @@
    "label": "Action Items"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "action_items",
    "fieldtype": "Table",
    "label": "Action Items",
@@ -132,16 +139,19 @@
    "label": "Summary & Rating"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "key_strengths",
    "fieldtype": "Small Text",
    "label": "Key Strengths (Top 3)"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "areas_requiring_attention",
    "fieldtype": "Small Text",
    "label": "Areas Requiring Attention (Top 3)"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "overall_assessment",
    "fieldtype": "Select",
    "label": "Overall Assessment",
@@ -153,6 +163,7 @@
    "label": "Sign-Off"
   },
   {
+   "allow_on_submit": 1,
    "default": "0",
    "fieldname": "visitor_signoff",
    "fieldtype": "Check",
@@ -176,6 +187,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "allow_on_submit": 1,
    "default": "0",
    "fieldname": "branch_head_signoff",
    "fieldtype": "Check",
@@ -188,6 +200,7 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "leadership_remarks",
    "fieldtype": "Text",
    "label": "Leadership Remarks"
@@ -205,14 +218,18 @@
   {
    "fetch_from": "branch.zone",
    "fieldname": "zone",
-   "fieldtype": "Data",
-   "label": "Zone"
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Zone",
+   "options": "Zone"
   },
   {
    "fetch_from": "branch.region",
    "fieldname": "region",
-   "fieldtype": "Data",
-   "label": "Region"
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Region",
+   "options": "Region"
   },
   {
    "fieldname": "section_break_gdxo",
@@ -240,12 +257,33 @@
    "fieldtype": "Select",
    "label": "Branch is",
    "options": "Existing\nNew"
+  },
+  {
+   "fetch_from": "visited_by.department",
+   "fieldname": "department",
+   "fieldtype": "Data",
+   "label": "Department"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nPending from BM\nPending from CFO\nAccepted by CFO",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status_flow",
+   "fieldtype": "HTML"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-12 11:40:05.315400",
+ "modified": "2026-12-01 11:29:50.422973",
  "modified_by": "Administrator",
  "module": "Branch Visit Review",
  "name": "Branch Visit Review",
@@ -286,6 +324,23 @@
  "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": [],
+ "states": [
+  {
+   "color": "Gray",
+   "title": "Draft"
+  },
+  {
+   "color": "Orange",
+   "title": "Pending from BM"
+  },
+  {
+   "color": "Yellow",
+   "title": "Pending from CFO"
+  },
+  {
+   "color": "Green",
+   "title": "Accepted by CFO"
+  }
+ ],
  "title_field": "branch"
 }

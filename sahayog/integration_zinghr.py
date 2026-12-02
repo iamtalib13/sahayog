@@ -440,6 +440,7 @@ def parse_employee_payload(emp_raw: Dict[str, Any], resolver: MasterResolver) ->
         "company": resolver.company,
         "cost_code": cost_code,
         "company_email": (emp_raw.get("email") or "").strip(),
+        "personal_email": (emp_raw.get("personalEmail") or "").strip(),
         "cell_number": (emp_raw.get("mobileNo") or "").strip(),
         "gender": resolver.resolve_gender(emp_raw.get("gender")),
         "date_of_birth": _date(emp_raw.get("dateOfBirth")),
@@ -451,6 +452,7 @@ def parse_employee_payload(emp_raw: Dict[str, Any], resolver: MasterResolver) ->
         "_has_attributes": bool(emp_raw.get("attributes")),
         "reporting_manager_code": str(emp_raw.get("reportingManagerCode") or "").strip(),
         "designation": resolver.resolve_designation(attrs.get("Designation")),
+        "role": (attrs.get("Role") or "").strip(),
         "department": resolver.resolve_department(attrs.get("Department")),
         "sub_department": (attrs.get("SubDepartment") or attrs.get("Sub Department") or "").strip(),
         "custom_zone": resolver.resolve_zone(attrs.get("Zone")),
@@ -587,7 +589,7 @@ def fast_upsert_employees(
                     if k in (
                         "custom_zone", "custom_region", "custom_district",
                         "sahayog_branch", "sol_id", "branch",
-                        "designation", "department", "sub_department",
+                        "designation", "role", "department", "sub_department",
                         "cost_code", "custom_division"
                     ):
                         if not v:
