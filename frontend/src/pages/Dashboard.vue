@@ -3,10 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { Button } from 'frappe-ui'
 import EmptyState from '../components/EmptyState.vue'
 import KpiCard from '../components/KpiCard.vue'
-import MobileRequestRow from '../components/MobileRequestRow.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
-import SegmentedTabs from '../components/SegmentedTabs.vue'
 import {
   formatDateLong,
   formatDayPadded,
@@ -49,6 +47,7 @@ const upcomingIn30 = computed(() =>
 const upcomingPreview = computed(() =>
   upcomingRows(rows.value, toISODate(todayDate), 365).slice(0, 5),
 )
+const nextTrip = computed(() => upcomingPreview.value[0] || null)
 const recentRows = computed(() => rows.value.slice(0, 5))
 
 const greetingName = computed(() => firstName(travelStore.employee?.employee_name))
@@ -57,39 +56,8 @@ const totalLabel = computed(() => String(rows.value.length).padStart(2, '0'))
 
 const detailsOpen = ref(false)
 const selectedRequest = ref<TravelRequestRow | null>(null)
-const mobileFeedTab = ref<'my' | 'team'>('my')
-
-const myFeedRows = computed(() => {
-  const empId = travelStore.employee?.name
-  const userId = travelStore.user
-  const list = rows.value.filter((row) =>
-    empId ? row.employee === empId : row.owner === userId,
-  )
-  return list.slice(0, 10)
-})
-
-const teamFeedRows = computed(() => {
-  const empId = travelStore.employee?.name
-  const userId = travelStore.user
-  const list = rows.value.filter((row) =>
-    empId ? row.employee !== empId : row.owner !== userId,
-  )
-  return list.slice(0, 10)
-})
-
-const mobileTabOptions = computed(() => [
-  { key: 'my', label: 'My Requests', count: myFeedRows.value.length },
-  { key: 'team', label: 'Team Requests', count: teamFeedRows.value.length },
-])
 
 const mobileQuickLinks = computed(() => [
-  {
-    key: 'new',
-    title: 'Request Travel',
-    to: '/requests/new',
-    icon: 'plus',
-    count: null as number | null,
-  },
   {
     key: 'all',
     title: 'My Travel Requests',
@@ -133,22 +101,23 @@ function departureDate(row: TravelRequestRow): Date | null {
 <template>
   <!-- Mobile: Figma Teal/Mint + Frappe HR Home layout -->
   <div class="flex flex-col gap-6 bg-white px-5 pb-6 pt-2 md:hidden">
-    <!-- Greeting & Primary Action Card -->
-    <section class="w-full rounded-[16px] bg-[#F5F8F7] px-4 py-5">
-      <h2 class="text-[18px] font-semibold text-[#1D2C2C]">
-        Hey, {{ greetingName || 'there' }} 👋
-      </h2>
-      <p class="mt-1 text-[13px] font-medium text-[#6C7B7B]">
-        <span>{{ pendingCount }} pending · {{ upcomingIn30.length }} upcoming</span>
-        <span class="whitespace-pre"> &middot; </span>
-        <RouterLink to="/requests" class="font-semibold text-[#356C6D] underline">
-          View List
-        </RouterLink>
-      </p>
+    <!-- Greeting & primary action -->
+    <section
+      class="flex w-full items-center justify-between gap-3 rounded-[16px] bg-[#F5F8F7] px-4 py-4"
+    >
+      <div class="min-w-0">
+        <h2 class="truncate text-[18px] font-semibold text-[#1D2C2C]">
+          Hey, {{ greetingName || 'there' }} 👋
+        </h2>
+        <p class="mt-1 text-[13px] font-medium text-[#6C7B7B]">
+          {{ pendingCount }} pending · {{ upcomingIn30.length }} upcoming
+        </p>
+      </div>
 
       <RouterLink
         to="/requests/new"
-        class="mt-4 flex h-[48px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#3B7374] px-4 text-[16px] font-semibold text-white transition active:scale-[0.99]"
+        class="flex h-10 shrink-0 items-center gap-1.5 rounded-[10px] bg-[#3B7374] px-3.5 text-[13px] font-semibold text-white transition active:scale-[0.98]"
+        aria-label="New request"
       >
         <svg
           viewBox="0 0 20 20"
@@ -160,7 +129,7 @@ function departureDate(row: TravelRequestRow): Date | null {
         >
           <path d="M10 4.5v11M4.5 10h11" />
         </svg>
-        <span>New Request</span>
+        <span>New</span>
       </RouterLink>
     </section>
 
@@ -178,19 +147,7 @@ function departureDate(row: TravelRequestRow): Date | null {
         >
           <div class="flex items-center gap-3">
             <svg
-              v-if="link.icon === 'plus'"
-              viewBox="0 0 20 20"
-              class="h-5 w-5 text-[#478384]"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            >
-              <circle cx="10" cy="10" r="7.2" />
-              <path d="M10 6.8v6.4M6.8 10h6.4" />
-            </svg>
-            <svg
-              v-else-if="link.icon === 'list'"
+              v-if="link.icon === 'list'"
               viewBox="0 0 20 20"
               class="h-5 w-5 text-[#478384]"
               fill="none"
@@ -269,42 +226,75 @@ function departureDate(row: TravelRequestRow): Date | null {
       </div>
     </section>
 
-    <!-- Requests Feed with Segmented Control -->
+    <!-- Next upcoming trip -->
     <section class="w-full">
-      <SegmentedTabs
-        v-model="mobileFeedTab"
-        :options="mobileTabOptions"
-      />
+      <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Next trip</h2>
+
+      <button
+        v-if="nextTrip"
+        type="button"
+        class="mt-2.5 flex w-full items-center gap-3 rounded-[16px] bg-[#F5F8F7] p-4 text-left transition active:bg-[#EAF2F1]"
+        @click="openDetails(nextTrip)"
+      >
+        <div
+          v-if="parseDate(nextTrip.departure_date)"
+          class="w-[46px] shrink-0 rounded-[10px] bg-white py-1.5 text-center"
+        >
+          <p class="text-[18px] font-semibold leading-[20px] text-[#1D2C2C]">
+            {{ formatDayPadded(parseDate(nextTrip.departure_date) as Date) }}
+          </p>
+          <p
+            class="text-[10px] font-semibold uppercase leading-[12px] text-[#6C7B7B]"
+          >
+            {{ formatMonthShort(parseDate(nextTrip.departure_date) as Date) }}
+          </p>
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-[15px] font-semibold text-[#1D2C2C]">
+            {{ formatRouteChain(nextTrip) }}
+          </p>
+          <p class="mt-0.5 truncate text-[12px] font-medium text-[#6C7B7B]">
+            {{ formatRange(nextTrip.departure_date, nextTrip.return_date) }}
+            <span v-if="nextTrip.purpose_of_travel">
+              · {{ nextTrip.purpose_of_travel }}
+            </span>
+          </p>
+          <p class="mt-0.5 truncate text-[11px] text-[#6C7B7B]">
+            {{ toTitleCase(nextTrip.employee_name) || '—' }}
+          </p>
+        </div>
+
+        <span
+          class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold"
+          :class="{
+            'bg-[#E4F4EC] text-[#227453]':
+              nextTrip.workflow_state === STATES.approved,
+            'bg-[#FFF2DC] text-[#936416]':
+              nextTrip.workflow_state !== STATES.approved &&
+              nextTrip.workflow_state !== STATES.draft,
+            'bg-[#EEF1F5] text-[#677489]':
+              nextTrip.workflow_state === STATES.draft,
+          }"
+        >
+          {{
+            nextTrip.workflow_state === STATES.approved
+              ? 'Approved'
+              : nextTrip.workflow_state === STATES.draft
+                ? 'Draft'
+                : 'Pending'
+          }}
+        </span>
+      </button>
 
       <div
-        v-if="(mobileFeedTab === 'my' ? myFeedRows : teamFeedRows).length"
-        class="mt-3.5 space-y-3"
+        v-else
+        class="mt-2.5 rounded-[16px] bg-[#F5F8F7] p-4 text-[13px] font-medium text-[#6C7B7B]"
       >
-        <MobileRequestRow
-          v-for="row in mobileFeedTab === 'my' ? myFeedRows : teamFeedRows"
-          :key="row.name"
-          :row="row"
-          :show-employee="mobileFeedTab === 'team'"
-          @select="openDetails"
-        />
-
-        <RouterLink
-          :to="mobileFeedTab === 'team' ? '/requests?scope=team' : '/requests'"
-          class="flex h-11 w-full items-center justify-center rounded-[12px] border border-[#E5ECEA] bg-white text-[13px] font-semibold text-[#356C6D] transition active:bg-[#F5F8F7]"
-        >
-          View all requests
+        No upcoming trips.
+        <RouterLink to="/requests/new" class="font-semibold text-[#356C6D]">
+          Create one →
         </RouterLink>
-      </div>
-
-      <div v-else class="mt-3.5 rounded-[16px] bg-[#F5F8F7]">
-        <EmptyState
-          :title="mobileFeedTab === 'my' ? 'You have no requests' : 'No team requests'"
-          :description="
-            mobileFeedTab === 'my'
-              ? 'Create your first travel request to see it here.'
-              : 'Team travel requests awaiting your review or visibility will appear here.'
-          "
-        />
       </div>
     </section>
   </div>
