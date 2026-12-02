@@ -375,6 +375,8 @@ doc_events = {
         # "autoname": "sahayog.doc_events.purchase_receipt.purchase_receipt_autoname",
         # "before_save": "sahayog.doc_events.purchase_order.sync_project_field",
         # "validate": "sahayog.doc_events.purchase_receipt.validate_store_incharge",
+        "before_validate": "sahayog.doc_events.purchase_receipt.set_gst_amounts",
+        "validate": "sahayog.doc_events.purchase_receipt.set_gst_amounts",
     },
     "Department": {"autoname": "sahayog.doc_events.department.department_name"},
     "Lead": {
