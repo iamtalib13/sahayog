@@ -43,7 +43,12 @@ STATE_MAP = {
     "CH": "CHANDIGARH",
     "DN": "DADRA AND NAGAR HAVELI AND DAMAN AND DIU",
     "LD": "LAKSHADWEEP",
-    "PY": "PUDUCHERRY"
+    "PY": "PUDUCHERRY",
+    # Finacle/non-standard aliases
+    "JAMMU": "JAMMU AND KASHMIR",
+    "HIMA": "HIMACHAL PRADESH",
+    "PUDUC": "PUDUCHERRY",
+    "CHAN1": "CHANDIGARH",
 }
 
 def db_connection():
