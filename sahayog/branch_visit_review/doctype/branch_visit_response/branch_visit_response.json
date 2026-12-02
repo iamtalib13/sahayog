@@ -19,6 +19,7 @@
  ],
  "fields": [
   {
+   "allow_on_submit": 1,
    "columns": 2,
    "fieldname": "category",
    "fieldtype": "Data",
@@ -26,6 +27,7 @@
    "label": "Section / Category"
   },
   {
+   "allow_on_submit": 1,
    "columns": 4,
    "fieldname": "parameter_name",
    "fieldtype": "Data",
@@ -33,6 +35,7 @@
    "label": "Evaluation Parameter / Question"
   },
   {
+   "allow_on_submit": 1,
    "columns": 2,
    "fieldname": "response",
    "fieldtype": "Data",
@@ -40,6 +43,7 @@
    "label": "Response"
   },
   {
+   "allow_on_submit": 1,
    "columns": 2,
    "fieldname": "admin_input",
    "fieldtype": "Data",
@@ -47,6 +51,7 @@
    "label": "BM Input"
   },
   {
+   "allow_on_submit": 1,
    "columns": 3,
    "fieldname": "observation",
    "fieldtype": "Data",
@@ -54,16 +59,19 @@
    "label": "Observation"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "rating_score",
    "fieldtype": "Data",
    "label": "Rating / Value"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "attachment",
    "fieldtype": "Attach",
    "label": "Attachment"
   },
   {
+   "allow_on_submit": 1,
    "columns": 2,
    "fieldname": "review",
    "fieldtype": "Data",
@@ -71,11 +79,13 @@
    "label": "Review"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "qty",
    "fieldtype": "Data",
    "label": "QTY"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "condition",
    "fieldtype": "Select",
    "label": "Condition",
