@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Avatar } from 'frappe-ui'
 import { toTitleCase } from '../lib/format'
 import { travelStore } from '../lib/travel'
 
 defineEmits<{ toggleNav: [] }>()
+
+const route = useRoute()
+const router = useRouter()
 
 const employeeName = computed(() => {
   if (travelStore.employee?.employee_name) {
@@ -19,11 +24,96 @@ const employeeRole = computed(() => {
     'Employee workspace'
   )
 })
+
+const isFormRoute = computed(
+  () => route.path.startsWith('/requests/new') || route.path.endsWith('/edit'),
+)
+
+const mobileTitle = computed(() => {
+  if (route.path === '/requests') return 'Travel Requests'
+  if (route.path === '/calendar') return 'Travel Calendar'
+  if (route.path.startsWith('/requests/new')) return 'New Travel Request'
+  if (route.path.endsWith('/edit')) return 'Edit Travel Request'
+  return 'Sahayog Travel'
+})
+
+function goBack() {
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    router.push('/')
+  }
+}
 </script>
 
 <template>
+  <!-- Mobile header: Frappe HR style clean sticky top bar -->
   <header
-    class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[#E5EAF1] bg-white/95 px-3 backdrop-blur sm:px-6 lg:px-8"
+    class="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between bg-white px-4 shadow-sm md:hidden"
+  >
+    <div class="flex min-w-0 items-center gap-2">
+      <button
+        v-if="isFormRoute"
+        type="button"
+        class="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-700 active:bg-gray-100"
+        aria-label="Go back"
+        @click="goBack"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          class="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12.5 5 7.5 10l5 5" />
+        </svg>
+      </button>
+      <h1 class="truncate text-lg font-bold text-gray-900">
+        {{ mobileTitle }}
+      </h1>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <a
+        href="/app/sahayog-home"
+        class="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 active:bg-gray-100"
+        aria-label="Sahayog Home"
+        title="Sahayog Home"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          class="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3.2 8.7 10 3.1l6.8 5.6" />
+          <path d="M5.1 8v8.4h9.8V8" />
+        </svg>
+      </a>
+
+      <a
+        href="/app/user"
+        class="flex items-center rounded-full"
+        aria-label="Profile"
+      >
+        <Avatar
+          :image="travelStore.employee?.image || ''"
+          :label="employeeName || 'U'"
+          size="lg"
+        />
+      </a>
+    </div>
+  </header>
+
+  <!-- Desktop / Tablet header: existing workspace header -->
+  <header
+    class="sticky top-0 z-20 hidden h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[#E5EAF1] bg-white/95 px-3 backdrop-blur md:flex sm:px-6 lg:px-8"
   >
     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
       <button
