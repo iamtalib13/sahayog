@@ -12,10 +12,18 @@ html {
 
 body {
   margin: 0;
-  background-color: #f8fafc;
+  background-color: #f4f5f6;
   color: #172b4d;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 768px) {
+  html,
+  body {
+    background-color: #f8fafc;
+  }
 }
 
 /* iOS Safari zooms the page when a focused control is smaller than 16px.
