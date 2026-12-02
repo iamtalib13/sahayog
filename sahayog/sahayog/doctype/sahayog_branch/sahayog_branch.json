@@ -85,10 +85,11 @@
   },
   {
    "fieldname": "state",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "STATE"
+   "label": "STATE",
+   "options": "State"
   },
   {
    "fieldname": "branch_details_section",
@@ -212,7 +213,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-09-22 12:50:38.487263",
+ "modified": "2026-12-02 15:14:09.947386",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "Sahayog Branch",
