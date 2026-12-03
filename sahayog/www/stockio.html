@@ -13290,6 +13290,7 @@
     width: 100%;
     border-collapse: collapse;
     font-size: 13px;
+    table-layout: fixed;
   }
 
   .items-table th {
@@ -20931,12 +20932,31 @@
             }
           }
 
+          // Resolve Stationery Stock GL from Sahayog Branch (matched by target/set warehouse)
+          let customStationeryStockGl = "";
+          const targetWh = this.inwardForm.set_warehouse || "";
+          if (targetWh) {
+            const whName = targetWh.split(" - ")[0].trim();
+            const brRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Sahayog Branch",
+                filters: { name: whName },
+                fieldname: "input_gst_gl",
+              },
+            });
+            if (brRes.message && brRes.message.input_gst_gl) {
+              customStationeryStockGl = brRes.message.input_gst_gl;
+            }
+          }
+
           const doc = {
             doctype: "Purchase Receipt",
             company: company,
             supplier: this.inwardForm.supplier,
             custom_invoice_number: this.inwardForm.custom_invoice_number,
             custom_invoice_date: this.inwardForm.custom_invoice_date,
+            custom_stationery_stock_gl: customStationeryStockGl,
             posting_date: this.inwardForm.posting_date,
             set_warehouse: this.inwardForm.set_warehouse,
             custom_po_wo: this.inwardForm.custom_po_wo,
