@@ -20963,8 +20963,8 @@
             }
           }
 
-          // Resolve Input GST MH GL from Account (account_name = "Vendor Control GL")
-          let customInputGstMhGl = "";
+          // Resolve Vendor Control GL from Account (account_name = "Vendor Control GL")
+          let customVendorControlGl = "";
           if (company) {
             const accRes = await frappe.call({
               method: "frappe.client.get_value",
@@ -20975,7 +20975,7 @@
               },
             });
             if (accRes.message && accRes.message.name) {
-              customInputGstMhGl = accRes.message.name;
+              customVendorControlGl = accRes.message.name;
             }
           }
 
@@ -20986,7 +20986,7 @@
             custom_invoice_number: this.inwardForm.custom_invoice_number,
             custom_invoice_date: this.inwardForm.custom_invoice_date,
             custom_stationery_stock_gl: customStationeryStockGl,
-            custom_input_gst_mh_gl: customInputGstMhGl,
+            custom_vendor_control_gl: customVendorControlGl,
             posting_date: this.inwardForm.posting_date,
             set_warehouse: this.inwardForm.set_warehouse,
             custom_po_wo: this.inwardForm.custom_po_wo,
