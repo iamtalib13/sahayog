@@ -11627,6 +11627,17 @@
             </label>
           </div>
         </div>
+
+        <div v-if="dispatchForm.mode === 'receive'" style="padding: 16px 24px; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div>
+            <label class="form-label" style="margin-bottom: 4px;">Target Warehouse Expense GL</label>
+            <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_target_warehouse_expense_gl || '-' ]]</div>
+          </div>
+          <div>
+            <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense GL</label>
+            <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_source_warehouse_expense_gl || '-' ]]</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -14604,6 +14615,8 @@
         transfer_old_stock_first: true,
         mode: "dispatch",
         stock_entry: "",
+        custom_target_warehouse_expense_gl: "",
+        custom_source_warehouse_expense_gl: "",
       },
 
       showBranchStockUseView: false,
@@ -19817,6 +19830,8 @@
         this.dispatchForm.transfer_old_stock_first = true;
         this.dispatchForm.mode = "dispatch";
         this.dispatchForm.stock_entry = "";
+        this.dispatchForm.custom_target_warehouse_expense_gl = "";
+        this.dispatchForm.custom_source_warehouse_expense_gl = "";
         this.showDispatchItems = false;
         this.dispatchForm.dispatchStep = 1;
         this.showDispatchModal = true;
@@ -20189,6 +20204,8 @@
         this.dispatchForm.dispatchStep = 1;
         this.dispatchForm.items = [];
         this.dispatchForm.stock_entry = "";
+        this.dispatchForm.custom_target_warehouse_expense_gl = "";
+        this.dispatchForm.custom_source_warehouse_expense_gl = "";
         this.showDispatchModal = true;
         try {
           const seRes = await frappe.call({
@@ -20226,6 +20243,8 @@
             selected: true,
             showAllBatches: false,
           }));
+          this.dispatchForm.custom_target_warehouse_expense_gl = seDoc.custom_target_warehouse_expense_gl || "";
+          this.dispatchForm.custom_source_warehouse_expense_gl = seDoc.custom_source_warehouse_expense_gl || "";
         } catch (e) {
           console.error("openReceivePopup error", e);
           frappe.msgprint(e.message || "Error loading Stock Entry details");
