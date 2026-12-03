@@ -20412,8 +20412,8 @@
           to_warehouse: this.dispatchForm.target_warehouse,
           custom_material_request_doctype: "Employee Material Request",
           custom_material_request: this.dispatchForm.name,
-          custom_target_warehouse_expense_gl: customTargetWarehouseExpenseGl,
-          custom_source_warehouse_expense_gl: customSourceWarehouseExpenseGl,
+          custom_target_warehouse_expense_gl: customSourceWarehouseExpenseGl,
+          custom_source_warehouse_expense_gl: customTargetWarehouseExpenseGl,
           items: this.dispatchForm.items
             .filter((item) => item.selected && (item.dispatch_qty || 0) > 0)
             .map((item) => ({
