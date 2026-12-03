@@ -20979,6 +20979,22 @@
             }
           }
 
+          // Resolve Input GST MH GL from Account (account_name = "Stationary-GL-1000-MAIN BRANCH")
+          let customInputGstMhGl = "";
+          if (company) {
+            const gstAccRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: { account_name: "Stationary-GL-1000-MAIN BRANCH", company: company },
+                fieldname: "name",
+              },
+            });
+            if (gstAccRes.message && gstAccRes.message.name) {
+              customInputGstMhGl = gstAccRes.message.name;
+            }
+          }
+
           const doc = {
             doctype: "Purchase Receipt",
             company: company,
@@ -20987,6 +21003,7 @@
             custom_invoice_date: this.inwardForm.custom_invoice_date,
             custom_stationery_stock_gl: customStationeryStockGl,
             custom_vendor_control_gl: customVendorControlGl,
+            custom_input_gst_mh_gl: customInputGstMhGl,
             posting_date: this.inwardForm.posting_date,
             set_warehouse: this.inwardForm.set_warehouse,
             custom_po_wo: this.inwardForm.custom_po_wo,
