@@ -8,6 +8,10 @@ from frappe import _, msgprint
 from frappe.utils import flt, nowdate, getdate, add_days
 from frappe.utils.csvutils import build_csv_response
 
+# Marker stored in Salary Register.system_values so arrears can tell whether the
+# previous month was calculated with this same (calendar-month) model.
+CALC_MODEL = "calendar_v1"
+
 
 def _payroll_attendance_cycle(payroll_month):
     """Attendance cycle (26th prev-month → 25th payroll-month) for a YYYY-MM payroll month."""
@@ -32,6 +36,32 @@ def _month_days(payroll_month):
     from calendar import monthrange
     year, month = int(payroll_month[:4]), int(payroll_month[5:7])
     return monthrange(year, month)[1]
+
+
+def _month_bounds(payroll_month):
+    """(first_day, last_day, total_days) of the payroll calendar month."""
+    from calendar import monthrange
+    year, month = int(payroll_month[:4]), int(payroll_month[5:7])
+    last = monthrange(year, month)[1]
+    return (getdate(f"{year}-{month:02d}-01"),
+            getdate(f"{year}-{month:02d}-{last:02d}"), last)
+
+
+def _calendar_lop(employee, payroll_month, doj=None, lwd=None):
+    """Actual LOP days across the full calendar month.
+
+    Used to settle the previous month's arrears: recorded absent + unmarked
+    past days + days before joining / after leaving. This captures the
+    advance-paid tail (26th-end) now that attendance is final.
+    """
+    start, end, _days = _month_bounds(payroll_month)
+    _present, lop = _attendance_counts(employee, start, end)
+    lop += _unmarked_days(employee, start, end, doj, lwd)
+    if doj and getdate(doj) > start:
+        lop += (getdate(doj) - start).days
+    if lwd and getdate(lwd) < end:
+        lop += (end - getdate(lwd)).days
+    return lop
 
 
 def _unmarked_days(employee, start, end, doj=None, lwd=None):
@@ -122,12 +152,13 @@ def create_payroll_run(payroll_month, branch_filter=None):
 
 
 def _eligible_employees(payroll):
-    """Support staff applicable to this payroll cycle.
+    """Support staff applicable to this payroll calendar month.
 
-    Active all + Left whose last working date falls in/after the cycle
-    (backdated resigned staff are excluded automatically).
+    Active all + Left whose last working date falls in/after the month start
+    (backdated resigned staff are excluded). Future-dated leavers stay until
+    their applicable last working date.
     """
-    cycle_start, cycle_end = _payroll_attendance_cycle(payroll.payroll_month)
+    month_start, month_end, _days = _month_bounds(payroll.payroll_month)
 
     base = {"custom_is_support_staff": 1}
     if payroll.branch_filter:
@@ -143,14 +174,13 @@ def _eligible_employees(payroll):
                               fields=emp_fields)
     left_staff = frappe.get_all(
         "Employee",
-        filters={**base, "status": "Left", "relieving_date": [">=", cycle_start]},
+        filters={**base, "status": "Left", "relieving_date": [">=", month_start]},
         fields=emp_fields,
     )
-    seen = {e.name for e in employees}
-    # Active staff who haven't joined yet (DOJ after cycle end) are not eligible
+    # Active staff who haven't joined yet (DOJ after month end) are not eligible
     out = []
     for e in employees:
-        if e.get("date_of_joining") and getdate(e.date_of_joining) > cycle_end:
+        if e.get("date_of_joining") and getdate(e.date_of_joining) > month_end:
             continue
         out.append(e)
     employees = out
@@ -161,56 +191,72 @@ def _eligible_employees(payroll):
 def _compute_register_values(payroll, emp):
     """All system-calculated Salary Register fields for one employee.
 
+    Calendar-month salary model (HR policy):
+      * Salary days = every calendar day of the payroll month (28/29/30/31).
+      * Days 1-25 are driven by actual attendance.
+      * Days 26-month-end are paid in advance (assumed present).
+      * Any absence on those advance days is recovered next month as
+        negative arrears.
+
     Single source of calculation shared by generate and refresh.
     """
-    cycle_start, cycle_end = _payroll_attendance_cycle(payroll.payroll_month)
+    year, month = int(payroll.payroll_month[:4]), int(payroll.payroll_month[5:7])
+    month_start, month_end, month_days = _month_bounds(payroll.payroll_month)
+    # Actual attendance only up to the 25th; the tail is advance-paid.
+    cutoff = min(25, month_days)
+    att_end = getdate(f"{year}-{month:02d}-{cutoff:02d}")
 
     monthly = flt(emp.get("ctc", 0))
     if monthly <= 0:
         raise ValueError("CTC not set")
 
-    # Attendance auto-fetch (26th→25th cycle); approved corrections/
-    # leaves already flow in via submitted Attendance records.
-    # Unmarked days count as Absent (LOP); Sundays/holidays excluded.
-    present_days, lop_days = _attendance_counts(emp.name, cycle_start, cycle_end)
-    unmarked = _unmarked_days(emp.name, cycle_start, cycle_end,
-                              emp.get("date_of_joining"), emp.get("relieving_date"))
-    lop_days += unmarked
-    # Days outside the service window within the cycle (before joining /
-    # after relieving) count as LOP — matches the resigned/new-joinee
-    # handling in the salary sheet (Present + LOP = cycle days).
     doj = getdate(emp.get("date_of_joining")) if emp.get("date_of_joining") else None
     lwd = getdate(emp.get("relieving_date")) if emp.get("relieving_date") else None
-    if doj and doj > cycle_start:
-        lop_days += (doj - cycle_start).days
-    if lwd and lwd < cycle_end:
-        lop_days += (cycle_end - lwd).days
-    # Arrear auto-adjustment: salary is processed before the cycle's
-    # tail (26th–31st) finalizes, so days paid in advance are settled
-    # here. Diff of prev paid LOP vs prev actual LOP → +/− days.
+
+    # Attendance auto-fetch for 1st-25th; approved corrections/leaves already
+    # flow in via submitted Attendance records. Unmarked days count as Absent
+    # (LOP); Sundays/holidays excluded.
+    _present_recorded, lop_days = _attendance_counts(emp.name, month_start, att_end)
+    unmarked = _unmarked_days(emp.name, month_start, att_end, doj, lwd)
+    lop_days += unmarked
+    # Days outside the service window across the full calendar month
+    # (before joining / after relieving) are LOP — also covers joiners and
+    # leavers whose boundary falls in the advance tail (26th-end).
+    if doj and doj > month_start:
+        lop_days += (doj - month_start).days
+    if lwd and lwd < month_end:
+        lop_days += (month_end - lwd).days
+
+    # Arrears: last month was paid with days 26-end treated as present.
+    # Compare the LOP we stored then against the now-final full-month LOP;
+    # the difference recovers advance-paid absences and late corrections.
     arrears_days = 0
     prev_month = _prev_payroll_month(payroll.payroll_month)
-    prev_lop = frappe.db.get_value(
+    prev_reg = frappe.db.get_value(
         "Salary Register",
-        {"employee": emp.name, "payroll_month": prev_month}, "lop_days")
-    if prev_lop is not None:
-        prev_start, prev_end = _payroll_attendance_cycle(prev_month)
-        _prev_present, lop_actual = _attendance_counts(emp.name, prev_start, prev_end)
-        # Same basis as stored lop_days (recorded absent + unmarked).
-        lop_actual += _unmarked_days(emp.name, prev_start, prev_end,
-                                     emp.get("date_of_joining"), emp.get("relieving_date"))
-        arrears_days = flt(prev_lop) - flt(lop_actual)
-    # HR per-day rate = monthly / days in the attendance cycle (26th→25th)
-    # so that Present days reconcile with Gross salary.
-    cycle_days = (cycle_end - cycle_start).days + 1
-    per_day = monthly / cycle_days if cycle_days else monthly
+        {"employee": emp.name, "payroll_month": prev_month},
+        ["lop_days", "system_values"], as_dict=True)
+    if prev_reg and prev_reg.lop_days is not None:
+        # Only settle arrears when the previous register used this same
+        # calendar-month model. Legacy 26th-25th registers have a different
+        # LOP basis, so skip the one-time transition to avoid a wrong swing.
+        prev_snap = {}
+        try:
+            prev_snap = frappe.parse_json(prev_reg.system_values) or {}
+        except Exception:
+            prev_snap = {}
+        if prev_snap.get("_calc_model") == CALC_MODEL:
+            lop_actual = _calendar_lop(emp.name, prev_month, doj, lwd)
+            arrears_days = flt(prev_reg.lop_days) - flt(lop_actual)
+
+    # HR per-day rate = monthly / calendar days, so a fully-present month
+    # always pays the full monthly gross (regardless of 28/29/30/31 days).
+    per_day = monthly / month_days if month_days else monthly
     gross = round(monthly - round(per_day * lop_days, 2)
                   + round(per_day * arrears_days, 2), 2)
 
-    # Present (paid) days = cycle days - LOP days. This matches the
-    # attendance report for completed cycles (P + half-day + approved leave
-    # + holiday + weekly off) and counts future days as paid in advance.
-    present_days = cycle_days - lop_days
+    # Present (paid) days = calendar days - current-month LOP days.
+    present_days = month_days - lop_days
     if present_days < 0:
         present_days = 0
 
@@ -243,6 +289,13 @@ def _compute_register_values(payroll, emp):
     }
 
 
+def _system_snapshot(values):
+    """JSON snapshot of generated values + calculation-model marker."""
+    snap = dict(values)
+    snap["_calc_model"] = CALC_MODEL
+    return frappe.as_json(snap)
+
+
 def _make_register_doc(payroll, emp, values):
     """Build an unsaved Salary Register with generated values + snapshot."""
     total_ded = (flt(values["medical_deduction"]) + flt(values["staff_loan_emi"])
@@ -257,7 +310,7 @@ def _make_register_doc(payroll, emp, values):
         "other_deduction": 0,
         "total_deductions": total_ded,
         "net_salary": flt(values["gross_salary"]) - total_ded,
-        "system_values": frappe.as_json(values),
+        "system_values": _system_snapshot(values),
     })
 
 
@@ -434,7 +487,7 @@ def refresh_payroll(payroll_run_id):
 
             # Snapshot always moves to the latest system values so HR overrides
             # stay detectable on the next refresh.
-            doc.system_values = frappe.as_json(values)
+            doc.system_values = _system_snapshot(values)
             if changed:
                 doc.save(ignore_permissions=True)
             else:
@@ -772,21 +825,18 @@ def upload_salary_sheet(payroll_month, rows):
             if not changed:
                 results["rows"].append({"row": i, "employee_code": code, "status": "Skipped (No Changes)"})
                 continue
-            # If only Present edited, derive LOP (Present + LOP = cycle days)
+            # If only Present edited, derive LOP (Present + LOP = calendar days)
+            _month_days_count = _month_days(payroll_month)
             if "present_days" in changed and "lop_days" not in changed:
-                _cs, _ce = _payroll_attendance_cycle(payroll_month)
-                reg.lop_days = max(0, (_ce - _cs).days + 1 - flt(reg.present_days))
+                reg.lop_days = max(0, _month_days_count - flt(reg.present_days))
                 changed.append("lop_days")
             if "lop_days" in changed and "present_days" not in changed:
-                _cs, _ce = _payroll_attendance_cycle(payroll_month)
-                reg.present_days = max(0, (_ce - _cs).days + 1 - flt(reg.lop_days))
+                reg.present_days = max(0, _month_days_count - flt(reg.lop_days))
                 changed.append("present_days")
             # Recompute pro-rata gross from monthly/LOP/arrears, then save (recalcs totals).
             # Direct gross_salary in the sheet always wins (HR override).
             if "gross_salary" not in changed and ("monthly_gross" in changed or "lop_days" in changed or "arrears_days" in changed):
-                _cs, _ce = _payroll_attendance_cycle(payroll_month)
-                _cycle_days = (_ce - _cs).days + 1
-                per_day = flt(reg.monthly_gross) / _cycle_days
+                per_day = flt(reg.monthly_gross) / _month_days_count if _month_days_count else flt(reg.monthly_gross)
                 reg.gross_salary = (flt(reg.monthly_gross)
                                     - round(per_day * flt(reg.lop_days), 2)
                                     + round(per_day * flt(reg.arrears_days), 2))
