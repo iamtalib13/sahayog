@@ -20416,13 +20416,26 @@
           custom_source_warehouse_expense_gl: customTargetWarehouseExpenseGl,
           items: this.dispatchForm.items
             .filter((item) => item.selected && (item.dispatch_qty || 0) > 0)
-            .map((item) => ({
-              item_code: item.item_code,
-              qty: item.dispatch_qty,
-              uom: item.uom,
-              s_warehouse: this.dispatchForm.source_warehouse,
-              t_warehouse: this.dispatchForm.target_warehouse,
-            })),
+            .map((item) => {
+              const baseRate =
+                (this.dispatchForm.transfer_old_stock_first &&
+                item.available_rates &&
+                item.available_rates.length
+                  ? item.available_rates[0]
+                  : item.rate) || 0;
+              const gst = parseFloat(item.custom_gst ?? item.gst ?? 18) || 0;
+              const halfGstPerUnit = baseRate * ((gst * 0.5) / 100);
+              const basicRate = baseRate + halfGstPerUnit;
+              return {
+                item_code: item.item_code,
+                qty: item.dispatch_qty,
+                uom: item.uom,
+                basic_rate: basicRate,
+                additional_cost: halfGstPerUnit * (item.dispatch_qty || 0),
+                s_warehouse: this.dispatchForm.source_warehouse,
+                t_warehouse: this.dispatchForm.target_warehouse,
+              };
+            }),
         };
 
         // Create Stock Entry
