@@ -531,7 +531,10 @@ refresh(frm) {
         frappe.call({
           method:
             "sahayog.hrms.doctype.case_closure.case_closure.check_employee_email",
-          args: { employee: frm.doc.employee_id },
+          args: {
+            employee: frm.doc.employee_id,
+            case_id: frm.doc.case_id || frm.doc.name,
+          },
           callback(r) {
             if (!r.message) {
               frappe.msgprint({
@@ -2118,6 +2121,8 @@ function load_case_timeline(frm) {
     defaults: {
       case_id,
       ...(frm.doc.employee_id ? { employee_id: frm.doc.employee_id } : {}),
+      ...(frm.doc.employee_email ? { employee_email: frm.doc.employee_email } : {}),
+      ...(frm.doc.personal_email ? { personal_email: frm.doc.personal_email } : {}),
     },
   }));
 

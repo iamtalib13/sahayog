@@ -201,6 +201,7 @@ def populate_stage_emails(doc):
         doc.employee_email = emails["employee_email"]
     if not doc.get("personal_email") and emails.get("personal_email"):
         doc.personal_email = emails["personal_email"]
+    validate_case_emails(doc)
 
 @frappe.whitelist()
 def get_case_stages(case_id):

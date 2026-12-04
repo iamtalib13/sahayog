@@ -842,9 +842,9 @@ def send_email_for_review(case_id=None, approvers=None):
 # Get Employee Email of Case against Employee
 # ---------------------------------------------------------
 @frappe.whitelist()
-def check_employee_email(employee):
+def check_employee_email(employee=None, case_id=None):
     from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import get_employee_email
-    return get_employee_email(employee)
+    return get_employee_email(employee, case_id=case_id)
 
 
 # ---------------------------------------------------------
