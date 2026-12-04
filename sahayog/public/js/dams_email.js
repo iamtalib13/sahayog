@@ -277,7 +277,7 @@ sahayog.dams.render_email_dialog = function (frm, options) {
                       <div class="outlook-btn-label">To</div>
                       <div class="outlook-chip-wrapper">
                           <div id="to-chips" class="outlook-chip-container"></div>
-                          <input type="text" id="to-input" class="outlook-email-input" placeholder="Name, Emp Code or Email" autocomplete="off">
+                          <input type="text" id="to-input" class="outlook-email-input" placeholder="Name, Emp Code, Branch, SOL ID or Email" autocomplete="off">
                           <div class="outlook-autocomplete-menu" id="to-ac-menu"></div>
                       </div>
                   </div>
@@ -291,7 +291,7 @@ sahayog.dams.render_email_dialog = function (frm, options) {
                       <div class="outlook-btn-label">Cc</div>
                       <div class="outlook-chip-wrapper">
                           <div id="cc-chips" class="outlook-chip-container"></div>
-                          <input type="text" id="cc-input" class="outlook-email-input" placeholder="Name, Emp Code or Email" autocomplete="off">
+                          <input type="text" id="cc-input" class="outlook-email-input" placeholder="Name, Emp Code, Branch, SOL ID or Email" autocomplete="off">
                           <div class="outlook-autocomplete-menu" id="cc-ac-menu"></div>
                       </div>
                   </div>
