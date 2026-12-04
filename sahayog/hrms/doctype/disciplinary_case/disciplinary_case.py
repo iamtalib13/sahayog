@@ -335,7 +335,7 @@ def get_employee_email(employee=None, case_id=None):
 
 @frappe.whitelist()
 def search_employee_emails(query=""):
-    """Search Employee company_email and personal_email by name, emp code, or email."""
+    """Search Employee and Sahayog Branch emails by name, code/SOL ID, or email."""
     q = (query or "").strip()
     if not q:
         return []
@@ -356,7 +356,26 @@ def search_employee_emails(query=""):
             OR COALESCE(personal_email, '') != ''
         )
         ORDER BY (status = 'Active') DESC, employee_name ASC
-        LIMIT 15
+        LIMIT 10
+        """,
+        {"like": like},
+        as_dict=True,
+    )
+
+    branches = frappe.db.sql(
+        """
+        SELECT name, sol_id, branch, email
+        FROM `tabSahayog Branch`
+        WHERE (
+            name LIKE %(like)s
+            OR sol_id LIKE %(like)s
+            OR branch LIKE %(like)s
+            OR branch_code LIKE %(like)s
+            OR email LIKE %(like)s
+        )
+        AND COALESCE(email, '') != ''
+        ORDER BY branch ASC
+        LIMIT 10
         """,
         {"like": like},
         as_dict=True,
@@ -379,6 +398,23 @@ def search_employee_emails(query=""):
                 "email": email,
                 "email_type": label,
             })
+
+    for b in branches:
+        email = (b.get("email") or "").strip()
+        if not email or "@" not in email:
+            continue
+        branch_code = b.get("sol_id") or b.name
+        key = (f"branch:{branch_code}", email.lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        results.append({
+            "employee_id": branch_code,
+            "employee_name": b.get("branch") or b.name,
+            "email": email,
+            "email_type": "Branch",
+        })
+
     return results[:15]
 
 # save email and send SCN email
