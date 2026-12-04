@@ -219,16 +219,20 @@
    {
     "allow_on_submit": 1,
     "fetch_from": "employee_id.company_email",
+    "fetch_if_empty": 1,
     "fieldname": "employee_email",
     "fieldtype": "Data",
-    "label": "Employee Email"
+    "label": "Employee Email",
+    "options": "Email"
    },
    {
     "allow_on_submit": 1,
     "fetch_from": "employee_id.personal_email",
+    "fetch_if_empty": 1,
     "fieldname": "personal_email",
     "fieldtype": "Data",
-    "label": "Personal Email"
+    "label": "Personal Email",
+    "options": "Email"
    }
  ],
  "grid_page_length": 50,

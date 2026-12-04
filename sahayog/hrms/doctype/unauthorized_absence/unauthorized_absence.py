@@ -47,11 +47,19 @@ class UnauthorizedAbsence(Document):
     def after_insert(self):
         self.db_set("case_id", self.name, update_modified=False)
 
+    def validate(self):
+        from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import sync_employee_emails_to_master
+        sync_employee_emails_to_master(self)
+
+    def on_update_after_submit(self):
+        from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import sync_employee_emails_to_master
+        sync_employee_emails_to_master(self)
+
 @frappe.whitelist()
-def check_employee_email(employee):
+def check_employee_email(employee=None, case_id=None):
     """Return employee's email if exists, otherwise None."""
-    emp = frappe.get_doc("Employee", employee)
-    return emp.company_email if emp.company_email else None
+    from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import get_employee_email
+    return get_employee_email(employee, case_id=case_id)
 
 @frappe.whitelist()
 def send_unauthorized_absence_email(docname):

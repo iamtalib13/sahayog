@@ -39,7 +39,10 @@ sahayog.dams.open_email_composer = function (frm) {
       frappe.call({
         method:
           "sahayog.hrms.doctype.disciplinary_case.disciplinary_case.check_employee_email",
-        args: { employee: frm.doc.employee_id || frm.doc.employee },
+        args: {
+          employee: frm.doc.employee_id || frm.doc.employee,
+          case_id: frm.doc.case_id || frm.doc.name,
+        },
         callback: function (e) {
           const recipients = e.message ? [e.message] : [];
 
@@ -141,43 +144,86 @@ sahayog.dams.render_email_dialog = function (frm, options) {
                     }
                     
                     .outlook-chip-container {
-                      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1;
+                      display: contents;
                     }
 
                     .outlook-chip {
                       background: #f3f2f1;
                       border: 1px solid #d2d0ce;
                       border-radius: 14px;
-                      padding: 2px 10px;
-                      font-size: 13px;
+                      padding: 1px 8px;
+                      font-size: 12.5px;
+                      line-height: 1.4;
                       display: inline-flex;
                       align-items: center;
                       color: #323130;
-                      margin: 2px 0;
+                      margin: 0;
                       font-family: inherit;
                     }
 
                     .outlook-chip .remove-chip {
-                      cursor: pointer; margin-left: 6px; font-size: 10px; color: #605e5c;
+                      cursor: pointer; margin-left: 5px; font-size: 10px; color: #605e5c;
                     }
 
                     .outlook-chip-wrapper {
                       display: flex;
                       flex-wrap: wrap;
                       align-items: center;
-                      gap: 6px;
+                      gap: 4px;
                       flex: 1;
-                      min-height: 32px;
+                      min-height: 30px;
+                      position: relative;
                     }
 
                     .outlook-email-input {
                       border: none !important;
                       outline: none !important;
                       flex: 1;
-                      min-width: 150px;
-                      padding: 6px 0;
-                      font-size: 14px;
+                      min-width: 140px;
+                      padding: 4px 2px;
+                      font-size: 13.5px;
                       background: transparent;
+                    }
+
+                    .outlook-autocomplete-menu {
+                      position: absolute;
+                      top: 100%;
+                      left: 0;
+                      right: 0;
+                      z-index: 1055;
+                      background: #fff;
+                      border: 1px solid #d2d0ce;
+                      border-radius: 4px;
+                      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+                      max-height: 220px;
+                      overflow-y: auto;
+                      display: none;
+                    }
+
+                    .outlook-ac-item {
+                      padding: 7px 10px;
+                      cursor: pointer;
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                      gap: 8px;
+                      font-size: 12.5px;
+                      border-bottom: 1px solid #f3f2f1;
+                    }
+
+                    .outlook-ac-item:last-child { border-bottom: none; }
+                    .outlook-ac-item:hover, .outlook-ac-item.active {
+                      background: #eff6fc;
+                    }
+                    .outlook-ac-name { font-weight: 600; color: #323130; }
+                    .outlook-ac-meta { color: #605e5c; font-size: 12px; }
+                    .outlook-ac-type {
+                      font-size: 10.5px;
+                      padding: 1px 6px;
+                      border-radius: 10px;
+                      background: #f3f2f1;
+                      color: #323130;
+                      flex-shrink: 0;
                     }
 
                     /* Subject Field Adjustments - Full Width Fix */
@@ -231,7 +277,8 @@ sahayog.dams.render_email_dialog = function (frm, options) {
                       <div class="outlook-btn-label">To</div>
                       <div class="outlook-chip-wrapper">
                           <div id="to-chips" class="outlook-chip-container"></div>
-                          <input type="text" id="to-input" class="outlook-email-input" placeholder="Add recipient">
+                          <input type="text" id="to-input" class="outlook-email-input" placeholder="Name, Emp Code, Branch, SOL ID or Email" autocomplete="off">
+                          <div class="outlook-autocomplete-menu" id="to-ac-menu"></div>
                       </div>
                   </div>
                 `,
@@ -244,7 +291,8 @@ sahayog.dams.render_email_dialog = function (frm, options) {
                       <div class="outlook-btn-label">Cc</div>
                       <div class="outlook-chip-wrapper">
                           <div id="cc-chips" class="outlook-chip-container"></div>
-                          <input type="text" id="cc-input" class="outlook-email-input" placeholder="Add recipient">
+                          <input type="text" id="cc-input" class="outlook-email-input" placeholder="Name, Emp Code, Branch, SOL ID or Email" autocomplete="off">
+                          <div class="outlook-autocomplete-menu" id="cc-ac-menu"></div>
                       </div>
                   </div>
                 `,
@@ -280,26 +328,45 @@ sahayog.dams.render_email_dialog = function (frm, options) {
           d.show();
 
           // --- Helper Logic ---
-          const add_outlook_chip = (container_selector, email) => {
-            email = email.trim();
-            if (!email || !email.includes("@")) return;
+          const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+          const is_valid_email = (email) => {
+            const val = (email || "").trim();
+            return EMAIL_REGEX.test(val) && !val.includes("..");
+          };
 
-            // Avoid duplicates
+          const add_outlook_chip = (container_selector, email, notify_invalid = false) => {
+            email = (email || "").trim();
+            if (!email) return false;
+            if (!is_valid_email(email)) {
+              if (notify_invalid) {
+                frappe.show_alert({
+                  message: __("Invalid email format: {0}", [email]),
+                  indicator: "red",
+                });
+              }
+              return false;
+            }
+
+            // Avoid duplicates (case-insensitive)
             let exists = false;
             d.$wrapper
               .find(container_selector)
               .find(".outlook-chip")
               .each(function () {
-                if ($(this).data("email") === email) exists = true;
+                if (String($(this).data("email") || "").toLowerCase() === email.toLowerCase()) {
+                  exists = true;
+                }
               });
-            if (exists) return;
+            if (exists) return true;
 
+            const safe_email = frappe.utils.escape_html(email);
             d.$wrapper.find(container_selector).append(`
-              <span class="outlook-chip" data-email="${email}">
-                ${email}
+              <span class="outlook-chip" data-email="${safe_email}">
+                ${safe_email}
                 <i class="fa fa-times remove-chip"></i>
               </span>
             `);
+            return true;
           };
 
           // --- DOM & Event Listeners ---
@@ -307,12 +374,13 @@ sahayog.dams.render_email_dialog = function (frm, options) {
             // Force set subject value after show to prevent truncation
             d.set_value("subject", subject);
 
-            // Pre-fill chips
+            // Pre-fill chips (from server lookup + current form email fields)
             const to_emails = (options.recipients || []).filter(Boolean);
-            const personal_email = frm.doc.personal_email;
-            if (personal_email && !to_emails.includes(personal_email)) {
-              to_emails.push(personal_email);
-            }
+            [frm.doc.employee_email, frm.doc.personal_email].forEach((email) => {
+              if (email && !to_emails.some((e) => e.toLowerCase() === String(email).trim().toLowerCase())) {
+                to_emails.push(String(email).trim());
+              }
+            });
 
             to_emails.forEach((email) => {
               add_outlook_chip("#to-chips", email);
@@ -333,30 +401,131 @@ sahayog.dams.render_email_dialog = function (frm, options) {
             $message_field.wrap('<div class="outlook-body-container"></div>');
             $message_field.find(".control-label").remove();
 
-            // Chip addition listeners
-            d.$wrapper.on("keydown", ".outlook-email-input", function (e) {
-              if (["Enter", ",", "Tab"].includes(e.key)) {
-                e.preventDefault();
-                let val = $(this).val().replace(",", "").trim();
-                if (val) {
-                  let container_id =
-                    "#" +
-                    $(this).siblings(".outlook-chip-container").attr("id");
-                  add_outlook_chip(container_id, val);
-                  $(this).val("");
-                }
-              }
-            });
+            // Live Outlook/Gmail-style Autocomplete for To & Cc
+            const setup_autocomplete = (input_id, chips_id, menu_id) => {
+              const $input = d.$wrapper.find(input_id);
+              const $menu = d.$wrapper.find(menu_id);
+              let debounce_timer = null;
+              let current_req = 0;
 
-            d.$wrapper.on("blur", ".outlook-email-input", function () {
-              let val = $(this).val().replace(",", "").trim();
-              if (val) {
-                let container_id =
-                  "#" + $(this).siblings(".outlook-chip-container").attr("id");
-                add_outlook_chip(container_id, val);
-                $(this).val("");
-              }
-            });
+              const hide_menu = () => {
+                $menu.hide().empty();
+              };
+
+              const select_item = ($item) => {
+                const email = $item.data("email");
+                if (email && add_outlook_chip(chips_id, email)) {
+                  $input.val("");
+                }
+                hide_menu();
+                $input.focus();
+              };
+
+              $input.on("input", function () {
+                const query = ($input.val() || "").trim();
+                clearTimeout(debounce_timer);
+                if (query.length < 2) {
+                  hide_menu();
+                  return;
+                }
+
+                debounce_timer = setTimeout(() => {
+                  const req_id = ++current_req;
+                  frappe.call({
+                    method: "sahayog.hrms.doctype.disciplinary_case.disciplinary_case.search_employee_emails",
+                    args: { query },
+                    callback: function (res) {
+                      if (req_id !== current_req) return;
+                      const items = res.message || [];
+                      if (!items.length) {
+                        hide_menu();
+                        return;
+                      }
+                      const html = items
+                        .map((item, idx) => {
+                          const name = frappe.utils.escape_html(item.employee_name || "");
+                          const emp_id = frappe.utils.escape_html(item.employee_id || "");
+                          const email = frappe.utils.escape_html(item.email || "");
+                          const badge = frappe.utils.escape_html(item.email_type || "");
+                          return `
+                            <div class="outlook-ac-item ${idx === 0 ? "active" : ""}" data-email="${email}">
+                              <div>
+                                <div class="outlook-ac-name">${name} <span class="outlook-ac-meta">(${emp_id})</span></div>
+                                <div class="outlook-ac-meta">${email}</div>
+                              </div>
+                              <span class="outlook-ac-type">${badge}</span>
+                            </div>
+                          `;
+                        })
+                        .join("");
+                      $menu.html(html).show();
+                    },
+                  });
+                }, 200);
+              });
+
+              $menu.on("mousedown", ".outlook-ac-item", function (e) {
+                e.preventDefault();
+                select_item($(this));
+              });
+
+              $input.on("keydown", function (e) {
+                const is_menu_open = $menu.is(":visible");
+                const $items = $menu.find(".outlook-ac-item");
+
+                if (e.key === "ArrowDown" && is_menu_open && $items.length) {
+                  e.preventDefault();
+                  const $active = $items.filter(".active");
+                  const next_idx = ($items.index($active) + 1) % $items.length;
+                  $items.removeClass("active").eq(next_idx).addClass("active");
+                  return;
+                }
+                if (e.key === "ArrowUp" && is_menu_open && $items.length) {
+                  e.preventDefault();
+                  const $active = $items.filter(".active");
+                  const prev_idx = ($items.index($active) - 1 + $items.length) % $items.length;
+                  $items.removeClass("active").eq(prev_idx).addClass("active");
+                  return;
+                }
+                if (e.key === "Escape" && is_menu_open) {
+                  e.preventDefault();
+                  hide_menu();
+                  return;
+                }
+                if (["Enter", ",", "Tab"].includes(e.key)) {
+                  if (e.key === "Enter" && is_menu_open && $items.filter(".active").length) {
+                    e.preventDefault();
+                    select_item($items.filter(".active").first());
+                    return;
+                  }
+                  const val = ($input.val() || "").replace(",", "").trim();
+                  if (val) {
+                    e.preventDefault();
+                    if (add_outlook_chip(chips_id, val, true)) {
+                      $input.val("");
+                      hide_menu();
+                    }
+                  } else if (e.key !== "Tab") {
+                    e.preventDefault();
+                  }
+                }
+              });
+
+              $input.on("blur", function () {
+                setTimeout(() => {
+                  const val = ($input.val() || "").replace(",", "").trim();
+                  if (val && is_valid_email(val)) {
+                    if (add_outlook_chip(chips_id, val)) {
+                      $input.val("");
+                    }
+                  }
+                  hide_menu();
+                }, 150);
+              });
+            };
+
+            setup_autocomplete("#to-input", "#to-chips", "#to-ac-menu");
+            setup_autocomplete("#cc-input", "#cc-chips", "#cc-ac-menu");
 
             // Chip removal
             d.$wrapper.on("click", ".remove-chip", function () {
@@ -367,7 +536,8 @@ sahayog.dams.render_email_dialog = function (frm, options) {
             d.$wrapper.on("click", ".outlook-chip-wrapper", function (e) {
               if (
                 !$(e.target).hasClass("remove-chip") &&
-                !$(e.target).hasClass("outlook-chip")
+                !$(e.target).hasClass("outlook-chip") &&
+                !$(e.target).closest(".outlook-autocomplete-menu").length
               ) {
                 $(this).find(".outlook-email-input").focus();
               }
@@ -375,6 +545,18 @@ sahayog.dams.render_email_dialog = function (frm, options) {
 
             // Bind Custom Send Button Functionality
             d.$wrapper.find("#outlook_btn_send").on("click", function () {
+              const pending_to = (d.$wrapper.find("#to-input").val() || "").replace(",", "").trim();
+              if (pending_to) {
+                if (!add_outlook_chip("#to-chips", pending_to, true)) return;
+                d.$wrapper.find("#to-input").val("");
+              }
+
+              const pending_cc = (d.$wrapper.find("#cc-input").val() || "").replace(",", "").trim();
+              if (pending_cc) {
+                if (!add_outlook_chip("#cc-chips", pending_cc, true)) return;
+                d.$wrapper.find("#cc-input").val("");
+              }
+
               let values = d.get_values();
               let subject = values.subject;
               let message = values.message;

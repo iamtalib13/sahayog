@@ -236,6 +236,8 @@ function load_case_timeline(frm) {
     defaults: {
       case_id,
       ...(frm.doc.employee_id ? { employee_id: frm.doc.employee_id } : {}),
+      ...(frm.doc.employee_email ? { employee_email: frm.doc.employee_email } : {}),
+      ...(frm.doc.personal_email ? { personal_email: frm.doc.personal_email } : {}),
     },
   }));
 

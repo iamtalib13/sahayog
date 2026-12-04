@@ -12,6 +12,8 @@ class ExParteEnquiry(Document):
 
 	def validate(self):
 		self._validate_ua_response()
+		from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import populate_stage_emails
+		populate_stage_emails(self)
 
 	def _fetch_case_details(self):
 		"""
@@ -32,7 +34,7 @@ class ExParteEnquiry(Document):
 					"branch_id", "branch_name", "zone_name",
 					"issue_occurrence_date", "issue_reported_to_hr",
 					"issue_in_details", "status", "date_of_1st_letter",
-					"amount_of_fraud"
+					"amount_of_fraud", "employee_email", "personal_email"
 				],
 				as_dict=True,
 				order_by="creation desc"
@@ -50,6 +52,8 @@ class ExParteEnquiry(Document):
 				self.status                 = ua.status
 				self.date_of_1st_letter     = ua.date_of_1st_letter
 				self.amount_of_fraud        = ua.amount_of_fraud
+				self.employee_email         = ua.employee_email
+				self.personal_email         = ua.personal_email
 		else:
 			# Disciplinary track — fetch from Disciplinary Case
 			dc = frappe.db.get_value(
@@ -59,7 +63,7 @@ class ExParteEnquiry(Document):
 					"employee_id", "employee_name", "designation",
 					"branch_id", "branch_name", "zone",
 					"issue_occurrence_date", "issue_report_to_hr",
-					"description", "status"
+					"description", "status", "employee_email", "personal_email"
 				],
 				as_dict=True
 			)
@@ -74,6 +78,11 @@ class ExParteEnquiry(Document):
 				self.issue_reported_to_hr   = dc.issue_report_to_hr
 				self.issue_in_details       = dc.description
 				self.status                 = dc.status
+				self.employee_email         = dc.employee_email
+				self.personal_email         = dc.personal_email
+
+		from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import populate_stage_emails
+		populate_stage_emails(self)
 
 	def _latest_ua_response(self):
 		if not self.case_id:

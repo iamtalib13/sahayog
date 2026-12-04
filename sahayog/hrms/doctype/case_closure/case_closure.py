@@ -19,6 +19,8 @@ class CaseClosure(Document):
     """
 
     def validate(self):
+        from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import populate_stage_emails
+        populate_stage_emails(self)
         self.validate_verified_transition()
         self.validate_closure_fields_access()
 
@@ -361,6 +363,11 @@ def get_reference_details(reference_doctype, reference_name):
             "date_of_enquiry": source_doc.get("date_of_enquiry"),
             "enquiry_officer_name": source_doc.get("enquiry_officer_name"),
         })
+
+    from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import get_case_emails
+    emails = get_case_emails(data.get("employee_id"), data.get("case_id"))
+    data["employee_email"] = source_doc.get("employee_email") or emails.get("employee_email")
+    data["personal_email"] = source_doc.get("personal_email") or emails.get("personal_email")
 
     return data
 
@@ -835,9 +842,9 @@ def send_email_for_review(case_id=None, approvers=None):
 # Get Employee Email of Case against Employee
 # ---------------------------------------------------------
 @frappe.whitelist()
-def check_employee_email(employee):
+def check_employee_email(employee=None, case_id=None):
     from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import get_employee_email
-    return get_employee_email(employee)
+    return get_employee_email(employee, case_id=case_id)
 
 
 # ---------------------------------------------------------
