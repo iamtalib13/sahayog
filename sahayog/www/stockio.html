@@ -20329,10 +20329,111 @@
             method: "frappe.client.get",
             args: { doctype: "Stock Entry", name: this.dispatchForm.stock_entry },
           });
-          await frappe.call({
-            method: "frappe.client.submit",
-            args: { doc: seRes.message },
-          });
+          const seDoc = seRes.message;
+
+          const hasLoss = !!this.dispatchForm.loss_in_transit && (this.dispatchForm.items || []).some((i) => (i.loss_qty || 0) > 0);
+
+          if (!hasLoss) {
+            await frappe.call({ method: "frappe.client.submit", args: { doc: seDoc } });
+            await frappe.call({
+              method: "frappe.client.set_value",
+              args: {
+                doctype: "Employee Material Request",
+                name: this.dispatchForm.name,
+                fieldname: "status",
+                value: "Received",
+              },
+            });
+            frappe.show_alert({ message: "Stock Entry submitted and EMR marked as Received", indicator: "green" });
+            this.showDispatchModal = false;
+            await this.fetchData(this.currentView.doctype);
+            return;
+          }
+
+          // Loss in Transit: split into Received (Transfer) and Loss (Material Issue)
+          const lossItems = [];
+          const receivedItems = [];
+
+          for (const formItem of (this.dispatchForm.items || [])) {
+            const seItem = (seDoc.items || []).find((r) => r.item_code === formItem.item_code && r.name === formItem.name) || (seDoc.items || []).find((r) => r.item_code === formItem.item_code);
+            if (!seItem) continue;
+
+            const dispatchQty = parseFloat(formItem.dispatch_qty || seItem.qty || 0);
+            const lossQty = Math.max(0, Math.min(parseFloat(formItem.loss_qty || 0), dispatchQty));
+            const receivedQty = Math.max(0, dispatchQty - lossQty);
+            const baseRate = parseFloat(seItem.basic_rate || 0);
+            const halfGstPerUnit = dispatchQty ? (parseFloat(seItem.additional_cost || 0) / dispatchQty) : 0;
+
+            if (receivedQty > 0) {
+              receivedItems.push({
+                ...seItem,
+                qty: receivedQty,
+                transfer_qty: receivedQty,
+                basic_rate: baseRate,
+                additional_cost: halfGstPerUnit * receivedQty,
+                amount: baseRate * receivedQty,
+                basic_amount: baseRate * receivedQty,
+                valuation_rate: baseRate,
+              });
+            }
+
+            if (lossQty > 0) {
+              lossItems.push({
+                item_code: seItem.item_code,
+                item_name: seItem.item_name,
+                uom: seItem.uom,
+                stock_uom: seItem.stock_uom,
+                conversion_factor: seItem.conversion_factor || 1,
+                qty: lossQty,
+                transfer_qty: lossQty,
+                basic_rate: baseRate,
+                additional_cost: halfGstPerUnit * lossQty,
+                amount: baseRate * lossQty,
+                basic_amount: baseRate * lossQty,
+                valuation_rate: baseRate,
+                s_warehouse: seItem.s_warehouse || seDoc.from_warehouse,
+              });
+            }
+          }
+
+          if (!lossItems.length) {
+            await frappe.call({ method: "frappe.client.submit", args: { doc: seDoc } });
+          } else {
+            if (receivedItems.length === 0) {
+              frappe.msgprint("Received quantity is 0 for all items. Cannot submit received Stock Entry.");
+              return;
+            }
+
+            // 1) Create loss SE (Material Issue) first
+            const lossSE = {
+              doctype: "Stock Entry",
+              stock_entry_type: "Material Issue",
+              company: seDoc.company,
+              from_warehouse: seDoc.from_warehouse,
+              custom_material_request_doctype: seDoc.custom_material_request_doctype || "Employee Material Request",
+              custom_material_request: seDoc.custom_material_request || this.dispatchForm.name,
+              custom_target_warehouse_expense_gl: seDoc.custom_target_warehouse_expense_gl || "",
+              custom_source_warehouse_expense_gl: seDoc.custom_source_warehouse_expense_gl || "",
+              items: lossItems,
+            };
+            const lossRes = await frappe.call({ method: "frappe.client.insert", args: { doc: lossSE } });
+            const lossDoc = lossRes.message;
+
+            // 2) Update received SE with received qty and link loss SE
+            seDoc.items = receivedItems;
+            seDoc.custom_loss_in_transit_stock_entry = lossDoc.name;
+            const savedReceived = await frappe.call({ method: "frappe.client.save", args: { doc: seDoc } });
+            const receivedDoc = savedReceived.message;
+
+            // 3) Submit both
+            const freshReceived = await frappe.call({ method: "frappe.client.get", args: { doctype: "Stock Entry", name: receivedDoc.name } });
+            await frappe.call({ method: "frappe.client.submit", args: { doc: freshReceived.message } });
+            const freshLoss = await frappe.call({ method: "frappe.client.get", args: { doctype: "Stock Entry", name: lossDoc.name } });
+            await frappe.call({ method: "frappe.client.submit", args: { doc: freshLoss.message } });
+
+            frappe.show_alert({ message: `Received SE ${receivedDoc.name} and Loss SE ${lossDoc.name} submitted`, indicator: "green" });
+          }
+
           await frappe.call({
             method: "frappe.client.set_value",
             args: {
@@ -20342,7 +20443,6 @@
               value: "Received",
             },
           });
-          frappe.show_alert({ message: "Stock Entry submitted and EMR marked as Received", indicator: "green" });
           this.showDispatchModal = false;
           await this.fetchData(this.currentView.doctype);
         } catch (e) {
