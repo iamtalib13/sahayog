@@ -101,17 +101,52 @@ def validate_case_emails(doc):
             doc.set(fieldname, "")
 
 
-def sync_employee_emails_to_master(doc):
-    """Validate case emails and save missing company/personal emails to Employee master."""
-    validate_case_emails(doc)
+STAGE_EMAIL_DOCTYPES = (
+    "Suspension Process",
+    "Response to SCN",
+    "Domestic Enquiry",
+    "Enquiry Reminder",
+    "Ex Parte Enquiry",
+    "Reminder Of Unauthorized Absence",
+    "Case Closure",
+)
 
-    employee_id = doc.get("employee_id")
-    if not employee_id:
+
+def propagate_case_emails_to_stages(doc, emp_email, personal_email):
+    """Fill blank employee_email/personal_email on existing linked stage records without overwriting."""
+    case_id = doc.get("case_id") or doc.get("name")
+    if not case_id or (hasattr(doc, "is_new") and doc.is_new()) or (not emp_email and not personal_email):
         return
+
+    for dt in STAGE_EMAIL_DOCTYPES:
+        rows = frappe.get_all(
+            dt,
+            filters={"case_id": case_id, "docstatus": ["!=", 2]},
+            fields=["name", "employee_email", "personal_email"],
+        )
+        for row in rows:
+            updates = {}
+            if emp_email and not (row.get("employee_email") or "").strip():
+                updates["employee_email"] = emp_email
+            if personal_email and not (row.get("personal_email") or "").strip():
+                updates["personal_email"] = personal_email
+            if updates:
+                frappe.db.set_value(dt, row.name, updates, update_modified=False)
+
+
+def sync_employee_emails_to_master(doc):
+    """Validate case emails and save missing company/personal emails to Employee master and linked stages."""
+    validate_case_emails(doc)
 
     emp_email = (doc.get("employee_email") or "").strip()
     personal_email = (doc.get("personal_email") or "").strip()
     if not emp_email and not personal_email:
+        return
+
+    propagate_case_emails_to_stages(doc, emp_email, personal_email)
+
+    employee_id = doc.get("employee_id")
+    if not employee_id:
         return
 
     emp = frappe.get_doc("Employee", employee_id)
