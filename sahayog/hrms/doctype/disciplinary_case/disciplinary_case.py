@@ -3,9 +3,8 @@
 
 import frappe
 from frappe.model.document import Document
-import frappe
 from frappe.core.doctype.communication.email import make
-from frappe.utils import formatdate
+from frappe.utils import formatdate, validate_email_address
 
 class DisciplinaryCase(Document):
 
@@ -74,24 +73,124 @@ class DisciplinaryCase(Document):
 
         self.update_employee_emails_in_master()
 
+    def on_update_after_submit(self):
+        self.update_employee_emails_in_master()
+
     def update_employee_emails_in_master(self):
-        if not self.employee_id:
-            return
+        sync_employee_emails_to_master(self)
 
-        emp = frappe.get_doc("Employee", self.employee_id)
-        updated = False
 
-        if self.employee_email and not emp.company_email:
-            emp.company_email = self.employee_email
-            updated = True
+def validate_case_emails(doc):
+    """Normalize and strictly validate employee_email and personal_email fields."""
+    for fieldname in ("employee_email", "personal_email"):
+        val = (doc.get(fieldname) or "").strip()
+        if val:
+            validate_email_address(val, throw=True)
+            doc.set(fieldname, val)
+        elif doc.get(fieldname):
+            doc.set(fieldname, "")
 
-        if self.personal_email and not emp.personal_email:
-            emp.personal_email = self.personal_email
-            updated = True
 
-        if updated:
-            emp.save(ignore_permissions=True)
-            frappe.msgprint("Employee email addresses updated in Employee master.")
+def sync_employee_emails_to_master(doc):
+    """Validate case emails and save missing company/personal emails to Employee master."""
+    validate_case_emails(doc)
+
+    employee_id = doc.get("employee_id")
+    if not employee_id:
+        return
+
+    emp_email = (doc.get("employee_email") or "").strip()
+    personal_email = (doc.get("personal_email") or "").strip()
+    if not emp_email and not personal_email:
+        return
+
+    emp = frappe.get_doc("Employee", employee_id)
+    updates = {}
+
+    if emp_email and not emp.company_email:
+        emp.company_email = emp_email
+        updates["company_email"] = emp_email
+
+    if personal_email and not emp.personal_email:
+        emp.personal_email = personal_email
+        updates["personal_email"] = personal_email
+
+    if not updates:
+        return
+
+    try:
+        emp.save(ignore_permissions=True)
+    except Exception:
+        # Fallback if unrelated Employee master validations fail
+        frappe.db.set_value("Employee", employee_id, updates, update_modified=False)
+
+    frappe.msgprint("Employee email addresses updated in Employee master.")
+
+
+def get_case_emails(employee=None, case_id=None):
+    """Resolve employee_email and personal_email from main case, Employee master, or fallback cases."""
+    result = {"employee_email": None, "personal_email": None}
+
+    if case_id:
+        for dt in ("Unauthorized Absence", "Disciplinary Case"):
+            row = frappe.db.get_value(
+                dt,
+                {"name": case_id},
+                ["employee_id", "employee_email", "personal_email"],
+                as_dict=True,
+            )
+            if row:
+                if not employee and row.get("employee_id"):
+                    employee = row.get("employee_id")
+                if not result["employee_email"] and row.get("employee_email"):
+                    result["employee_email"] = row.get("employee_email").strip()
+                if not result["personal_email"] and row.get("personal_email"):
+                    result["personal_email"] = row.get("personal_email").strip()
+
+    if employee:
+        emp_row = frappe.db.get_value(
+            "Employee",
+            employee,
+            ["company_email", "personal_email"],
+            as_dict=True,
+        )
+        if emp_row:
+            if not result["employee_email"] and emp_row.get("company_email"):
+                result["employee_email"] = emp_row.get("company_email").strip()
+            if not result["personal_email"] and emp_row.get("personal_email"):
+                result["personal_email"] = emp_row.get("personal_email").strip()
+
+    if employee and (not result["employee_email"] or not result["personal_email"]):
+        for dt in ("Disciplinary Case", "Unauthorized Absence"):
+            if not result["employee_email"]:
+                val = frappe.db.get_value(
+                    dt,
+                    {"employee_id": employee, "employee_email": ["not in", ["", None]]},
+                    "employee_email",
+                    order_by="modified desc",
+                )
+                if val:
+                    result["employee_email"] = val.strip()
+            if not result["personal_email"]:
+                val = frappe.db.get_value(
+                    dt,
+                    {"employee_id": employee, "personal_email": ["not in", ["", None]]},
+                    "personal_email",
+                    order_by="modified desc",
+                )
+                if val:
+                    result["personal_email"] = val.strip()
+
+    return result
+
+
+def populate_stage_emails(doc):
+    """Auto-fill employee_email and personal_email on subsequent stages without overwriting."""
+    emails = get_case_emails(doc.get("employee_id"), doc.get("case_id"))
+    if not doc.get("employee_email") and emails.get("employee_email"):
+        doc.employee_email = emails["employee_email"]
+    if not doc.get("personal_email") and emails.get("personal_email"):
+        doc.personal_email = emails["personal_email"]
 
 @frappe.whitelist()
 def get_case_stages(case_id):
@@ -222,48 +321,65 @@ def get_case_stage_counts(case_id):
     return result
 
 
-# check if employee has company email
+# check if employee has company or personal email
 @frappe.whitelist()
-def check_employee_email(employee):
-    return get_employee_email(employee)
+def check_employee_email(employee=None, case_id=None):
+    return get_employee_email(employee, case_id=case_id)
 
 
-def get_employee_email(employee):
-    """Resolve an employee's email, falling back to linked Disciplinary Case emails."""
-    if not employee:
-        return None
-    try:
-        emp = frappe.get_doc("Employee", employee)
-    except Exception:
-        emp = None
+def get_employee_email(employee=None, case_id=None):
+    """Resolve an employee's primary email from active case or Employee master."""
+    emails = get_case_emails(employee, case_id=case_id)
+    return emails.get("employee_email") or emails.get("personal_email")
 
-    if emp and emp.company_email:
-        return emp.company_email
-    if emp and getattr(emp, "personal_email", None):
-        return emp.personal_email
 
-    # Fallback: email stored on the latest Disciplinary Case for this employee
-    try:
-        dc_email = frappe.db.get_value(
-            "Disciplinary Case",
-            {"employee_id": employee, "employee_email": ["not in", [""]]},
-            "employee_email",
-            order_by="modified desc",
+@frappe.whitelist()
+def search_employee_emails(query=""):
+    """Search Employee company_email and personal_email by name, emp code, or email."""
+    q = (query or "").strip()
+    if not q:
+        return []
+
+    like = f"%{q}%"
+    employees = frappe.db.sql(
+        """
+        SELECT name, employee_name, company_email, personal_email
+        FROM `tabEmployee`
+        WHERE (
+            name LIKE %(like)s
+            OR employee_name LIKE %(like)s
+            OR company_email LIKE %(like)s
+            OR personal_email LIKE %(like)s
         )
-        if dc_email:
-            return dc_email
-        dc_personal = frappe.db.get_value(
-            "Disciplinary Case",
-            {"employee_id": employee, "personal_email": ["not in", [""]]},
-            "personal_email",
-            order_by="modified desc",
+        AND (
+            COALESCE(company_email, '') != ''
+            OR COALESCE(personal_email, '') != ''
         )
-        if dc_personal:
-            return dc_personal
-    except Exception:
-        pass
+        ORDER BY (status = 'Active') DESC, employee_name ASC
+        LIMIT 15
+        """,
+        {"like": like},
+        as_dict=True,
+    )
 
-    return None
+    results = []
+    seen = set()
+    for emp in employees:
+        for field, label in (("company_email", "Company"), ("personal_email", "Personal")):
+            email = (emp.get(field) or "").strip()
+            if not email or "@" not in email:
+                continue
+            key = (emp.name, email.lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            results.append({
+                "employee_id": emp.name,
+                "employee_name": emp.employee_name or emp.name,
+                "email": email,
+                "email_type": label,
+            })
+    return results[:15]
 
 # save email and send SCN email
 @frappe.whitelist()
