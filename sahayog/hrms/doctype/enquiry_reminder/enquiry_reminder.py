@@ -31,6 +31,10 @@ class EnquiryReminder(Document):
                 self.date_of_enquiry = de.date_of_enquiry
                 self.place_of_enquiry = de.place_of_enquiry
                 self.enquiry_officer_name = de.enquiry_officer_name
+
+    def validate(self):
+        from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import populate_stage_emails
+        populate_stage_emails(self)
 # ✅ AUTO EMAIL ON SUBMIT (NON-BLOCKING)
     def on_submit(self):
         """
