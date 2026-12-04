@@ -11628,14 +11628,20 @@
           </div>
         </div>
 
-        <div v-if="dispatchForm.mode === 'receive'" style="padding: 16px 24px; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-          <div>
-            <label class="form-label" style="margin-bottom: 4px;">Target Warehouse Expense GL</label>
-            <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_target_warehouse_expense_gl || '-' ]]</div>
-          </div>
-          <div>
-            <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense GL</label>
-            <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_source_warehouse_expense_gl || '-' ]]</div>
+        <div v-if="dispatchForm.mode === 'receive'" style="padding: 16px 24px; border-top: 1px solid var(--border-color);">
+          <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-main); cursor: pointer; font-weight: 600; margin-bottom: 16px;">
+            <input type="checkbox" v-model="dispatchForm.loss_in_transit" />
+            Loss in Transit
+          </label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+              <label class="form-label" style="margin-bottom: 4px;">Target Warehouse Expense GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_target_warehouse_expense_gl || '-' ]]</div>
+            </div>
+            <div>
+              <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_source_warehouse_expense_gl || '-' ]]</div>
+            </div>
           </div>
         </div>
       </div>
@@ -14617,6 +14623,7 @@
         stock_entry: "",
         custom_target_warehouse_expense_gl: "",
         custom_source_warehouse_expense_gl: "",
+        loss_in_transit: false,
       },
 
       showBranchStockUseView: false,
@@ -19833,6 +19840,7 @@
         this.dispatchForm.stock_entry = "";
         this.dispatchForm.custom_target_warehouse_expense_gl = "";
         this.dispatchForm.custom_source_warehouse_expense_gl = "";
+        this.dispatchForm.loss_in_transit = false;
         this.showDispatchItems = false;
         this.dispatchForm.dispatchStep = 1;
         this.showDispatchModal = true;
@@ -20207,6 +20215,7 @@
         this.dispatchForm.stock_entry = "";
         this.dispatchForm.custom_target_warehouse_expense_gl = "";
         this.dispatchForm.custom_source_warehouse_expense_gl = "";
+        this.dispatchForm.loss_in_transit = false;
         this.showDispatchModal = true;
         try {
           const seRes = await frappe.call({
