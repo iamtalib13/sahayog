@@ -9,7 +9,8 @@
   "month",
   "date_of_deviation",
   "deviation_days",
-  "score_obtained"
+  "score_obtained",
+  "logs"
  ],
  "fields": [
   {
@@ -36,6 +37,12 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Score Obtained"
+  },
+  {
+   "fieldname": "logs",
+   "fieldtype": "Small Text",
+   "label": "Logs",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,

@@ -9,7 +9,8 @@
   "ac_opening_date",
   "scheme_code",
   "scheme_code_options",
-  "zero_ip_funding"
+  "zero_ip_funding",
+  "logs"
  ],
  "fields": [
   {
@@ -36,6 +37,12 @@
    "fieldtype": "Data",
    "hidden": 1,
    "label": "Scheme Code Options"
+  },
+  {
+   "fieldname": "logs",
+   "fieldtype": "Small Text",
+   "label": "Logs",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,

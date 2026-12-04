@@ -13,7 +13,8 @@
   "report_publish_date",
   "report_closure_date",
   "turnaround_days",
-  "risk_category"
+  "risk_category",
+  "logs"
  ],
  "fields": [
   {
@@ -65,6 +66,12 @@
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Turnaround Days"
+  },
+  {
+   "fieldname": "logs",
+   "fieldtype": "Small Text",
+   "label": "Logs",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,

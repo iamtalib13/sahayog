@@ -8,6 +8,7 @@ from datetime import datetime, date
 from collections import Counter
 from frappe.model.document import Document
 from frappe.utils import cint, getdate
+from sahayog.branch_score_card.row_logs import format_row_log, stamp_manual_row_logs
 from frappe.utils.response import build_response
 
 
@@ -88,6 +89,10 @@ class Miscellaneous(Document):
     def validate(self):
         self.sort_child_tables_by_date()
         self.calculate_totals()
+        stamp_manual_row_logs(
+            self,
+            ["account_opening_error", "bank_reconciliation_discrepancy"],
+        )
 
     def sort_child_tables_by_date(self):
         # Helper date resolution logic for child rows
@@ -360,6 +365,7 @@ def process_miscellaneous_excel(file_url=None, type_name=None, confirm=False):
                         )
                         if confirm:
                             row_obj.error_count = new_count
+                            row_obj.logs = format_row_log("Updated via Excel")
                 else:
                     doc_changes.append(
                         f"• Date <b>{date_val}</b> [NEW ROW]: Count = <b>{new_count}</b>"
@@ -370,6 +376,7 @@ def process_miscellaneous_excel(file_url=None, type_name=None, confirm=False):
                             {
                                 date_field_name: date_val,
                                 "error_count": new_count,
+                                "logs": format_row_log("Uploaded via Excel"),
                             },
                         )
 
@@ -385,6 +392,7 @@ def process_miscellaneous_excel(file_url=None, type_name=None, confirm=False):
                 )
 
             if confirm and (is_new or doc_changes):
+                doc.flags.from_excel_upload = True
                 doc.save()
                 created_or_updated_docs.append(doc.name)
 

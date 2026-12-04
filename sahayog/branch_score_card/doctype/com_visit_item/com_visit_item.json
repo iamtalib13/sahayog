@@ -10,7 +10,8 @@
   "date_of_visit",
   "visit_score_i",
   "performance_rating",
-  "score_obtain"
+  "score_obtain",
+  "logs"
  ],
  "fields": [
   {
@@ -42,6 +43,12 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Score Obtain"
+  },
+  {
+   "fieldname": "logs",
+   "fieldtype": "Small Text",
+   "label": "Logs",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
