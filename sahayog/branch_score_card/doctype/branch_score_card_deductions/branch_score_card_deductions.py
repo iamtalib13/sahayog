@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate, date_diff, cint
+from sahayog.branch_score_card.row_logs import format_row_log, stamp_manual_row_logs
 
 
 class BranchScoreCardDeductions(Document):
@@ -25,6 +26,7 @@ class BranchScoreCardDeductions(Document):
             for row in self.kyc_deviation:
                 if row.date_of_deviation:
                     pass
+        stamp_manual_row_logs(self, ["kyc_deviation"])
 
 
 def generate_excel_response(columns, filename, sheet_name):
@@ -76,7 +78,11 @@ def process_kyc_deviation_excel(file_url):
         if pd.isnull(row["Date of Deviation"]):
             continue
 
-        raw_dev_date = pd.to_datetime(str(row["Date of Deviation"]).strip(), format="%d-%m-%Y")
+        raw_val = row["Date of Deviation"]
+        if hasattr(raw_val, "strftime"):
+            raw_dev_date = pd.to_datetime(raw_val)
+        else:
+            raw_dev_date = pd.to_datetime(str(raw_val).strip(), format="%d-%m-%Y")
         date_of_deviation = raw_dev_date.strftime("%Y-%m-%d")
         
         # FIX: Define month_name here so it's available for row_data
@@ -129,7 +135,8 @@ def process_kyc_deviation_excel(file_url):
         row_data = {
             "date_of_deviation": date_of_deviation,
             "deviation_days": deviation_days,
-            "month": month_name
+            "month": month_name,
+            "logs": format_row_log("Updated via Excel" if existing_row else "Uploaded via Excel"),
         }
 
         if existing_row:
@@ -137,6 +144,7 @@ def process_kyc_deviation_excel(file_url):
         else:
             doc.append("kyc_deviation", row_data)
 
+        doc.flags.from_excel_upload = True
         doc.save(ignore_permissions=True)
 
     frappe.db.commit()

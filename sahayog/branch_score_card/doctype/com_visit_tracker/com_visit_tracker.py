@@ -4,6 +4,7 @@
 import frappe
 from frappe.model.document import Document
 from frappe.utils import flt, getdate, today
+from sahayog.branch_score_card.row_logs import stamp_manual_row_logs
 
 
 def get_current_fy():
@@ -56,6 +57,8 @@ class COMVisitTracker(Document):
                 frappe.throw(
                     frappe._("Row {0}: Report Closure Date cannot be earlier than Report Publish Date.").format(row.idx)
                 )
+
+        stamp_manual_row_logs(self, ["com_visit_tracker"])
 
     def on_update(self):
         try:
