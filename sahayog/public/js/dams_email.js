@@ -328,8 +328,11 @@ sahayog.dams.render_email_dialog = function (frm, options) {
           d.show();
 
           // --- Helper Logic ---
-          const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          const is_valid_email = (email) => EMAIL_REGEX.test((email || "").trim());
+          const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+          const is_valid_email = (email) => {
+            const val = (email || "").trim();
+            return EMAIL_REGEX.test(val) && !val.includes("..");
+          };
 
           const add_outlook_chip = (container_selector, email, notify_invalid = false) => {
             email = (email || "").trim();

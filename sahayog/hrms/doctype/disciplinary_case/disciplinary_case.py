@@ -1,6 +1,7 @@
 # Copyright (c) 2025
 # For license information, please see license.txt
 
+import re
 import frappe
 from frappe.model.document import Document
 from frappe.core.doctype.communication.email import make
@@ -80,12 +81,21 @@ class DisciplinaryCase(Document):
         sync_employee_emails_to_master(self)
 
 
+STRICT_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+
+
 def validate_case_emails(doc):
     """Normalize and strictly validate employee_email and personal_email fields."""
     for fieldname in ("employee_email", "personal_email"):
         val = (doc.get(fieldname) or "").strip()
         if val:
-            validate_email_address(val, throw=True)
+            parsed = validate_email_address(val, throw=True)
+            if not STRICT_EMAIL_RE.fullmatch(val) or ".." in val or parsed.lower() != val.lower():
+                frappe.throw(
+                    frappe._("Invalid email format in {0}: {1}. Expected format like user123@email.com").format(
+                        fieldname.replace("_", " ").title(), val
+                    )
+                )
             doc.set(fieldname, val)
         elif doc.get(fieldname):
             doc.set(fieldname, "")
