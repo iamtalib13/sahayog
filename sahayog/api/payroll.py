@@ -64,6 +64,24 @@ def _calendar_lop(employee, payroll_month, doj=None, lwd=None):
     return lop
 
 
+def _arrears_per_day(employee, payroll_month, current_monthly):
+    """Per-day rate of the PREVIOUS month (the month an arrear belongs to).
+
+    Arrears adjust last month's salary, so they use last month's calendar
+    days (28/29/30/31) and last month's stored monthly gross. Falls back to
+    the current monthly gross when the previous register has no value.
+    """
+    prev_month = _prev_payroll_month(payroll_month)
+    prev_monthly = frappe.db.get_value(
+        "Salary Register",
+        {"employee": employee, "payroll_month": prev_month},
+        "monthly_gross",
+    )
+    prev_days = _month_days(prev_month)
+    monthly = flt(prev_monthly) or flt(current_monthly)
+    return monthly / prev_days if prev_days else monthly
+
+
 def _unmarked_days(employee, start, end, doj=None, lwd=None):
     """Past service days in cycle with no Attendance record.
 
@@ -249,11 +267,15 @@ def _compute_register_values(payroll, emp):
             lop_actual = _calendar_lop(emp.name, prev_month, doj, lwd)
             arrears_days = flt(prev_reg.lop_days) - flt(lop_actual)
 
-    # HR per-day rate = monthly / calendar days, so a fully-present month
-    # always pays the full monthly gross (regardless of 28/29/30/31 days).
+    # LOP is this month's: per-day = monthly / this month's calendar days, so
+    # a fully-present month always pays the full monthly gross (regardless of
+    # 28/29/30/31 days). Arrears belong to the previous month, so they use the
+    # previous month's days (and its stored monthly gross).
     per_day = monthly / month_days if month_days else monthly
+    arrears_per_day = (_arrears_per_day(emp.name, payroll.payroll_month, monthly)
+                       if arrears_days else 0)
     gross = round(monthly - round(per_day * lop_days, 2)
-                  + round(per_day * arrears_days, 2), 2)
+                  + round(arrears_per_day * arrears_days, 2), 2)
 
     # Present (paid) days = calendar days - current-month LOP days.
     present_days = month_days - lop_days
@@ -837,9 +859,13 @@ def upload_salary_sheet(payroll_month, rows):
             # Direct gross_salary in the sheet always wins (HR override).
             if "gross_salary" not in changed and ("monthly_gross" in changed or "lop_days" in changed or "arrears_days" in changed):
                 per_day = flt(reg.monthly_gross) / _month_days_count if _month_days_count else flt(reg.monthly_gross)
+                # LOP uses this month's days; arrears belong to the previous
+                # month, so they use the previous month's per-day rate.
+                arrears_per_day = (_arrears_per_day(reg.employee, payroll_month, reg.monthly_gross)
+                                   if flt(reg.arrears_days) else 0)
                 reg.gross_salary = (flt(reg.monthly_gross)
                                     - round(per_day * flt(reg.lop_days), 2)
-                                    + round(per_day * flt(reg.arrears_days), 2))
+                                    + round(arrears_per_day * flt(reg.arrears_days), 2))
             reg.save(ignore_permissions=True)
             results["updated"] += 1
             results["rows"].append({"row": i, "employee_code": code,
