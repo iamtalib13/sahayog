@@ -20634,6 +20634,16 @@
           this.emrForm.source_warehouse_display = "";
           return;
         }
+
+        // Stationery requests default to 1000 SOL warehouse
+        if (dept === "Stationery") {
+          this.emrForm.source_warehouse = "1000";
+          this.emrForm.source_warehouse_display = this.getBranchDisplayText
+            ? this.getBranchDisplayText("1000")
+            : "1000";
+          console.log("Auto-filled Stationery Provider Warehouse with: 1000");
+          return;
+        }
         
         // Find in wh_dept_map (Default Warehouse table from Sahayog Settings)
         // Check for department match AND the 'dfault' flag
