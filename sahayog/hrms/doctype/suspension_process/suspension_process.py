@@ -30,6 +30,8 @@ class SuspensionProcess(Document):
                     _("Suspension Required is set to No in the linked Disciplinary Case. You cannot create or save this record."),
                     title=_("Validation Failed")
                 )
+        from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import populate_stage_emails
+        populate_stage_emails(self)
 
 # ✅ ONLY ADDITION — existing logic untouched
     def on_submit(self):
