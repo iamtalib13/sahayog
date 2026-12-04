@@ -34,7 +34,9 @@
   "entity_id",
   "entity_type",
   "section_break_zjir",
-  "branch_details"
+  "branch_details",
+  "section_break_gbua",
+  "input_gst_gl"
  ],
  "fields": [
   {
@@ -85,10 +87,11 @@
   },
   {
    "fieldname": "state",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "STATE"
+   "label": "STATE",
+   "options": "State"
   },
   {
    "fieldname": "branch_details_section",
@@ -207,12 +210,22 @@
    "fieldname": "cluster_operations_manager",
    "fieldtype": "Data",
    "label": "Cluster Operations Manager"
+  },
+  {
+   "fieldname": "section_break_gbua",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "input_gst_gl",
+   "fieldtype": "Link",
+   "label": "Input GST GL",
+   "options": "Account"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-09-22 12:50:38.487263",
+ "modified": "2026-12-02 16:05:33.377819",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "Sahayog Branch",

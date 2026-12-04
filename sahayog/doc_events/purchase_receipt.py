@@ -32,27 +32,45 @@ def validate_store_incharge(doc, method):
 def set_gst_amounts(doc, method=None):
     """Set GST-calculated amount on Purchase Receipt items and totals."""
     has_gst = False
+    input_gst_total = 0
+    vendor_control_total = 0
     for item in doc.get("items", []):
         gst = item.get("custom_gst")
         if gst is None:
             continue
         has_gst = True
-        rate = item.get("rate") or 0
-        qty = item.get("qty") or 0
-        calc = (rate + (rate * ((float(gst) * 0.5) / 100))) * qty
-        item.custom_calculated_amount = calc
-        item.amount = calc
+        rate = float(item.get("rate") or 0)
+        qty = float(item.get("qty") or 0)
+        gst = float(gst)
+        half_gst_amount = rate * qty * ((gst * 0.5) / 100)
+        full_gst_amount = rate * qty * (gst / 100)
+        base_amount = rate * qty
+        calc = base_amount + half_gst_amount
+        full_amount = base_amount + full_gst_amount
+        item.custom_calculated_amount = full_amount
+        item.amount = full_amount
         item.net_amount = calc
-        item.base_amount = calc * (doc.conversion_rate or 1)
+        item.base_amount = full_amount * (doc.conversion_rate or 1)
         item.base_net_amount = calc * (doc.conversion_rate or 1)
+        input_gst_total += half_gst_amount
+        vendor_control_total += (rate * qty) + full_gst_amount
 
     if has_gst:
-        total = sum((item.get("amount") or 0) for item in doc.get("items", []))
-        doc.total = total
-        doc.net_total = total
-        doc.grand_total = total
-        doc.rounded_total = round(total)
-        doc.base_total = total * (doc.conversion_rate or 1)
-        doc.base_net_total = total * (doc.conversion_rate or 1)
-        doc.base_grand_total = total * (doc.conversion_rate or 1)
-        doc.base_rounded_total = round(total * (doc.conversion_rate or 1))
+        stock_total = sum((item.get("net_amount") or 0) for item in doc.get("items", []))  # amount + 1/2 GST
+        grand_with_gst = vendor_control_total  # complete amount + full GST
+        doc.total = grand_with_gst
+        doc.net_total = grand_with_gst
+        doc.grand_total = grand_with_gst
+        doc.rounded_total = round(grand_with_gst)
+        doc.base_total = grand_with_gst * (doc.conversion_rate or 1)
+        doc.base_net_total = grand_with_gst * (doc.conversion_rate or 1)
+        doc.base_grand_total = grand_with_gst * (doc.conversion_rate or 1)
+        doc.base_rounded_total = round(grand_with_gst * (doc.conversion_rate or 1))
+
+        # Stationery accounting fields
+        if hasattr(doc, "custom_stationery_stock_amount") or doc.meta.get_field("custom_stationery_stock_amount"):
+            doc.custom_stationery_stock_amount = stock_total
+        if hasattr(doc, "custom_input_gst_amount") or doc.meta.get_field("custom_input_gst_amount"):
+            doc.custom_input_gst_amount = input_gst_total
+        if hasattr(doc, "custom_vendor_control_amount") or doc.meta.get_field("custom_vendor_control_amount"):
+            doc.custom_vendor_control_amount = vendor_control_total

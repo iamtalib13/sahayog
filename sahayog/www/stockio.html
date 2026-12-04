@@ -3460,7 +3460,7 @@
                         />
                       </td>
                       <td style="padding: 10px; text-align: center; font-size: 0.9rem; color: var(--text-main); font-weight: 600;">
-                        [[ formatCurrency(((item.rate || 0) + ((item.rate || 0) * (((item.gst ?? 18) * 0.5) / 100))) * (item.qty || 0)) ]]
+                        [[ formatCurrency(((item.rate || 0) + ((item.rate || 0) * (((item.gst ?? 18)) / 100))) * (item.qty || 0)) ]]
                       </td>
                       <td style="padding: 10px; text-align: center;">
                         <button class="btn-action" @click="removeInwardItem(index)" title="Remove">
@@ -11627,6 +11627,17 @@
             </label>
           </div>
         </div>
+
+        <div v-if="dispatchForm.mode === 'receive'" style="padding: 16px 24px; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div>
+            <label class="form-label" style="margin-bottom: 4px;">Target Warehouse Expense GL</label>
+            <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_target_warehouse_expense_gl || '-' ]]</div>
+          </div>
+          <div>
+            <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense GL</label>
+            <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_source_warehouse_expense_gl || '-' ]]</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -13290,6 +13301,7 @@
     width: 100%;
     border-collapse: collapse;
     font-size: 13px;
+    table-layout: fixed;
   }
 
   .items-table th {
@@ -14603,6 +14615,8 @@
         transfer_old_stock_first: true,
         mode: "dispatch",
         stock_entry: "",
+        custom_target_warehouse_expense_gl: "",
+        custom_source_warehouse_expense_gl: "",
       },
 
       showBranchStockUseView: false,
@@ -19675,7 +19689,8 @@
         return new Intl.NumberFormat("en-IN", {
           style: "currency",
           currency: "INR",
-          maximumFractionDigits: 0,
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
         }).format(amount);
       },
       handleDispatch(row, isFromList = false) {
@@ -19816,6 +19831,8 @@
         this.dispatchForm.transfer_old_stock_first = true;
         this.dispatchForm.mode = "dispatch";
         this.dispatchForm.stock_entry = "";
+        this.dispatchForm.custom_target_warehouse_expense_gl = "";
+        this.dispatchForm.custom_source_warehouse_expense_gl = "";
         this.showDispatchItems = false;
         this.dispatchForm.dispatchStep = 1;
         this.showDispatchModal = true;
@@ -20188,6 +20205,8 @@
         this.dispatchForm.dispatchStep = 1;
         this.dispatchForm.items = [];
         this.dispatchForm.stock_entry = "";
+        this.dispatchForm.custom_target_warehouse_expense_gl = "";
+        this.dispatchForm.custom_source_warehouse_expense_gl = "";
         this.showDispatchModal = true;
         try {
           const seRes = await frappe.call({
@@ -20225,6 +20244,8 @@
             selected: true,
             showAllBatches: false,
           }));
+          this.dispatchForm.custom_target_warehouse_expense_gl = seDoc.custom_target_warehouse_expense_gl || "";
+          this.dispatchForm.custom_source_warehouse_expense_gl = seDoc.custom_source_warehouse_expense_gl || "";
         } catch (e) {
           console.error("openReceivePopup error", e);
           frappe.msgprint(e.message || "Error loading Stock Entry details");
@@ -20343,6 +20364,66 @@
           console.warn("Failed to fetch warehouse company", e);
         }
 
+        // Resolve Target Warehouse Expense GL from Sahayog Branch (matched by from_warehouse)
+        let customTargetWarehouseExpenseGl = "";
+        const fromWh = this.dispatchForm.source_warehouse || "";
+        if (fromWh) {
+          const whName = fromWh.split(" - ")[0].trim();
+          const brRes = await frappe.call({
+            method: "frappe.client.get_value",
+            args: {
+              doctype: "Sahayog Branch",
+              filters: { name: whName },
+              fieldname: "input_gst_gl",
+            },
+          });
+          if (brRes.message && brRes.message.input_gst_gl) {
+            customTargetWarehouseExpenseGl = brRes.message.input_gst_gl;
+          } else if (whName) {
+            const accRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: [["name", "like", `${whName}0139003%`], ["company", "=", company]],
+                fieldname: "name",
+              },
+            });
+            if (accRes.message && accRes.message.name) {
+              customTargetWarehouseExpenseGl = accRes.message.name;
+            }
+          }
+        }
+
+        // Resolve Source Warehouse Expense GL from Sahayog Branch (matched by to_warehouse)
+        let customSourceWarehouseExpenseGl = "";
+        const toWh = this.dispatchForm.target_warehouse || "";
+        if (toWh) {
+          const whName = toWh.split(" - ")[0].trim();
+          const brRes = await frappe.call({
+            method: "frappe.client.get_value",
+            args: {
+              doctype: "Sahayog Branch",
+              filters: { name: whName },
+              fieldname: "input_gst_gl",
+            },
+          });
+          if (brRes.message && brRes.message.input_gst_gl) {
+            customSourceWarehouseExpenseGl = brRes.message.input_gst_gl;
+          } else if (whName) {
+            const accRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: [["name", "like", `${whName}0139003%`], ["company", "=", company]],
+                fieldname: "name",
+              },
+            });
+            if (accRes.message && accRes.message.name) {
+              customSourceWarehouseExpenseGl = accRes.message.name;
+            }
+          }
+        }
+
         const stockEntry = {
           doctype: "Stock Entry",
           stock_entry_type: this.dispatchForm.stock_entry_type,
@@ -20351,15 +20432,30 @@
           to_warehouse: this.dispatchForm.target_warehouse,
           custom_material_request_doctype: "Employee Material Request",
           custom_material_request: this.dispatchForm.name,
+          custom_target_warehouse_expense_gl: customSourceWarehouseExpenseGl,
+          custom_source_warehouse_expense_gl: customTargetWarehouseExpenseGl,
           items: this.dispatchForm.items
             .filter((item) => item.selected && (item.dispatch_qty || 0) > 0)
-            .map((item) => ({
-              item_code: item.item_code,
-              qty: item.dispatch_qty,
-              uom: item.uom,
-              s_warehouse: this.dispatchForm.source_warehouse,
-              t_warehouse: this.dispatchForm.target_warehouse,
-            })),
+            .map((item) => {
+              const baseRate =
+                (this.dispatchForm.transfer_old_stock_first &&
+                item.available_rates &&
+                item.available_rates.length
+                  ? item.available_rates[0]
+                  : item.rate) || 0;
+              const gst = parseFloat(item.custom_gst ?? item.gst ?? 18) || 0;
+              const halfGstPerUnit = baseRate * ((gst * 0.5) / 100);
+              const basicRate = baseRate + halfGstPerUnit;
+              return {
+                item_code: item.item_code,
+                qty: item.dispatch_qty,
+                uom: item.uom,
+                basic_rate: basicRate,
+                additional_cost: halfGstPerUnit * (item.dispatch_qty || 0),
+                s_warehouse: this.dispatchForm.source_warehouse,
+                t_warehouse: this.dispatchForm.target_warehouse,
+              };
+            }),
         };
 
         // Create Stock Entry
@@ -20536,6 +20632,16 @@
         if (dept === "it" || dept === "Purchase") {
           this.emrForm.source_warehouse = "";
           this.emrForm.source_warehouse_display = "";
+          return;
+        }
+
+        // Stationery requests default to 1000 SOL warehouse
+        if (dept === "Stationery") {
+          this.emrForm.source_warehouse = "1000";
+          this.emrForm.source_warehouse_display = this.getBranchDisplayText
+            ? this.getBranchDisplayText("1000")
+            : "1000";
+          console.log("Auto-filled Stationery Provider Warehouse with: 1000");
           return;
         }
         
@@ -20931,12 +21037,78 @@
             }
           }
 
+          // Resolve Stationery Stock GL from Sahayog Branch (matched by target/set warehouse)
+          let customStationeryStockGl = "";
+          const targetWh = this.inwardForm.set_warehouse || "";
+          if (targetWh) {
+            const whName = targetWh.split(" - ")[0].trim();
+            const brRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Sahayog Branch",
+                filters: { name: whName },
+                fieldname: "input_gst_gl",
+              },
+            });
+            if (brRes.message && brRes.message.input_gst_gl) {
+              customStationeryStockGl = brRes.message.input_gst_gl;
+            } else if (whName) {
+              // Fallback: resolve by Input GST GL pattern (SOL + 01390030001)
+              const accRes = await frappe.call({
+                method: "frappe.client.get_value",
+                args: {
+                  doctype: "Account",
+                  filters: [["name", "like", `${whName}0139003%`], ["company", "=", company]],
+                  fieldname: "name",
+                },
+              });
+              if (accRes.message && accRes.message.name) {
+                customStationeryStockGl = accRes.message.name;
+              }
+            }
+          }
+
+          // Resolve Vendor Control GL from Account (account_name = "Vendor Control GL")
+          let customVendorControlGl = "";
+          if (company) {
+            const accRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: { account_name: "Vendor Control GL", company: company },
+                fieldname: "name",
+              },
+            });
+            if (accRes.message && accRes.message.name) {
+              customVendorControlGl = accRes.message.name;
+            }
+          }
+
+          // Resolve Input GST MH GL from Account (account_name = "Stationary-GL-1000-MAIN BRANCH")
+          let customInputGstMhGl = "";
+          if (company) {
+            const gstAccRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: { account_name: "Stationary-GL-1000-MAIN BRANCH", company: company },
+                fieldname: "name",
+              },
+            });
+            if (gstAccRes.message && gstAccRes.message.name) {
+              customInputGstMhGl = gstAccRes.message.name;
+            }
+          }
+
           const doc = {
             doctype: "Purchase Receipt",
             company: company,
             supplier: this.inwardForm.supplier,
             custom_invoice_number: this.inwardForm.custom_invoice_number,
             custom_invoice_date: this.inwardForm.custom_invoice_date,
+            custom_stationery_stock_gl: customStationeryStockGl,
+            custom_vendor_control_gl: customVendorControlGl,
+            custom_input_gst_mh_gl: customInputGstMhGl,
             posting_date: this.inwardForm.posting_date,
             set_warehouse: this.inwardForm.set_warehouse,
             custom_po_wo: this.inwardForm.custom_po_wo,
@@ -20949,7 +21121,7 @@
                 const rate = i.rate || 0;
                 const qty = i.qty || 1;
                 const gst = i.gst ?? 18;
-                const calculatedAmount = (rate + (rate * ((gst * 0.5) / 100))) * qty;
+                const calculatedAmount = (rate + (rate * (gst / 100))) * qty;
                 return {
                   item_code: i.item_code,
                   description: i.description,
