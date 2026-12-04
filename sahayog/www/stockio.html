@@ -20592,6 +20592,33 @@
           }
         }
 
+        // Inter-state: set Input GST GLs from State doctype when source/target states differ
+        let customInputGstMhGl = "";
+        let customInputGstStateGl = "";
+        if (fromWh && toWh) {
+          const fromWhName = fromWh.split(" - ")[0].trim();
+          const toWhName = toWh.split(" - ")[0].trim();
+          const [fromBr, toBr] = await Promise.all([
+            frappe.call({ method: "frappe.client.get_value", args: { doctype: "Sahayog Branch", filters: { name: fromWhName }, fieldname: "state" } }),
+            frappe.call({ method: "frappe.client.get_value", args: { doctype: "Sahayog Branch", filters: { name: toWhName }, fieldname: "state" } }),
+          ]);
+          const fromState = (fromBr.message && fromBr.message.state) || "";
+          const toState = (toBr.message && toBr.message.state) || "";
+          if (fromState && toState && fromState !== toState) {
+            const resolveStateGl = async (stateName) => {
+              const tryNames = [stateName, stateName.replace(" AND ", " & "), stateName.replace(" & ", " AND ")];
+              for (const name of tryNames) {
+                const r = await frappe.call({ method: "frappe.client.get_value", args: { doctype: "State", filters: { name }, fieldname: "input_gst_gl" } });
+                if (r.message && r.message.input_gst_gl) return r.message.input_gst_gl;
+              }
+              return "";
+            };
+            const [mhGl, otherGl] = await Promise.all([resolveStateGl("MAHARASHTRA"), resolveStateGl(toState)]);
+            customInputGstMhGl = mhGl || "";
+            customInputGstStateGl = otherGl || "";
+          }
+        }
+
         const stockEntry = {
           doctype: "Stock Entry",
           stock_entry_type: this.dispatchForm.stock_entry_type,
@@ -20602,6 +20629,8 @@
           custom_material_request: this.dispatchForm.name,
           custom_target_warehouse_expense_gl: customSourceWarehouseExpenseGl,
           custom_source_warehouse_expense_gl: customTargetWarehouseExpenseGl,
+          custom_input_gst_mh_gl: customInputGstMhGl,
+          custom_input_gst_state_gl: customInputGstStateGl,
           items: this.dispatchForm.items
             .filter((item) => item.selected && (item.dispatch_qty || 0) > 0)
             .map((item) => {
