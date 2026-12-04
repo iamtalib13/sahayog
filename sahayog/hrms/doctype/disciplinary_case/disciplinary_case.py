@@ -84,6 +84,14 @@ class DisciplinaryCase(Document):
 STRICT_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
 
+def _is_strict_valid_email(val):
+    val = (val or "").strip()
+    if not val or ".." in val or not STRICT_EMAIL_RE.fullmatch(val):
+        return False
+    parsed = validate_email_address(val, throw=False)
+    return bool(parsed and parsed.lower() == val.lower())
+
+
 def validate_case_emails(doc):
     """Normalize and strictly validate employee_email and personal_email fields."""
     for fieldname in ("employee_email", "personal_email"):
@@ -113,10 +121,13 @@ STAGE_EMAIL_DOCTYPES = (
 
 
 def propagate_case_emails_to_stages(doc, emp_email, personal_email):
-    """Fill blank employee_email/personal_email on existing linked stage records without overwriting."""
+    """Propagate valid case emails to linked stages when blank, invalid/dirty, or changed on main case."""
     case_id = doc.get("case_id") or doc.get("name")
     if not case_id or (hasattr(doc, "is_new") and doc.is_new()) or (not emp_email and not personal_email):
         return
+
+    emp_changed = bool(hasattr(doc, "has_value_changed") and doc.has_value_changed("employee_email"))
+    personal_changed = bool(hasattr(doc, "has_value_changed") and doc.has_value_changed("personal_email"))
 
     for dt in STAGE_EMAIL_DOCTYPES:
         rows = frappe.get_all(
@@ -126,16 +137,23 @@ def propagate_case_emails_to_stages(doc, emp_email, personal_email):
         )
         for row in rows:
             updates = {}
-            if emp_email and not (row.get("employee_email") or "").strip():
-                updates["employee_email"] = emp_email
-            if personal_email and not (row.get("personal_email") or "").strip():
-                updates["personal_email"] = personal_email
+            for fieldname, new_val, changed in (
+                ("employee_email", emp_email, emp_changed),
+                ("personal_email", personal_email, personal_changed),
+            ):
+                if not new_val:
+                    continue
+                existing = (row.get(fieldname) or "").strip()
+                if existing != new_val and (
+                    not existing or not _is_strict_valid_email(existing) or changed
+                ):
+                    updates[fieldname] = new_val
             if updates:
                 frappe.db.set_value(dt, row.name, updates, update_modified=False)
 
 
 def sync_employee_emails_to_master(doc):
-    """Validate case emails and save missing company/personal emails to Employee master and linked stages."""
+    """Validate case emails and save missing or invalid emails to Employee master and linked stages."""
     validate_case_emails(doc)
 
     emp_email = (doc.get("employee_email") or "").strip()
@@ -152,11 +170,11 @@ def sync_employee_emails_to_master(doc):
     emp = frappe.get_doc("Employee", employee_id)
     updates = {}
 
-    if emp_email and not emp.company_email:
+    if emp_email and (not emp.company_email or not _is_strict_valid_email(emp.company_email)):
         emp.company_email = emp_email
         updates["company_email"] = emp_email
 
-    if personal_email and not emp.personal_email:
+    if personal_email and (not emp.personal_email or not _is_strict_valid_email(emp.personal_email)):
         emp.personal_email = personal_email
         updates["personal_email"] = personal_email
 
