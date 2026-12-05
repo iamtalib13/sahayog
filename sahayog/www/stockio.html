@@ -10786,7 +10786,7 @@
                   <td style="padding:10px;">[[ row.item_code ]]<div v-if="row.item_name" style="font-size:11px; color:var(--text-muted);">[[ row.item_name ]]</div></td>
                   <td style="padding:10px;">[[ row.qty ]]</td>
                   <td style="padding:10px;">[[ formatCurrency(row.basic_rate || 0) ]]</td>
-                  <td style="padding:10px;">[[ row.custom_gst ?? '' ]]</td>
+                  <td style="padding:10px;">[[ row.custom_gst ?? 9 ]]</td>
                   <td style="padding:10px;">[[ formatCurrency(row.amount || 0) ]]</td>
                   <td style="padding:10px;">[[ row.s_warehouse || '' ]]</td>
                   <td style="padding:10px;">[[ row.t_warehouse || '' ]]</td>
@@ -20529,10 +20529,10 @@
             const receivedQty = Math.max(0, dispatchQty - lossQty);
             let baseRate = parseFloat(seItem.basic_rate || 0);
             let halfGstPerUnit = dispatchQty ? (parseFloat(seItem.additional_cost || 0) / dispatchQty) : 0;
-            let gst = parseFloat(seItem.custom_gst ?? formItem.custom_gst ?? formItem.gst ?? 18) || 0;
+            let gst = parseFloat(seItem.custom_gst ?? formItem.custom_gst ?? formItem.gst ?? 9) || 0;
             if (!halfGstPerUnit && baseRate) {
-              gst = parseFloat(formItem.custom_gst ?? formItem.gst ?? seItem.custom_gst ?? 18) || 0;
-              halfGstPerUnit = baseRate * ((gst * 0.5) / 100);
+              gst = parseFloat(formItem.custom_gst ?? formItem.gst ?? seItem.custom_gst ?? 9) || 0;
+              halfGstPerUnit = baseRate * (gst / 100);
               baseRate = baseRate + halfGstPerUnit;
             }
 
@@ -20802,9 +20802,9 @@
               item.available_rates.length
                 ? item.available_rates[0]
                 : item.rate) || 0;
-            const gst = parseFloat(item.custom_gst ?? item.gst ?? 18) || 0;
+            const gst = parseFloat(item.custom_gst ?? item.gst ?? 9) || 0;
             const qty = parseFloat(item.dispatch_qty || 0);
-            const halfGstPerUnit = baseRate * ((gst * 0.5) / 100);
+            const halfGstPerUnit = baseRate * (gst / 100);
             halfGstTotal += halfGstPerUnit * qty;
             basePlusHalfGstTotal += (baseRate + halfGstPerUnit) * qty;
           });
@@ -20864,8 +20864,8 @@
                 item.available_rates.length
                   ? item.available_rates[0]
                   : item.rate) || 0;
-              const gst = parseFloat(item.custom_gst ?? item.gst ?? 18) || 0;
-              const halfGstPerUnit = baseRate * ((gst * 0.5) / 100);
+              const gst = parseFloat(item.custom_gst ?? item.gst ?? 9) || 0;
+              const halfGstPerUnit = baseRate * (gst / 100);
               const basicRate = baseRate + halfGstPerUnit;
               return {
                 item_code: item.item_code,
