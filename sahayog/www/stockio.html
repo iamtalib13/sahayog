@@ -10785,9 +10785,14 @@
                 <tr v-for="row in (seHistoryDoc.items || [])" :key="row.name || row.idx">
                   <td style="padding:10px;">[[ row.item_code ]]<div v-if="row.item_name" style="font-size:11px; color:var(--text-muted);">[[ row.item_name ]]</div></td>
                   <td style="padding:10px;">[[ row.qty ]]</td>
-                  <td style="padding:10px;">[[ formatCurrency(row.basic_rate || 0) ]]</td>
+                  <td style="padding:10px;">[[ formatCurrency((row.basic_rate || 0) - (((row.additional_cost || 0) / (row.qty || 1)))) ]]</td>
                   <td style="padding:10px;">[[ row.custom_gst ?? 9 ]]</td>
-                  <td style="padding:10px;">[[ formatCurrency(row.amount || 0) ]]</td>
+                  <td style="padding:10px;">
+                    <span v-if="(row.additional_cost || 0) > 0">
+                      [[ formatCurrency(row.amount || 0) ]] ([[ formatCurrency(((row.basic_rate || 0) * (row.qty || 0)) - (row.additional_cost || 0)) ]] + [[ formatCurrency(row.additional_cost || 0) ]] GST)
+                    </span>
+                    <span v-else>[[ formatCurrency((row.basic_rate || 0) * (row.qty || 0)) ]]</span>
+                  </td>
                   <td style="padding:10px;">[[ formatWarehouseWithBranch(row.s_warehouse) ]]</td>
                   <td style="padding:10px;">[[ formatWarehouseWithBranch(row.t_warehouse) ]]</td>
                 </tr>
