@@ -20453,6 +20453,8 @@
             }
 
             // 1) Create loss SE (Material Issue) first
+            const lossHalfGstTotal = lossItems.reduce((sum, it) => sum + parseFloat(it.additional_cost || 0), 0);
+            const lossBasePlusHalfGstTotal = lossItems.reduce((sum, it) => sum + (parseFloat(it.basic_rate || 0) * parseFloat(it.qty || 0)), 0);
             const lossSE = {
               doctype: "Stock Entry",
               stock_entry_type: "Material Issue",
@@ -20462,14 +20464,28 @@
               custom_material_request: seDoc.custom_material_request || this.dispatchForm.name,
               custom_target_warehouse_expense_gl: seDoc.custom_target_warehouse_expense_gl || "",
               custom_source_warehouse_expense_gl: seDoc.custom_source_warehouse_expense_gl || "",
+              custom_input_gst_mh_gl: seDoc.custom_input_gst_mh_gl || "",
+              custom_input_gst_state_gl: seDoc.custom_input_gst_state_gl || "",
+              custom_target_warehouse_expense_amount: lossBasePlusHalfGstTotal,
+              custom_source_warehouse_expense_amount: lossBasePlusHalfGstTotal,
+              custom_input_gst_mh_amount: lossHalfGstTotal,
+              custom_input_gst_state_amount: lossHalfGstTotal,
               items: lossItems,
             };
             const lossRes = await frappe.call({ method: "frappe.client.insert", args: { doc: lossSE } });
             const lossDoc = lossRes.message;
 
             // 2) Update received SE with received qty and link loss SE
+            const receivedHalfGstTotal = receivedItems.reduce((sum, it) => sum + parseFloat(it.additional_cost || 0), 0);
+            const receivedBasePlusHalfGstTotal = receivedItems.reduce((sum, it) => sum + (parseFloat(it.basic_rate || 0) * parseFloat(it.qty || 0)), 0);
             seDoc.items = receivedItems;
             seDoc.custom_loss_in_transit_stock_entry = lossDoc.name;
+            if (seDoc.custom_input_gst_mh_gl || seDoc.custom_input_gst_state_gl || seDoc.custom_target_warehouse_expense_gl || seDoc.custom_source_warehouse_expense_gl) {
+              seDoc.custom_target_warehouse_expense_amount = receivedBasePlusHalfGstTotal;
+              seDoc.custom_source_warehouse_expense_amount = receivedBasePlusHalfGstTotal;
+              seDoc.custom_input_gst_mh_amount = receivedHalfGstTotal;
+              seDoc.custom_input_gst_state_amount = receivedHalfGstTotal;
+            }
             const savedReceived = await frappe.call({ method: "frappe.client.save", args: { doc: seDoc } });
             const receivedDoc = savedReceived.message;
 
@@ -20688,13 +20704,14 @@
             const [mhGl, otherGl] = await Promise.all([resolveStateGl("MAHARASHTRA"), resolveStateGl(toState)]);
             customInputGstMhGl = mhGl || "";
             customInputGstStateGl = otherGl || "";
-
-            customTargetWarehouseExpenseAmount = basePlusHalfGstTotal;
-            customSourceWarehouseExpenseAmount = basePlusHalfGstTotal;
             customInputGstMhAmount = halfGstTotal;
             customInputGstStateAmount = halfGstTotal;
           }
         }
+
+        // Set warehouse expense amounts (all EMR dispatch stock entries)
+        customTargetWarehouseExpenseAmount = basePlusHalfGstTotal;
+        customSourceWarehouseExpenseAmount = basePlusHalfGstTotal;
 
         const stockEntry = {
           doctype: "Stock Entry",
