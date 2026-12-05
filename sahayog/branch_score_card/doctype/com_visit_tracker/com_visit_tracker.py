@@ -415,6 +415,10 @@ def sync_to_audit_and_compliance(doc):
             visit["date_of_visit"] = str(getdate(r.visti_start_date))
         if flt(r.score_obtain):
             visit["visit_score_i"] = str(flt(r.score_obtain))
+        if r.risk_category:
+            visit["performance_rating"] = str(r.risk_category).strip()
+            # Score weight is derived by Branch Score Card Jinja (rating mapping) to avoid hardcoding.
+            visit["score_obtain"] = ""
         if r.report_publish_date:
             comp["date_of_publish"] = str(getdate(r.report_publish_date))
         if r.report_closure_date:
