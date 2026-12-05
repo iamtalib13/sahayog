@@ -8710,7 +8710,7 @@
                   <tr v-for="b in filteredBranchExpenseRows()" :key="b.sol_id" style="cursor: pointer;" @click="openBranchDetail(b.sol_id)" title="Click for breakdown">
                     <td style="padding: 10px 12px; font-weight: 700;">[[ b.branch ]]</td>
                     <td style="padding: 10px 12px;">[[ b.sol_id ]]</td>
-                    <td style="padding: 10px 12px; text-align: right;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ fmtBranchExpense(b, m) ]]</td>
+                    <td style="padding: 10px 12px; text-align: right; white-space: nowrap;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ fmtBranchOpeningClosing(b, m) ]]</td>
                     <td style="padding: 10px 12px; text-align: right; font-weight: 700;">[[ fmtBranchUsedTotal(b) ]]</td>
                     <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'transfer'">[[ fmtBranchPurchasedTotal(b) ]]</td>
                     <td style="padding: 10px 12px; text-align: center;">[[ b.unused_requested ]]</td>
@@ -18408,9 +18408,20 @@
         let src = isQty ? row.monthly_expense_qty : row.monthly_expense;
         if (this.branchExpenseMode === "purchased") src = isQty ? row.monthly_purchased_qty : row.monthly_purchased;
         if (this.branchExpenseMode === "transfer") src = isQty ? row.monthly_transfers_out_qty : row.monthly_transfers_out;
+        if (this.branchExpenseMode === "opening") src = isQty ? row.monthly_opening_qty : row.monthly_opening;
+        if (this.branchExpenseMode === "closing") src = isQty ? row.monthly_closing_qty : row.monthly_closing;
         const val = Number((src && src[month]) || 0);
         if (!val) return "-";
         return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(val);
+      },
+      fmtBranchOpeningClosing(row, month) {
+        const isQty = this.branchExpenseValueMode === "qty";
+        const oSrc = isQty ? row.monthly_opening_qty : row.monthly_opening;
+        const cSrc = isQty ? row.monthly_closing_qty : row.monthly_closing;
+        const o = Number((oSrc && oSrc[month]) || 0);
+        const c = Number((cSrc && cSrc[month]) || 0);
+        const fmt = (n) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n);
+        return `(${fmt(o)}, ${fmt(c)})`;
       },
       filteredBranchExpenseRows() {
         const report = this.branchExpenseReport;
@@ -18446,6 +18457,18 @@
             return this.fmtNumber((isQty ? row.monthly_transfers_out_qty : row.monthly_transfers_out || {})[this.branchExpenseMonth]);
           }
           return this.fmtNumber(isQty ? row.transfers_out_total_qty : row.transfers_out_total);
+        }
+        if (this.branchExpenseMode === "opening") {
+          if (this.branchExpenseMonth) {
+            return this.fmtNumber((isQty ? row.monthly_opening_qty : row.monthly_opening || {})[this.branchExpenseMonth]);
+          }
+          return this.fmtNumber(isQty ? row.opening_total_qty : row.opening_total);
+        }
+        if (this.branchExpenseMode === "closing") {
+          if (this.branchExpenseMonth) {
+            return this.fmtNumber((isQty ? row.monthly_closing_qty : row.monthly_closing || {})[this.branchExpenseMonth]);
+          }
+          return this.fmtNumber(isQty ? row.closing_total_qty : row.closing_total);
         }
         if (this.branchExpenseMonth) {
           return this.fmtNumber((isQty ? row.monthly_expense_qty : row.monthly_expense || {})[this.branchExpenseMonth]);
