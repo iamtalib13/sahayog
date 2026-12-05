@@ -204,7 +204,7 @@ def download_audit_closure_template():
 
 @frappe.whitelist()
 def download_com_visit_template():
-    columns = ["Branch Code", "Date of Visit", "Visit Score", "Performance Rating", "Score Obtain"]
+    columns = ["Branch Code", "Date of Visit", "Visit Score"]
     generate_excel_response(columns, "Com_Visit_Template.xlsx", "Com Visit")
 
 
