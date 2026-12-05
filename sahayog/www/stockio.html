@@ -5314,8 +5314,8 @@
                         v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
                         @click="toggleDispatchHistory()"
                         title="Dispatch History"
-                        style="height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;"
-                        :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed; height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;' : 'height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;'"
+                        style="height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;"
+                        :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed; height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;' : 'height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;'"
                       >
                         [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
                       </button>
@@ -5377,8 +5377,8 @@
                         v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
                         @click="toggleDispatchHistory()"
                         title="Dispatch History"
-                        style="height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;"
-                        :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed; height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;' : 'height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;'"
+                        style="height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;"
+                        :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed; height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;' : 'height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;'"
                       >
                         [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
                       </button>
