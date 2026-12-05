@@ -21595,6 +21595,11 @@
               }
               */
 
+              if (this.activeItem === "Requests" && ["Received", "Completed"].includes(this.getRequestStatus(this.detailRecord))) {
+                this.showDispatchHistory = true;
+                this.fetchDispatchHistory();
+              }
+
               this.fetchComments(row.name);
             } else {
               this.detailRecord = row;
