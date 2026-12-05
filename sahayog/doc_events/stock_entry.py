@@ -63,3 +63,20 @@ def set_emr_item_rates(doc, method=None):
             item.basic_amount = item.basic_rate * qty
         if hasattr(item, "valuation_rate"):
             item.valuation_rate = item.basic_rate
+
+    # Set inter-state GL amount fields when inter-state GLs are present
+    has_inter_state_gl = (doc.get("custom_input_gst_mh_gl") or doc.get("custom_input_gst_state_gl"))
+    if has_inter_state_gl:
+        half_gst_total = 0
+        base_plus_half_gst_total = 0
+        for item in doc.get("items", []):
+            qty = float(item.get("qty") or 0)
+            base_rate = float(item.get("basic_rate") or 0)
+            # basic_rate already includes half GST here; recover half GST from additional_cost
+            half_gst = float(item.get("additional_cost") or 0)
+            base_plus_half_gst_total += base_rate * qty
+            half_gst_total += half_gst
+        doc.custom_target_warehouse_expense_amount = base_plus_half_gst_total
+        doc.custom_source_warehouse_expense_amount = base_plus_half_gst_total
+        doc.custom_input_gst_mh_amount = half_gst_total
+        doc.custom_input_gst_state_amount = half_gst_total
