@@ -15358,7 +15358,8 @@
             });
           }
           
-          this.assetAvailability = Object.values(summaryMap).filter(item => this.isAdmin || item.unmatched < item.count);
+          // this.assetAvailability = Object.values(summaryMap).filter(item => this.isAdmin || item.unmatched < item.count);
+          this.assetAvailability = Object.values(summaryMap);
           
           // If Available filter has no data, auto-switch to Assigned
           if (this.assetStatusFilter === 'Available' && this.assetAvailability.length === 0) {
