@@ -20409,8 +20409,13 @@
             const dispatchQty = parseFloat(formItem.dispatch_qty || seItem.qty || 0);
             const lossQty = Math.max(0, Math.min(parseFloat(formItem.loss_qty || 0), dispatchQty));
             const receivedQty = Math.max(0, dispatchQty - lossQty);
-            const baseRate = parseFloat(seItem.basic_rate || 0);
-            const halfGstPerUnit = dispatchQty ? (parseFloat(seItem.additional_cost || 0) / dispatchQty) : 0;
+            let baseRate = parseFloat(seItem.basic_rate || 0);
+            let halfGstPerUnit = dispatchQty ? (parseFloat(seItem.additional_cost || 0) / dispatchQty) : 0;
+            if (!halfGstPerUnit && baseRate) {
+              const gst = parseFloat(formItem.custom_gst ?? formItem.gst ?? 18) || 0;
+              halfGstPerUnit = baseRate * ((gst * 0.5) / 100);
+              baseRate = baseRate + halfGstPerUnit;
+            }
 
             if (receivedQty > 0) {
               receivedItems.push({
