@@ -2144,36 +2144,6 @@
           </button>
         </div>
 
-        <button
-          class="btn-create-inline"
-          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
-          @click="toggleDispatchHistory()"
-          title="Dispatch History"
-          style="
-            margin-left: 12px;
-            height: 44px;
-            border-radius: 40px;
-            padding: 0 20px;
-          "
-          :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed;' : ''"
-        >
-          [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
-        </button>
-        <button
-          class="btn-create-inline"
-          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
-          style="
-            background: var(--green-600);
-            border-color: var(--green-600);
-            margin-left: 0;
-            height: 44px;
-            border-radius: 40px;
-            padding: 0 20px;
-          "
-          @click="handleProforma(detailRecord)"
-        >
-          Proforma
-        </button>
         <div
           class="search-container"
           v-if="!showDetailView && !showEMRCreateView && !showInwardCreateView && !showOutwardCreateView && !showItemCreateView && !showAssetCreateView && !showMovementCreateView && !showAccessCreateView"
@@ -5321,9 +5291,29 @@
                   class="flow-card detail-col-3"
                   style="padding: 20px"
                 >
-                  <h4 class="section-subtitle" style="margin-bottom: 16px">
-                    Dispatch History
-                  </h4>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+                    <h4 class="section-subtitle" style="margin-bottom: 0">Dispatch History</h4>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                      <button
+                        class="btn-create-inline"
+                        v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
+                        @click="toggleDispatchHistory()"
+                        title="Dispatch History"
+                        style="height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;"
+                        :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed; height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;' : 'height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;'"
+                      >
+                        [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
+                      </button>
+                      <button
+                        class="btn-create-inline"
+                        v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
+                        style="background: var(--green-600); border-color: var(--green-600); height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;"
+                        @click="handleProforma(detailRecord)"
+                      >
+                        Proforma
+                      </button>
+                    </div>
+                  </div>
                   <div
                     v-if="dispatchHistory.length === 0"
                     class="text-muted"
@@ -5372,9 +5362,29 @@
                   </div>
                 </div>
                 <div v-else class="flow-card detail-col-3">
-                  <h4 class="section-subtitle" style="margin-bottom: 16px">
-                    Comments
-                  </h4>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+                    <h4 class="section-subtitle" style="margin-bottom: 0">Comments</h4>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                      <button
+                        class="btn-create-inline"
+                        v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
+                        @click="toggleDispatchHistory()"
+                        title="Dispatch History"
+                        style="height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;"
+                        :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed; height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;' : 'height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;'"
+                      >
+                        [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
+                      </button>
+                      <button
+                        class="btn-create-inline"
+                        v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
+                        style="background: var(--green-600); border-color: var(--green-600); height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;"
+                        @click="handleProforma(detailRecord)"
+                      >
+                        Proforma
+                      </button>
+                    </div>
+                  </div>
                   <div class="comments-list">
                     <div
                       v-if="comments.length === 0"
