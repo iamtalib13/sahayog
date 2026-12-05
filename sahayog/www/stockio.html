@@ -10788,8 +10788,8 @@
                   <td style="padding:10px;">[[ formatCurrency(row.basic_rate || 0) ]]</td>
                   <td style="padding:10px;">[[ row.custom_gst ?? 9 ]]</td>
                   <td style="padding:10px;">[[ formatCurrency(row.amount || 0) ]]</td>
-                  <td style="padding:10px;">[[ row.s_warehouse || '' ]]</td>
-                  <td style="padding:10px;">[[ row.t_warehouse || '' ]]</td>
+                  <td style="padding:10px;">[[ formatWarehouseWithBranch(row.s_warehouse) ]]</td>
+                  <td style="padding:10px;">[[ formatWarehouseWithBranch(row.t_warehouse) ]]</td>
                 </tr>
               </tbody>
             </table>
@@ -22390,6 +22390,17 @@
           (b) => b.name === location || b.branch === location
         );
         return branch ? branch.branch : location;
+      },
+      formatWarehouseWithBranch(wh) {
+        if (!wh) return "";
+        const val = String(wh);
+        const match = val.match(/\b\d{4}\b/);
+        const solId = match ? match[0] : null;
+        const branch = (this.sahayog_branches || []).find(
+          (b) => b.name === val || b.branch === val || (solId && b.name === solId)
+        );
+        if (branch) return `${branch.branch} (${branch.name})`;
+        return val;
       },
       getBadgeText(row, key) {
         if (key === "docstatus") {
