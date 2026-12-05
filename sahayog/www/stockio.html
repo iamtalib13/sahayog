@@ -5342,19 +5342,14 @@
                       "
                     >
                       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                        <div>
-                          <div style="font-weight: 700; color: var(--text-main); font-size: 0.95rem;">
-                            [[ entry.name ]]
-                          </div>
-                          <div v-if="entry.stock_entry_type" style="margin-top: 4px; font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">
-                            [[ entry.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (entry.stock_entry_type === 'Material Transfer' ? 'Received' : entry.stock_entry_type) ]]
-                          </div>
+                        <div style="font-weight: 700; color: var(--text-main); font-size: 0.95rem;">
+                          [[ entry.name ]]
                         </div>
                         <span 
                           :class="'status-badge status-' + (entry.docstatus === 1 ? 'submitted' : 'draft') "
                           style="font-size: 0.7rem; padding: 2px 8px;"
                         >
-                          [[ entry.docstatus === 1 ? 'Submitted' : 'Draft' ]]
+                          [[ entry.stock_entry_type ? (entry.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (entry.stock_entry_type === 'Material Transfer' ? 'Received' : entry.stock_entry_type)) : (entry.docstatus === 1 ? 'Submitted' : 'Draft') ]]
                         </span>
                       </div>
                       
