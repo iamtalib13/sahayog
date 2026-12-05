@@ -20411,8 +20411,9 @@
             const receivedQty = Math.max(0, dispatchQty - lossQty);
             let baseRate = parseFloat(seItem.basic_rate || 0);
             let halfGstPerUnit = dispatchQty ? (parseFloat(seItem.additional_cost || 0) / dispatchQty) : 0;
+            let gst = parseFloat(seItem.custom_gst ?? formItem.custom_gst ?? formItem.gst ?? 18) || 0;
             if (!halfGstPerUnit && baseRate) {
-              const gst = parseFloat(formItem.custom_gst ?? formItem.gst ?? 18) || 0;
+              gst = parseFloat(formItem.custom_gst ?? formItem.gst ?? seItem.custom_gst ?? 18) || 0;
               halfGstPerUnit = baseRate * ((gst * 0.5) / 100);
               baseRate = baseRate + halfGstPerUnit;
             }
@@ -20423,6 +20424,7 @@
                 qty: receivedQty,
                 transfer_qty: receivedQty,
                 basic_rate: baseRate,
+                custom_gst: gst,
                 additional_cost: halfGstPerUnit * receivedQty,
                 amount: baseRate * receivedQty,
                 basic_amount: baseRate * receivedQty,
@@ -20440,6 +20442,7 @@
                 qty: lossQty,
                 transfer_qty: lossQty,
                 basic_rate: baseRate,
+                custom_gst: gst,
                 additional_cost: halfGstPerUnit * lossQty,
                 amount: baseRate * lossQty,
                 basic_amount: baseRate * lossQty,
@@ -20751,6 +20754,7 @@
                 qty: item.dispatch_qty,
                 uom: item.uom,
                 basic_rate: basicRate,
+                custom_gst: gst,
                 additional_cost: halfGstPerUnit * (item.dispatch_qty || 0),
                 s_warehouse: this.dispatchForm.source_warehouse,
                 t_warehouse: this.dispatchForm.target_warehouse,
