@@ -5539,7 +5539,7 @@
                         background: var(--bg-card);
                         color: var(--text-main);
                       "
-                      placeholder="Write a comment..."
+                      placeholder="Comment something..."
                     ></div>
                     <div
                       style="
@@ -14139,6 +14139,13 @@
     overflow-y: auto;
     margin-bottom: 16px;
     padding-right: 8px;
+  }
+
+  [contenteditable][placeholder]:empty:before {
+    content: attr(placeholder);
+    color: var(--text-muted);
+    pointer-events: none;
+    display: block;
   }
 
   /* Approval Flow Components */
