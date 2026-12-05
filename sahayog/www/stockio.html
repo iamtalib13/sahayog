@@ -2144,6 +2144,21 @@
           </button>
         </div>
 
+        <button
+          class="btn-create-inline"
+          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
+          style="
+            background: var(--green-600);
+            border-color: var(--green-600);
+            margin-left: 12px;
+            height: 44px;
+            border-radius: 40px;
+            padding: 0 20px;
+          "
+          @click="handleProforma(detailRecord)"
+        >
+          Proforma
+        </button>
         <div
           class="search-container"
           v-if="!showDetailView && !showEMRCreateView && !showInwardCreateView && !showOutwardCreateView && !showItemCreateView && !showAssetCreateView && !showMovementCreateView && !showAccessCreateView"
@@ -5304,14 +5319,6 @@
                       >
                         [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
                       </button>
-                      <button
-                        class="btn-create-inline"
-                        v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
-                        style="background: var(--green-600); border-color: var(--green-600); height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;"
-                        @click="handleProforma(detailRecord)"
-                      >
-                        Proforma
-                      </button>
                     </div>
                   </div>
                   <div
@@ -5374,14 +5381,6 @@
                         :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed; height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;' : 'height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;'"
                       >
                         [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
-                      </button>
-                      <button
-                        class="btn-create-inline"
-                        v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
-                        style="background: var(--green-600); border-color: var(--green-600); height:32px; border-radius: 20px; padding: 0 14px; font-size:12px;"
-                        @click="handleProforma(detailRecord)"
-                      >
-                        Proforma
                       </button>
                     </div>
                   </div>
