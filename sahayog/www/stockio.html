@@ -9346,7 +9346,7 @@
                         margin: 0 4px;
                       "
                       @click.stop="handleProforma(row)"
-                      v-if="activeItem === 'Requests' && row.items && row.items.length > 0 && row.items.every(i => i.status === 'Dispatch')"
+                      v-if="activeItem === 'Requests' && ['Received', 'Completed'].includes(getRequestStatus(row))"
                     >
                       Proforma
                     </button>
