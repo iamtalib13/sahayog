@@ -5832,6 +5832,18 @@
                           >
                             Approved Qty
                           </th>
+                          <th
+                            v-if="getRequestStatus(detailRecord) === 'Received' && Object.keys(receiveLossByItemCode || {}).length"
+                            style="text-align: right; width: 100px"
+                          >
+                            Received Qty
+                          </th>
+                          <th
+                            v-if="getRequestStatus(detailRecord) === 'Received' && Object.keys(receiveLossByItemCode || {}).length"
+                            style="text-align: right; width: 100px"
+                          >
+                            Loss Qty
+                          </th>
                           <th>Status</th>
                           <th
                             style="width: 80px; text-align: center"
@@ -5993,6 +6005,18 @@
                               >[[ item.approved_quantity || 0 ]] [[ item.uom
                               ]]</span
                             >
+                          </td>
+                          <td
+                            v-if="getRequestStatus(detailRecord) === 'Received' && Object.keys(receiveLossByItemCode || {}).length"
+                            style="text-align: right; font-weight: 700; color: #16a34a;"
+                          >
+                            [[ (receiveLossByItemCode[item.item_code] && receiveLossByItemCode[item.item_code].received) || 0 ]] [[ item.uom ]]
+                          </td>
+                          <td
+                            v-if="getRequestStatus(detailRecord) === 'Received' && Object.keys(receiveLossByItemCode || {}).length"
+                            style="text-align: right; font-weight: 700; color: #dc2626;"
+                          >
+                            [[ (receiveLossByItemCode[item.item_code] && receiveLossByItemCode[item.item_code].loss) || 0 ]] [[ item.uom ]]
                           </td>
                           <td>
                             <span
@@ -14287,6 +14311,7 @@
       showSEHistoryModal: false,
       seHistoryLoading: false,
       seHistoryDoc: null,
+      receiveLossByItemCode: {},
       showEmailPopup: false,
       emailPopupData: {
         title: '',
@@ -21672,6 +21697,8 @@
         this.showEMRCreateView = false;
         this.showEMRMoreDetails = false;
         this.showDispatchHistory = false;
+        this.dispatchHistory = [];
+        this.receiveLossByItemCode = {};
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
         this.isAddingSerialInline = false;
@@ -22486,6 +22513,29 @@
               },
             });
             this.dispatchHistory = res.message || [];
+
+            // Build received/loss qty map for Received requests with loss-in-transit
+            this.receiveLossByItemCode = {};
+            const lossEntry = (this.dispatchHistory || []).find((e) => e.stock_entry_type === "Material Issue");
+            const receivedEntry = (this.dispatchHistory || []).find((e) => e.stock_entry_type === "Material Transfer" && e.custom_loss_in_transit_stock_entry);
+            if (lossEntry && receivedEntry) {
+              const [lossDocRes, recDocRes] = await Promise.all([
+                frappe.call({ method: "frappe.client.get", args: { doctype: "Stock Entry", name: lossEntry.name } }),
+                frappe.call({ method: "frappe.client.get", args: { doctype: "Stock Entry", name: receivedEntry.name } }),
+              ]);
+              const lossDoc = lossDocRes.message;
+              const recDoc = recDocRes.message;
+              const map = {};
+              (recDoc.items || []).forEach((it) => {
+                map[it.item_code] = map[it.item_code] || { received: 0, loss: 0 };
+                map[it.item_code].received += parseFloat(it.qty || 0);
+              });
+              (lossDoc.items || []).forEach((it) => {
+                map[it.item_code] = map[it.item_code] || { received: 0, loss: 0 };
+                map[it.item_code].loss += parseFloat(it.qty || 0);
+              });
+              this.receiveLossByItemCode = map;
+            }
           } catch (e) {
             console.error("Error fetching dispatch history:", e);
           }
