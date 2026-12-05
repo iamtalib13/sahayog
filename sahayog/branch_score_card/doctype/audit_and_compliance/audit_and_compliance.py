@@ -204,7 +204,7 @@ def download_audit_closure_template():
 
 @frappe.whitelist()
 def download_com_visit_template():
-    columns = ["Branch Code", "Date of Visit", "Visit Score", "Last Visit Score"]
+    columns = ["Branch Code", "Date of Visit", "Visit Score", "Performance Rating", "Score Obtain"]
     generate_excel_response(columns, "Com_Visit_Template.xlsx", "Com Visit")
 
 
@@ -460,6 +460,8 @@ def process_com_visit_excel(file_url):
             "month": month_name,
             "date_of_visit": date_of_visit,
             "visit_score_i": str(row["Visit Score"]) if pd.notnull(row["Visit Score"]) else "",
+            "performance_rating": str(row["Performance Rating"]).strip() if pd.notnull(row.get("Performance Rating")) else "",
+            "score_obtain": str(row["Score Obtain"]).strip() if pd.notnull(row.get("Score Obtain")) else "",
             "logs": format_row_log("Updated via Excel" if existing_row else "Uploaded via Excel"),
         }
 
