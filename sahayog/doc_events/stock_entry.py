@@ -83,3 +83,22 @@ def set_emr_item_rates(doc, method=None):
     if has_inter_state_gl:
         doc.custom_input_gst_mh_amount = half_gst_total
         doc.custom_input_gst_state_amount = half_gst_total
+
+    # Keep parent totals in sync with adjusted item amounts
+    total_amount = 0
+    total_additional_costs = 0
+    total_outgoing = 0
+    total_incoming = 0
+    for item in doc.get("items", []):
+        amount = float(item.get("amount") or 0)
+        total_amount += amount
+        total_additional_costs += float(item.get("additional_cost") or 0)
+        if item.get("s_warehouse"):
+            total_outgoing += amount
+        if item.get("t_warehouse"):
+            total_incoming += amount
+    doc.total_amount = total_amount
+    doc.total_outgoing_value = total_outgoing
+    doc.total_incoming_value = total_incoming
+    doc.value_difference = total_incoming - total_outgoing
+    doc.total_additional_costs = total_additional_costs
