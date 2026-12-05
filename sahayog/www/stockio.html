@@ -5342,7 +5342,12 @@
                       "
                     >
                       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                        <div style="font-weight: 700; color: var(--text-main); font-size: 0.95rem;">
+                        <div
+                          style="font-weight: 700; font-size: 0.95rem;"
+                          :style="entry.stock_entry_type ? 'color: var(--primary-color); cursor: pointer; text-decoration: underline;' : 'color: var(--text-main);'"
+                          @click="entry.stock_entry_type && openSEHistory(entry.name)"
+                          :title="entry.stock_entry_type ? 'Open Stock Entry details' : ''"
+                        >
                           [[ entry.name ]]
                         </div>
                         <span 
@@ -10695,6 +10700,105 @@
     </div>
   </div>
 
+  <!-- Stock Entry History Modal -->
+  <div
+    v-if="showSEHistoryModal"
+    @click.self="showSEHistoryModal = false"
+    style="position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 12000; display: flex; align-items: center; justify-content: center; padding: 20px;"
+  >
+    <div style="background: var(--bg-card, #fff); width: min(1100px, 96vw); max-height: 90vh; overflow: auto; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 20px 60px rgba(0,0,0,0.25);">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding: 16px 20px; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; background: var(--bg-card, #fff); z-index: 1;">
+        <div>
+          <div style="font-size: 1rem; font-weight: 800; color: var(--text-main);">Stock Entry Details</div>
+          <div v-if="seHistoryDoc" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+            [[ seHistoryDoc.name ]] · [[ seHistoryDoc.stock_entry_type || '' ]]
+          </div>
+        </div>
+        <button class="profile-close" @click="showSEHistoryModal = false" style="width:32px; height:32px; border-radius:8px;">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div style="padding: 20px;">
+        <div v-if="seHistoryLoading" style="padding: 30px; text-align:center; color: var(--text-muted);">Loading...</div>
+        <div v-else-if="seHistoryDoc">
+          <div v-if="seHistoryDoc.custom_loss_in_transit_stock_entry" style="margin-bottom: 16px; padding: 10px 12px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; font-size: 0.85rem;">
+            <strong>Loss in Transit Record:</strong>
+            <span
+              style="color: var(--primary-color); cursor:pointer; text-decoration: underline; margin-left: 6px;"
+              @click="openSEHistory(seHistoryDoc.custom_loss_in_transit_stock_entry)"
+            >
+              [[ seHistoryDoc.custom_loss_in_transit_stock_entry ]]
+            </span>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px;">
+            <div v-if="seHistoryDoc.custom_target_warehouse_expense_gl">
+              <label class="form-label" style="margin-bottom:4px;">Target Warehouse Expense GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ seHistoryDoc.custom_target_warehouse_expense_gl ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_target_warehouse_expense_gl || seHistoryDoc.custom_target_warehouse_expense_amount">
+              <label class="form-label" style="margin-bottom:4px;">Target Warehouse Expense Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ formatCurrency(seHistoryDoc.custom_target_warehouse_expense_amount || 0) ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_source_warehouse_expense_gl">
+              <label class="form-label" style="margin-bottom:4px;">Source Warehouse Expense GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ seHistoryDoc.custom_source_warehouse_expense_gl ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_source_warehouse_expense_gl || seHistoryDoc.custom_source_warehouse_expense_amount">
+              <label class="form-label" style="margin-bottom:4px;">Source Warehouse Expense Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ formatCurrency(seHistoryDoc.custom_source_warehouse_expense_amount || 0) ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_input_gst_state_gl">
+              <label class="form-label" style="margin-bottom:4px;">Input GST State GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ seHistoryDoc.custom_input_gst_state_gl ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_input_gst_state_gl || seHistoryDoc.custom_input_gst_state_amount">
+              <label class="form-label" style="margin-bottom:4px;">Input GST State Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ formatCurrency(seHistoryDoc.custom_input_gst_state_amount || 0) ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_input_gst_mh_gl">
+              <label class="form-label" style="margin-bottom:4px;">Input GST MH GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ seHistoryDoc.custom_input_gst_mh_gl ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_input_gst_mh_gl || seHistoryDoc.custom_input_gst_mh_amount">
+              <label class="form-label" style="margin-bottom:4px;">Input GST MH Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ formatCurrency(seHistoryDoc.custom_input_gst_mh_amount || 0) ]]</div>
+            </div>
+          </div>
+
+          <h4 class="section-subtitle" style="margin-bottom: 12px;">Items</h4>
+          <div style="overflow:auto; border:1px solid var(--border-color); border-radius: 10px;">
+            <table class="items-table" style="margin:0; width:100%; min-width: 900px;">
+              <thead>
+                <tr>
+                  <th style="padding:10px;">Item</th>
+                  <th style="padding:10px;">Qty</th>
+                  <th style="padding:10px;">Rate</th>
+                  <th style="padding:10px;">GST %</th>
+                  <th style="padding:10px;">Amount</th>
+                  <th style="padding:10px;">Source</th>
+                  <th style="padding:10px;">Target</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in (seHistoryDoc.items || [])" :key="row.name || row.idx">
+                  <td style="padding:10px;">[[ row.item_code ]]<div v-if="row.item_name" style="font-size:11px; color:var(--text-muted);">[[ row.item_name ]]</div></td>
+                  <td style="padding:10px;">[[ row.qty ]]</td>
+                  <td style="padding:10px;">[[ formatCurrency(row.basic_rate || 0) ]]</td>
+                  <td style="padding:10px;">[[ row.custom_gst ?? '' ]]</td>
+                  <td style="padding:10px;">[[ formatCurrency(row.amount || 0) ]]</td>
+                  <td style="padding:10px;">[[ row.s_warehouse || '' ]]</td>
+                  <td style="padding:10px;">[[ row.t_warehouse || '' ]]</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Dispatch Modal -->
   <div
     class="profile-modal-overlay"
@@ -14175,6 +14279,9 @@
       restrictInward: false,
       showDispatchHistory: false,
       dispatchHistory: [],
+      showSEHistoryModal: false,
+      seHistoryLoading: false,
+      seHistoryDoc: null,
       showEmailPopup: false,
       emailPopupData: {
         title: '',
@@ -22366,6 +22473,24 @@
           } catch (e) {
             console.error("Error fetching dispatch history:", e);
           }
+        }
+      },
+      async openSEHistory(entryName) {
+        if (!entryName) return;
+        this.showSEHistoryModal = true;
+        this.seHistoryLoading = true;
+        this.seHistoryDoc = null;
+        try {
+          const res = await frappe.call({
+            method: "frappe.client.get",
+            args: { doctype: "Stock Entry", name: entryName },
+          });
+          this.seHistoryDoc = res.message || null;
+        } catch (e) {
+          console.error("Error fetching Stock Entry:", e);
+          frappe.msgprint(e.message || "Error fetching Stock Entry");
+        } finally {
+          this.seHistoryLoading = false;
         }
       },
       async downloadCSV(format = 'csv') {
