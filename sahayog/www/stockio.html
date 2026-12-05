@@ -10714,6 +10714,15 @@
             [[ seHistoryDoc.name ]] · [[ seHistoryDoc.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (seHistoryDoc.stock_entry_type || '') ]]
           </div>
         </div>
+        <div v-if="seHistoryDoc && seHistoryDoc.custom_loss_in_transit_stock_entry" style="font-size: 0.85rem; color: var(--text-main);">
+          <strong>Loss in Transit Record:</strong>
+          <span
+            style="color: var(--primary-color); cursor:pointer; text-decoration: underline; margin-left: 6px;"
+            @click="openSEHistory(seHistoryDoc.custom_loss_in_transit_stock_entry)"
+          >
+            [[ seHistoryDoc.custom_loss_in_transit_stock_entry ]]
+          </span>
+        </div>
         <button class="profile-close" @click="showSEHistoryModal = false" style="width:32px; height:32px; border-radius:8px;">
           <i class="fas fa-times"></i>
         </button>
@@ -10722,15 +10731,6 @@
       <div style="padding: 20px;">
         <div v-if="seHistoryLoading" style="padding: 30px; text-align:center; color: var(--text-muted);">Loading...</div>
         <div v-else-if="seHistoryDoc">
-          <div v-if="seHistoryDoc.custom_loss_in_transit_stock_entry" style="margin-bottom: 16px; padding: 10px 12px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; font-size: 0.85rem;">
-            <strong>Loss in Transit Record:</strong>
-            <span
-              style="color: var(--primary-color); cursor:pointer; text-decoration: underline; margin-left: 6px;"
-              @click="openSEHistory(seHistoryDoc.custom_loss_in_transit_stock_entry)"
-            >
-              [[ seHistoryDoc.custom_loss_in_transit_stock_entry ]]
-            </span>
-          </div>
 
           <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px;">
             <div v-if="seHistoryDoc.custom_target_warehouse_expense_gl">
