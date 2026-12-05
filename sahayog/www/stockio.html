@@ -10711,7 +10711,7 @@
         <div>
           <div style="font-size: 1rem; font-weight: 800; color: var(--text-main);">Stock Entry Details</div>
           <div v-if="seHistoryDoc" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
-            [[ seHistoryDoc.name ]] · [[ seHistoryDoc.stock_entry_type || '' ]]
+            [[ seHistoryDoc.name ]] · [[ seHistoryDoc.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (seHistoryDoc.stock_entry_type || '') ]]
           </div>
         </div>
         <button class="profile-close" @click="showSEHistoryModal = false" style="width:32px; height:32px; border-radius:8px;">
