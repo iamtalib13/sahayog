@@ -46,6 +46,8 @@ def set_emr_item_rates(doc, method=None):
 
     for item in doc.get("items", []):
         if (item.get("additional_cost") or 0) > 0:
+            if not item.get("custom_gst"):
+                item.custom_gst = 18
             continue
 
         base_rate = float(item.get("basic_rate") or item.get("valuation_rate") or 0)
@@ -57,6 +59,7 @@ def set_emr_item_rates(doc, method=None):
         qty = float(item.get("qty") or 0)
 
         item.basic_rate = base_rate + half_gst_per_unit
+        item.custom_gst = gst
         item.additional_cost = half_gst_per_unit * qty
         item.amount = item.basic_rate * qty
         if hasattr(item, "basic_amount"):
