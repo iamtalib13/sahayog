@@ -11698,7 +11698,7 @@
             </div>
             <div>
               <label class="form-label" style="margin-bottom: 4px;">Target Warehouse Expense Amount</label>
-              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ formatCurrency(dispatchForm.custom_target_warehouse_expense_amount || 0) ]]</div>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center; color: #dc2626; font-weight: 700;">- [[ formatCurrency(Math.abs(dispatchForm.custom_target_warehouse_expense_amount || 0)) ]]</div>
             </div>
             <div>
               <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense GL</label>
@@ -11706,7 +11706,7 @@
             </div>
             <div>
               <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense Amount</label>
-              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ formatCurrency(dispatchForm.custom_source_warehouse_expense_amount || 0) ]]</div>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center; color: #16a34a; font-weight: 700;">+ [[ formatCurrency(Math.abs(dispatchForm.custom_source_warehouse_expense_amount || 0)) ]]</div>
             </div>
             <div v-if="dispatchForm.custom_input_gst_mh_gl">
               <label class="form-label" style="margin-bottom: 4px;">Input GST MH GL</label>
@@ -11714,7 +11714,7 @@
             </div>
             <div v-if="dispatchForm.custom_input_gst_mh_gl || dispatchForm.custom_input_gst_mh_amount">
               <label class="form-label" style="margin-bottom: 4px;">Input GST MH Amount</label>
-              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ formatCurrency(dispatchForm.custom_input_gst_mh_amount || 0) ]]</div>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center; color: #16a34a; font-weight: 700;">+ [[ formatCurrency(Math.abs(dispatchForm.custom_input_gst_mh_amount || 0)) ]]</div>
             </div>
             <div v-if="dispatchForm.custom_input_gst_state_gl">
               <label class="form-label" style="margin-bottom: 4px;">Input GST State GL</label>
@@ -11722,7 +11722,7 @@
             </div>
             <div v-if="dispatchForm.custom_input_gst_state_gl || dispatchForm.custom_input_gst_state_amount">
               <label class="form-label" style="margin-bottom: 4px;">Input GST State Amount</label>
-              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ formatCurrency(dispatchForm.custom_input_gst_state_amount || 0) ]]</div>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center; color: #dc2626; font-weight: 700;">- [[ formatCurrency(Math.abs(dispatchForm.custom_input_gst_state_amount || 0)) ]]</div>
             </div>
           </div>
         </div>
