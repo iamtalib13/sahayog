@@ -149,6 +149,7 @@ def execute(filters=None):
     """, {**filters, "from_date": from_date}, as_dict=True)
 
     from sahayog.api.employee_creation import format_branch_display
+    from sahayog.api.attendance import get_sandwiched_holidays
     for emp in employees:
         emp.branch = format_branch_display(emp.sahayog_branch, emp.branch)
 
@@ -295,6 +296,17 @@ def execute(filters=None):
         total_absent = 0
 
         lwd = emp.relieving_date
+        ehl = emp_holiday_map.get(emp.name, global_holidays)
+        ewo = emp_wo_map.get(emp.name, global_wo)
+        # Sandwich rule: off-days between two absent working days count as A.
+        emp_attendance = {}
+        for d in date_cols:
+            a = att_map.get(f"{emp.name}|{d}")
+            if a:
+                emp_attendance[str(d)] = a.status
+        sandwiched = get_sandwiched_holidays(
+            emp.name, from_date, to_date, emp.date_of_joining, lwd,
+            holiday_dates=ehl | ewo, attendance=emp_attendance)
         for d in date_cols:
             # Only show attendance up to the employee's Last Working Date
             if lwd and d > lwd:
@@ -305,8 +317,6 @@ def execute(filters=None):
             att = att_map.get(key)
 
             # Determine holiday/weekly-off status
-            ehl = emp_holiday_map.get(emp.name, global_holidays)
-            ewo = emp_wo_map.get(emp.name, global_wo)
             is_hol = d in ehl
             is_wo = d in ewo or d.weekday() == 6
 
@@ -328,7 +338,10 @@ def execute(filters=None):
                     elif att.status == "Absent":
                         total_absent += 1
             else:
-                if is_hol:
+                if (is_hol or is_wo) and str(d) in sandwiched:
+                    code = "A"
+                    total_absent += 1
+                elif is_hol:
                     code = "H"
                     total_present += 1
                 elif is_wo:
