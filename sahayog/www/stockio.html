@@ -2146,7 +2146,7 @@
 
         <button
           class="btn-create-inline"
-          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch'].includes(getRequestStatus(detailRecord))"
+          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
           @click="toggleDispatchHistory()"
           title="Dispatch History"
           style="
@@ -2161,7 +2161,7 @@
         </button>
         <button
           class="btn-create-inline"
-          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch'].includes(getRequestStatus(detailRecord))"
+          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
           style="
             background: var(--green-600);
             border-color: var(--green-600);
