@@ -1611,6 +1611,71 @@ def get_branch_expense_report(months=6):
         transfers_in_map[wh][mo] += qty * rate
         transfers_in_qty_map[wh][mo] += qty
 
+    # ---------- Opening / Closing stock (monthly, branchwise) ----------
+    def _stock_at_date(as_of_date):
+        """Return {warehouse: {qty, value}} stock snapshot at end of as_of_date."""
+        rows = frappe.db.sql("""
+            SELECT sle.warehouse, SUM(sle.qty_after_transaction) AS qty, SUM(sle.stock_value) AS value
+            FROM `tabStock Ledger Entry` sle
+            INNER JOIN (
+                SELECT warehouse, item_code, MAX(CONCAT(posting_date, ' ', posting_time, ' ', name)) AS max_key
+                FROM `tabStock Ledger Entry`
+                WHERE posting_date <= %s AND is_cancelled = 0
+                GROUP BY warehouse, item_code
+            ) last
+              ON last.warehouse = sle.warehouse
+             AND last.item_code = sle.item_code
+             AND CONCAT(sle.posting_date, ' ', sle.posting_time, ' ', sle.name) = last.max_key
+            WHERE sle.is_cancelled = 0
+            GROUP BY sle.warehouse
+        """, (as_of_date,), as_dict=True)
+        out = {}
+        for r in rows:
+            wh = str(r.get("warehouse") or "")
+            if not wh:
+                continue
+            out[wh] = {"qty": float(r.get("qty") or 0), "value": float(r.get("value") or 0)}
+        return out
+
+    # map warehouse -> sol_id for all warehouses
+    wh_to_sol = {}
+    for w in frappe.get_all("Warehouse", fields=["name"], limit_page_length=0):
+        name = str(w.name or "")
+        m = __import__("re").search(r"\b(\d{4})\b", name)
+        if m and m.group(1) in sol_to_branch:
+            wh_to_sol[name] = m.group(1)
+
+    def _aggregate_by_sol(stock_map):
+        by_sol = defaultdict(lambda: {"qty": 0.0, "value": 0.0})
+        for wh, v in stock_map.items():
+            sol = wh_to_sol.get(wh)
+            if not sol:
+                # also allow direct sol match
+                if wh in sol_to_branch:
+                    sol = wh
+                else:
+                    continue
+            by_sol[sol]["qty"] += float(v.get("qty") or 0)
+            by_sol[sol]["value"] += float(v.get("value") or 0)
+        return by_sol
+
+    # month end dates
+    month_end_dates = {}
+    for mk in month_list:
+        y2, m2 = [int(x) for x in mk.split("-")]
+        last_day_m = calendar.monthrange(y2, m2)[1]
+        month_end_dates[mk] = f"{y2:04d}-{m2:02d}-{last_day_m:02d}"
+
+    # opening = stock at day before first month; closing per month = stock at month end
+    first_y, first_m = [int(x) for x in month_list[0].split("-")]
+    # previous month end for opening
+    py, pm = (first_y - 1, 12) if first_m == 1 else (first_y, first_m - 1)
+    prev_last_day = calendar.monthrange(py, pm)[1]
+    opening_date = f"{py:04d}-{pm:02d}-{prev_last_day:02d}"
+
+    opening_by_sol = _aggregate_by_sol(_stock_at_date(opening_date))
+    closing_by_month_sol = {mk: _aggregate_by_sol(_stock_at_date(month_end_dates[mk])) for mk in month_list}
+
     # ---------- Unused requested items (EMMR) ----------
     unused_map = defaultdict(int)
     emrs = frappe.get_all("Employee Material Request",
@@ -1645,6 +1710,10 @@ def get_branch_expense_report(months=6):
         # Expense (Used) = Material Issue + Transfer In (received by branch)
         monthly_expense = {m: round(monthly_issue.get(m, 0) + monthly_transfers_in.get(m, 0), 2) for m in month_list}
         monthly_expense_qty = {m: round(monthly_issue_qty.get(m, 0) + monthly_transfers_in_qty.get(m, 0), 2) for m in month_list}
+        monthly_opening = {m: round((opening_by_sol.get(sol, {}).get("value", 0) if m == month_list[0] else closing_by_month_sol.get(month_list[month_list.index(m)-1], {}).get(sol, {}).get("value", 0)) or 0, 2) for m in month_list}
+        monthly_opening_qty = {m: round((opening_by_sol.get(sol, {}).get("qty", 0) if m == month_list[0] else closing_by_month_sol.get(month_list[month_list.index(m)-1], {}).get(sol, {}).get("qty", 0)) or 0, 2) for m in month_list}
+        monthly_closing = {m: round(closing_by_month_sol.get(m, {}).get(sol, {}).get("value", 0), 2) for m in month_list}
+        monthly_closing_qty = {m: round(closing_by_month_sol.get(m, {}).get(sol, {}).get("qty", 0), 2) for m in month_list}
         result.append({
             "branch": b.branch,
             "sol_id": sol,
@@ -1657,6 +1726,10 @@ def get_branch_expense_report(months=6):
             "monthly_transfers_in_qty": monthly_transfers_in_qty,
             "monthly_transfers_out": monthly_transfers_out,
             "monthly_transfers_out_qty": monthly_transfers_out_qty,
+            "monthly_opening": monthly_opening,
+            "monthly_opening_qty": monthly_opening_qty,
+            "monthly_closing": monthly_closing,
+            "monthly_closing_qty": monthly_closing_qty,
             "used_total": round(sum(monthly_expense.values()), 2),
             "used_total_qty": round(sum(monthly_expense_qty.values()), 2),
             "purchased_total": round(sum(monthly_purchased.values()), 2),
@@ -1665,6 +1738,10 @@ def get_branch_expense_report(months=6):
             "transfers_in_total_qty": round(sum(monthly_transfers_in_qty.values()), 2),
             "transfers_out_total": round(sum(monthly_transfers_out.values()), 2),
             "transfers_out_total_qty": round(sum(monthly_transfers_out_qty.values()), 2),
+            "opening_total": round(monthly_opening.get(month_list[0], 0), 2) if month_list else 0,
+            "opening_total_qty": round(monthly_opening_qty.get(month_list[0], 0), 2) if month_list else 0,
+            "closing_total": round(monthly_closing.get(month_list[-1], 0), 2) if month_list else 0,
+            "closing_total_qty": round(monthly_closing_qty.get(month_list[-1], 0), 2) if month_list else 0,
             "unused_requested": unused_map.get(sol, 0),
         })
 
