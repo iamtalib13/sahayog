@@ -14363,6 +14363,7 @@
                 // Shorten statuses for list view
                 if (row.status === "Pending HO Approval") return "HO Pending";
                 if (row.status === "Pending Reporting Person") return "Reporting Pending";
+                if (row.status === "Received" || row.status === "Completed") return row.status;
 
                 // We only apply this custom logic for requests that are already approved in the workflow
                 const postApprovalStates = [
@@ -22305,6 +22306,7 @@
           "Partially Received",
         ];
         if (!postApprovalStates.includes(row.status)) return row.status;
+        if (row.status === "Received" || row.status === "Completed") return row.status;
         if (!row.items || row.items.length === 0) return row.status;
         const itemStatuses = row.items.map((i) => i.status);
         if (itemStatuses.every((s) => s === "Received")) return "Received";
