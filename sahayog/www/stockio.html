@@ -11697,16 +11697,32 @@
               <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_target_warehouse_expense_gl || '-' ]]</div>
             </div>
             <div>
+              <label class="form-label" style="margin-bottom: 4px;">Target Warehouse Expense Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ formatCurrency(dispatchForm.custom_target_warehouse_expense_amount || 0) ]]</div>
+            </div>
+            <div>
               <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense GL</label>
               <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_source_warehouse_expense_gl || '-' ]]</div>
+            </div>
+            <div>
+              <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ formatCurrency(dispatchForm.custom_source_warehouse_expense_amount || 0) ]]</div>
             </div>
             <div v-if="dispatchForm.custom_input_gst_mh_gl">
               <label class="form-label" style="margin-bottom: 4px;">Input GST MH GL</label>
               <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_input_gst_mh_gl ]]</div>
             </div>
+            <div v-if="dispatchForm.custom_input_gst_mh_gl || dispatchForm.custom_input_gst_mh_amount">
+              <label class="form-label" style="margin-bottom: 4px;">Input GST MH Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ formatCurrency(dispatchForm.custom_input_gst_mh_amount || 0) ]]</div>
+            </div>
             <div v-if="dispatchForm.custom_input_gst_state_gl">
               <label class="form-label" style="margin-bottom: 4px;">Input GST State GL</label>
               <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_input_gst_state_gl ]]</div>
+            </div>
+            <div v-if="dispatchForm.custom_input_gst_state_gl || dispatchForm.custom_input_gst_state_amount">
+              <label class="form-label" style="margin-bottom: 4px;">Input GST State Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ formatCurrency(dispatchForm.custom_input_gst_state_amount || 0) ]]</div>
             </div>
           </div>
         </div>
@@ -14691,6 +14707,10 @@
         custom_source_warehouse_expense_gl: "",
         custom_input_gst_mh_gl: "",
         custom_input_gst_state_gl: "",
+        custom_target_warehouse_expense_amount: 0,
+        custom_source_warehouse_expense_amount: 0,
+        custom_input_gst_mh_amount: 0,
+        custom_input_gst_state_amount: 0,
         loss_in_transit: false,
       },
 
@@ -19910,6 +19930,10 @@
         this.dispatchForm.custom_source_warehouse_expense_gl = "";
         this.dispatchForm.custom_input_gst_mh_gl = "";
         this.dispatchForm.custom_input_gst_state_gl = "";
+        this.dispatchForm.custom_target_warehouse_expense_amount = 0;
+        this.dispatchForm.custom_source_warehouse_expense_amount = 0;
+        this.dispatchForm.custom_input_gst_mh_amount = 0;
+        this.dispatchForm.custom_input_gst_state_amount = 0;
         this.dispatchForm.loss_in_transit = false;
         this.showDispatchItems = false;
         this.dispatchForm.dispatchStep = 1;
@@ -20287,6 +20311,10 @@
         this.dispatchForm.custom_source_warehouse_expense_gl = "";
         this.dispatchForm.custom_input_gst_mh_gl = "";
         this.dispatchForm.custom_input_gst_state_gl = "";
+        this.dispatchForm.custom_target_warehouse_expense_amount = 0;
+        this.dispatchForm.custom_source_warehouse_expense_amount = 0;
+        this.dispatchForm.custom_input_gst_mh_amount = 0;
+        this.dispatchForm.custom_input_gst_state_amount = 0;
         this.dispatchForm.loss_in_transit = false;
         this.showDispatchModal = true;
         try {
@@ -20330,6 +20358,10 @@
           this.dispatchForm.custom_source_warehouse_expense_gl = seDoc.custom_source_warehouse_expense_gl || "";
           this.dispatchForm.custom_input_gst_mh_gl = seDoc.custom_input_gst_mh_gl || "";
           this.dispatchForm.custom_input_gst_state_gl = seDoc.custom_input_gst_state_gl || "";
+          this.dispatchForm.custom_target_warehouse_expense_amount = seDoc.custom_target_warehouse_expense_amount || 0;
+          this.dispatchForm.custom_source_warehouse_expense_amount = seDoc.custom_source_warehouse_expense_amount || 0;
+          this.dispatchForm.custom_input_gst_mh_amount = seDoc.custom_input_gst_mh_amount || 0;
+          this.dispatchForm.custom_input_gst_state_amount = seDoc.custom_input_gst_state_amount || 0;
         } catch (e) {
           console.error("openReceivePopup error", e);
           frappe.msgprint(e.message || "Error loading Stock Entry details");
