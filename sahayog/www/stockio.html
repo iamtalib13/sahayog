@@ -20643,6 +20643,30 @@
         // Inter-state: set Input GST GLs from State doctype when source/target states differ
         let customInputGstMhGl = "";
         let customInputGstStateGl = "";
+        let customTargetWarehouseExpenseAmount = 0;
+        let customSourceWarehouseExpenseAmount = 0;
+        let customInputGstMhAmount = 0;
+        let customInputGstStateAmount = 0;
+
+        // Calculate amounts (total amount + 1/2 GST / 1/2 GST)
+        let halfGstTotal = 0;
+        let basePlusHalfGstTotal = 0;
+        (this.dispatchForm.items || [])
+          .filter((item) => item.selected && (item.dispatch_qty || 0) > 0)
+          .forEach((item) => {
+            const baseRate =
+              (this.dispatchForm.transfer_old_stock_first &&
+              item.available_rates &&
+              item.available_rates.length
+                ? item.available_rates[0]
+                : item.rate) || 0;
+            const gst = parseFloat(item.custom_gst ?? item.gst ?? 18) || 0;
+            const qty = parseFloat(item.dispatch_qty || 0);
+            const halfGstPerUnit = baseRate * ((gst * 0.5) / 100);
+            halfGstTotal += halfGstPerUnit * qty;
+            basePlusHalfGstTotal += (baseRate + halfGstPerUnit) * qty;
+          });
+
         if (fromWh && toWh) {
           const fromWhName = fromWh.split(" - ")[0].trim();
           const toWhName = toWh.split(" - ")[0].trim();
@@ -20664,6 +20688,11 @@
             const [mhGl, otherGl] = await Promise.all([resolveStateGl("MAHARASHTRA"), resolveStateGl(toState)]);
             customInputGstMhGl = mhGl || "";
             customInputGstStateGl = otherGl || "";
+
+            customTargetWarehouseExpenseAmount = basePlusHalfGstTotal;
+            customSourceWarehouseExpenseAmount = basePlusHalfGstTotal;
+            customInputGstMhAmount = halfGstTotal;
+            customInputGstStateAmount = halfGstTotal;
           }
         }
 
@@ -20679,6 +20708,10 @@
           custom_source_warehouse_expense_gl: customTargetWarehouseExpenseGl,
           custom_input_gst_mh_gl: customInputGstMhGl,
           custom_input_gst_state_gl: customInputGstStateGl,
+          custom_target_warehouse_expense_amount: customTargetWarehouseExpenseAmount,
+          custom_source_warehouse_expense_amount: customSourceWarehouseExpenseAmount,
+          custom_input_gst_mh_amount: customInputGstMhAmount,
+          custom_input_gst_state_amount: customInputGstStateAmount,
           items: this.dispatchForm.items
             .filter((item) => item.selected && (item.dispatch_qty || 0) > 0)
             .map((item) => {
