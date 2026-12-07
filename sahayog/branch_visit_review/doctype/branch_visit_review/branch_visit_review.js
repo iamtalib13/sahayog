@@ -1235,7 +1235,7 @@ function render_checklist(frm, template) {
 				review_tab_content += "<div class='category-header' style='margin-top:18px;'><h5>BM Checklist</h5></div>" + branch_checklist_html;
 			}
 
-			let tabs_html = "<div class='bvr-tabs'><div class='bvr-tab-bar'><ul class='nav nav-tabs'>";
+			let tabs_html = "<div class='bvr-tabs" + (is_admin_dept ? " bvr-single-tab" : "") + "'><div class='bvr-tab-bar'><ul class='nav nav-tabs'>";
 			tabs_html += "<li class='" + li_active.review + "'><a class='tab-review' style='cursor:pointer;'>" + review_tab_label + "</a></li>";
 			if (show_branch_tab) {
 				tabs_html += "<li><a class='tab-branch' style='cursor:pointer;'>Branch Checklist</a></li>";
@@ -1272,6 +1272,7 @@ function render_checklist(frm, template) {
 
 			let style = `<style>
 				.bvr-tabs .bvr-tab-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; border-bottom: 2px solid #e2e8f0; margin-bottom: 16px; background: #f8f9fb; border-radius: 8px 8px 0 0; padding: 4px 8px 0 4px; }
+				.bvr-tabs.bvr-single-tab .bvr-tab-bar { display: none !important; }
 				.bvr-tabs .bvr-tab-bar .nav-tabs { border-bottom: none; margin-bottom: 0; background: transparent; border-radius: 0; padding: 0; display: inline-flex; gap: 2px; }
 				.bvr-tabs .bvr-overall-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4a5568; background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 5px 14px; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
 				.bvr-tabs .bvr-overall-select { border: none; background: transparent; color: #5e64ff; font-size: 12px; font-weight: 700; cursor: pointer; outline: none; padding: 0; margin: 0; }
