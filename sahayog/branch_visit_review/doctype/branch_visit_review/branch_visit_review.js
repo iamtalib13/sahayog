@@ -532,7 +532,18 @@ function open_action_item_quick_form(frm, idx, item) {
 
 	let fields = [
 		{ fieldname: "action_item", label: __("Action Item"), fieldtype: "Small Text", reqd: 1 },
-		{ fieldname: "responsible", label: __("Responsible"), fieldtype: "Data" },
+		{ fieldname: "responsible", fieldtype: "Data", hidden: 1 },
+		{
+			fieldname: "responsible_display",
+			label: __("Responsible"),
+			fieldtype: "HTML",
+			options: `
+				<div class='employee-search-wrapper' style='position:relative;'>
+					<input type='text' class='form-control employee-search-input' placeholder='Search employee' autocomplete='off' value=''>
+					<div class='employee-dropdown' style='display:none;position:absolute;top:100%;left:0;right:0;z-index:300;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.12);max-height:200px;overflow-y:auto;margin-top:2px;'></div>
+				</div>
+			`,
+		},
 		{ fieldname: "priority", label: __("Priority"), fieldtype: "Select", options: "High\nMedium\nLow", default: "Medium" },
 		{
 			fieldname: "tat",
@@ -620,6 +631,73 @@ function open_action_item_quick_form(frm, idx, item) {
 	});
 
 	dialog.show();
+
+	let responsible_field = dialog.get_field("responsible");
+	let responsible_display_field = dialog.get_field("responsible_display");
+	let $emp_wrapper = responsible_display_field
+		? responsible_display_field.$wrapper.find(".employee-search-wrapper").first()
+		: $();
+	let $emp_input = $emp_wrapper.find(".employee-search-input");
+	let $emp_dd = $emp_wrapper.find(".employee-dropdown");
+
+	let label_for = function (emp) {
+		return emp.employee_name ? emp.employee_name + " (" + emp.name + ")" : emp.name;
+	};
+	let set_responsible = function (value) {
+		if (responsible_field) responsible_field.set_value(value || "");
+	};
+
+	frappe.call({
+		method: "sahayog.branch_visit_review.api.get_employee_list",
+		callback: function (r) {
+			let employees = r.message || [];
+			let current_responsible = responsible_field ? responsible_field.get_value() : "";
+			if (current_responsible) {
+				let match = employees.find(function (emp) { return emp.name === current_responsible || label_for(emp) === current_responsible; });
+				if (match) {
+					$emp_input.val(label_for(match));
+					set_responsible(match.name);
+				} else {
+					$emp_input.val(current_responsible);
+				}
+			}
+
+			$emp_input.on("focus keyup", function () {
+				let query = ($(this).val() || "").toLowerCase();
+				let filtered = employees.filter(function (emp) {
+					return label_for(emp).toLowerCase().indexOf(query) > -1 || (emp.name || "").toLowerCase().indexOf(query) > -1;
+				});
+				if (filtered.length > 0) {
+					let options_html = "";
+					filtered.forEach(function (emp) {
+						options_html += "<div class='employee-option' style='padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #f5f5f5;' data-name='" + bvr_escape(emp.name) + "'>" + bvr_escape(label_for(emp)) + "</div>";
+					});
+					$emp_dd.html(options_html).show();
+				} else {
+					$emp_dd.html("<div class='employee-no-result' style='padding:8px 12px;color:#999;'>No results</div>").show();
+				}
+			});
+
+			$emp_dd.on("click", ".employee-option", function () {
+				let name = $(this).attr("data-name");
+				$emp_input.val($(this).text());
+				set_responsible(name);
+				$emp_dd.hide();
+			});
+
+			$emp_input.on("blur", function () {
+				let val = $(this).val() || "";
+				let emp = employees.find(function (e) { return label_for(e) === val || e.name === val; });
+				if (emp) {
+					set_responsible(emp.name);
+				} else {
+					let match = val.match(/\(([^()]*)\)\s*$/);
+					set_responsible(match ? match[1].trim() : val);
+				}
+			});
+		},
+	});
+
 }
 
 function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
