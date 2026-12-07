@@ -469,6 +469,7 @@ function bvr_escape(value) {
 
 function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 	let is_add = idx === null || idx === undefined;
+	let has_ticket = !!item.sahayog_ticket;
 	$(".bvr-modal-overlay").remove();
 
 	let select_options = function (options, selected) {
@@ -524,7 +525,7 @@ function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 	}
 	modal_html += "<div class='bvr-modal-field'><label>Status</label><div style='position:relative;'><select class='form-control bvr-modal-input' data-field='status' style='appearance:auto; padding-right:28px;'>" + select_options(["Open", "In Progress", "Resolved"], item.status || "Open") + "</select><i class='fa fa-caret-down' style='position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none; color:#6c757d;'></i></div></div>";
 	modal_html += "</div>";
-	modal_html += "<div class='bvr-modal-field'><label>Resolution Notes</label><textarea class='form-control bvr-modal-input' data-field='resolution_notes' rows='3' placeholder='Enter notes'>" + bvr_escape(item.resolution_notes) + "</textarea></div>";
+	modal_html += "<div class='bvr-modal-field bvr-resolution-notes-field' style='display:none;'><label>Resolution Notes</label><textarea class='form-control bvr-modal-input' data-field='resolution_notes' rows='3' placeholder='Enter notes'>" + bvr_escape(item.resolution_notes) + "</textarea></div>";
 	if (is_admin_template) {
 		let today = frappe.datetime.get_today();
 		let stage_dates = [tat_value, tat2_value, tat3_value, tat4_value];
@@ -583,6 +584,21 @@ function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 		}
 	});
 
+	let $resolution_notes_field = $overlay.find(".bvr-resolution-notes-field");
+	let ticket_status = "";
+	let sync_resolution_notes_visibility = function () {
+		let status = (ticket_status || "").toString().trim().toLowerCase();
+		let show_resolution_notes = has_ticket && (status === "resolved" || status === "closed");
+		$resolution_notes_field.toggle(show_resolution_notes);
+	};
+	sync_resolution_notes_visibility();
+	if (has_ticket) {
+		frappe.db.get_value("Sahayog Ticket", item.sahayog_ticket, "status").then((r) => {
+			ticket_status = (r && r.message && r.message.status) || "";
+			sync_resolution_notes_visibility();
+		});
+	}
+
 	let $emp_wrapper = $overlay.find(".bvr-modal-emp");
 	let $emp_input = $emp_wrapper.find(".employee-search-input");
 	let $emp_dd = $emp_wrapper.find(".employee-dropdown");
@@ -640,13 +656,14 @@ function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 			return s;
 		};
 		let is_admin_template = !!frm._bvr_is_admin_template;
+		let $resolution_notes = $overlay.find("[data-field='resolution_notes']");
 		let row_values = {
 			action_item: action_item,
 			responsible: $emp_wrapper.data("value") || "",
 			priority: $overlay.find("[data-field='priority']").val() || "Medium",
 			tat: parse_tat($overlay.find("[data-field='tat']").val() || ""),
 			status: $overlay.find("[data-field='status']").val() || "Open",
-			resolution_notes: $overlay.find("[data-field='resolution_notes']").val() || "",
+			resolution_notes: $resolution_notes.length ? ($resolution_notes.val() || "") : (item.resolution_notes || ""),
 		};
 		if (is_add) {
 			if (is_admin_template) {
