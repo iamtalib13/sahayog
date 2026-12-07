@@ -1573,6 +1573,37 @@ def _trainer_ids(trainings):
     return out
 
 
+def _report_window(month=None, from_date=None, to_date=None):
+    """Resolve a report's inclusive date window.
+
+    A custom ``from_date`` + ``to_date`` wins (any length, e.g. a quarter);
+    otherwise the original ``month`` (YYYY-MM) behaviour is preserved.
+    """
+    if from_date or to_date:
+        if not from_date or not to_date:
+            frappe.throw(_("Both From Date and To Date are required."))
+        try:
+            start_date = frappe.utils.getdate(from_date)
+            end_date = frappe.utils.getdate(to_date)
+        except Exception:
+            frappe.throw(_("From Date and To Date must be valid dates."))
+        if end_date < start_date:
+            frappe.throw(_("To Date cannot be before From Date."))
+        return str(start_date)[:10], str(end_date)[:10]
+
+    parts = str(month or "").split("-")
+    if len(parts) != 2:
+        frappe.throw(_("Month is required in YYYY-MM format."))
+    try:
+        year, mm = int(parts[0]), int(parts[1])
+    except (TypeError, ValueError):
+        frappe.throw(_("Month is required in YYYY-MM format."))
+    if mm < 1 or mm > 12:
+        frappe.throw(_("Month must be between 01 and 12."))
+    last_day = calendar.monthrange(year, mm)[1]
+    return f"{year}-{mm:02d}-01", f"{year}-{mm:02d}-{last_day}"
+
+
 @frappe.whitelist()
 def get_mis_report(
     month=None,
@@ -1604,31 +1635,7 @@ def get_mis_report(
     if not (_is_admin() or _is_trainer()):
         frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
 
-    if from_date or to_date:
-        if not from_date or not to_date:
-            frappe.throw(_("Both From Date and To Date are required."))
-        try:
-            start_date = frappe.utils.getdate(from_date)
-            end_date = frappe.utils.getdate(to_date)
-        except Exception:
-            frappe.throw(_("From Date and To Date must be valid dates."))
-        if end_date < start_date:
-            frappe.throw(_("To Date cannot be before From Date."))
-        start = str(start_date)[:10]
-        end = str(end_date)[:10]
-    else:
-        parts = str(month or "").split("-")
-        if len(parts) != 2:
-            frappe.throw(_("Month is required in YYYY-MM format."))
-        try:
-            year, mm = int(parts[0]), int(parts[1])
-        except (TypeError, ValueError):
-            frappe.throw(_("Month is required in YYYY-MM format."))
-        if mm < 1 or mm > 12:
-            frappe.throw(_("Month must be between 01 and 12."))
-        last_day = calendar.monthrange(year, mm)[1]
-        start = f"{year}-{mm:02d}-01"
-        end = f"{year}-{mm:02d}-{last_day}"
+    start, end = _report_window(month, from_date, to_date)
 
     conds = [
         "t.docstatus < 2",
@@ -1880,29 +1887,20 @@ ADHERENCE_REPORT_COLUMNS = [
 
 @frappe.whitelist()
 def get_adherence_report(
-    month,
+    month=None,
     zone=None,
     region=None,
     district=None,
     branch=None,
     page=None,
     page_size=None,
+    from_date=None,
+    to_date=None,
 ):
-    """Training-level adherence & costing rows for a month (YYYY-MM)."""
+    """Training-level adherence & costing rows for a month or custom range."""
     if not (_is_admin() or _is_trainer()):
         frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
-    parts = str(month or "").split("-")
-    if len(parts) != 2:
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    try:
-        year, mm = int(parts[0]), int(parts[1])
-    except (TypeError, ValueError):
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    if mm < 1 or mm > 12:
-        frappe.throw(_("Month must be between 01 and 12."))
-    last_day = calendar.monthrange(year, mm)[1]
-    start = f"{year}-{mm:02d}-01"
-    end = f"{year}-{mm:02d}-{last_day}"
+    start, end = _report_window(month, from_date, to_date)
 
     conds = [
         "t.docstatus < 2",
@@ -2101,15 +2099,17 @@ TRAINER_REPORT_COLUMNS = [
 
 @frappe.whitelist()
 def get_trainer_performance_report(
-    month,
+    month=None,
     zone=None,
     region=None,
     district=None,
     branch=None,
     page=None,
     page_size=None,
+    from_date=None,
+    to_date=None,
 ):
-    """Trainer × status matrix for a month (YYYY-MM).
+    """Trainer × status matrix for a month or custom range.
 
     One row per trainer with training counts by status, total participants
     handled and total program hours. Admins see all trainers; trainers see
@@ -2117,18 +2117,7 @@ def get_trainer_performance_report(
     """
     if not (_is_admin() or _is_trainer()):
         frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
-    parts = str(month or "").split("-")
-    if len(parts) != 2:
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    try:
-        year, mm = int(parts[0]), int(parts[1])
-    except (TypeError, ValueError):
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    if mm < 1 or mm > 12:
-        frappe.throw(_("Month must be between 01 and 12."))
-    last_day = calendar.monthrange(year, mm)[1]
-    start = f"{year}-{mm:02d}-01"
-    end = f"{year}-{mm:02d}-{last_day}"
+    start, end = _report_window(month, from_date, to_date)
 
     conds = [
         "t.docstatus < 2",
