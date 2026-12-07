@@ -651,6 +651,7 @@ def get_salary_register_list(payroll_month=None, branch=None):
         "summary": summary,
         "branch_wise": branch_list,
         "month": payroll_month,
+        "total_days": _month_days(payroll_month),
         "payroll_run": payroll_run
     }
 
