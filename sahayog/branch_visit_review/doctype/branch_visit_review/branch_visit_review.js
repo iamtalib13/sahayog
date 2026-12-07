@@ -538,6 +538,9 @@ function open_action_item_quick_form(frm, idx, item) {
 			label: __("Responsible"),
 			fieldtype: "HTML",
 			options: `
+				<div class='clearfix'>
+					<label class='control-label'>Responsible</label>
+				</div>
 				<div class='employee-search-wrapper' style='position:relative;'>
 					<input type='text' class='form-control employee-search-input' placeholder='Search employee' autocomplete='off' value=''>
 					<div class='employee-dropdown' style='display:none;position:absolute;top:100%;left:0;right:0;z-index:300;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.12);max-height:200px;overflow-y:auto;margin-top:2px;'></div>
