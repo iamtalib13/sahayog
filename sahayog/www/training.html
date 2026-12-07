@@ -11934,15 +11934,15 @@
           },
           adh: {
             title: "Training Adherence & Costing Report",
-            sub: "Training-wise adherence, attendance and costing.",
-            empty: "Select a month to view data.",
+            sub: "Training-wise adherence, attendance and costing. Monthly or custom date range.",
+            empty: "Select a month or a date range to view data.",
             api: "get_adherence_report",
             file: "Training_Adherence_Costing_",
           },
           trn: {
             title: "Trainer Performance Report",
-            sub: "Trainer-wise trainings, status split, participants and hours.",
-            empty: "Select a month to view data.",
+            sub: "Trainer-wise trainings, status split, participants and hours. Monthly or custom date range.",
+            empty: "Select a month or a date range to view data.",
             api: "get_trainer_performance_report",
             file: "Trainer_Performance_",
           },
@@ -11966,17 +11966,16 @@
           document.getElementById("reportDetailSub").textContent = def.sub;
 
           var isEmp = type === "emp";
-          var isMis = type === "mis";
           document.getElementById("misToolbar").style.display = isEmp
             ? "none"
             : "flex";
           document.getElementById("empToolbar").style.display = isEmp
             ? "flex"
             : "none";
-          /* From/To range applies to the MIS report only (adh/trn stay monthly). */
+          /* Month + From/To range applies to MIS, Adherence and Trainer reports. */
           ["mis-from", "mis-to", "mis-range-dash"].forEach(function (id) {
             var el = document.getElementById(id);
-            if (el) el.style.display = isMis ? "" : "none";
+            if (el) el.style.display = isEmp ? "none" : "";
           });
 
           var body = document.getElementById("reportBody");
@@ -12000,7 +11999,7 @@
                 String(d.getMonth() + 1).padStart(2, "0");
               mEl.value = key;
             }
-            if (isMis) syncMisRangeFromMonth();
+            syncMisRangeFromMonth();
             loadReport();
           } else {
             var todayKey = isoOf(today);
@@ -12016,38 +12015,28 @@
           if (activeReport === "emp") return loadEmpReport();
           var mEl = document.getElementById("mis-month");
           var m = mEl ? mEl.value : "";
-          var isMis = activeReport === "mis";
           var fEl = document.getElementById("mis-from");
           var tEl = document.getElementById("mis-to");
-          var fromV = isMis && fEl ? fEl.value : "";
-          var toV = isMis && tEl ? tEl.value : "";
+          var fromV = fEl ? fEl.value : "";
+          var toV = tEl ? tEl.value : "";
           var params = {
             month: m,
             page: rpPage.current,
             page_size: rpPage.size,
           };
-          if (isMis) {
-            if (fromV && !toV) {
-              showToast("Select both From Date and To Date");
+          if ((fromV && !toV) || (!fromV && toV)) {
+            showToast("Select both From Date and To Date");
+            return;
+          }
+          if (fromV && toV) {
+            if (fromV > toV) {
+              showToast("From Date cannot be after To Date");
               return;
             }
-            if (!fromV && toV) {
-              showToast("Select both From Date and To Date");
-              return;
-            }
-            if (fromV && toV) {
-              if (fromV > toV) {
-                showToast("From Date cannot be after To Date");
-                return;
-              }
-              params.from_date = fromV;
-              params.to_date = toV;
-            } else if (!m) {
-              showToast("Select a month or a date range first");
-              return;
-            }
+            params.from_date = fromV;
+            params.to_date = toV;
           } else if (!m) {
-            showToast("Select a month first");
+            showToast("Select a month or a date range first");
             return;
           }
           var body = document.getElementById("reportBody");
@@ -12253,27 +12242,22 @@
           } else {
             var m = (document.getElementById("mis-month") || {}).value || "";
             params = { month: m };
-            if (key === "mis") {
-              var f = (document.getElementById("mis-from") || {}).value || "";
-              var t = (document.getElementById("mis-to") || {}).value || "";
-              if ((f && !t) || (!f && t)) {
-                showToast("Select both From Date and To Date");
+            var f = (document.getElementById("mis-from") || {}).value || "";
+            var t = (document.getElementById("mis-to") || {}).value || "";
+            if ((f && !t) || (!f && t)) {
+              showToast("Select both From Date and To Date");
+              return;
+            }
+            if (f && t) {
+              if (f > t) {
+                showToast("From Date cannot be after To Date");
                 return;
               }
-              if (f && t) {
-                if (f > t) {
-                  showToast("From Date cannot be after To Date");
-                  return;
-                }
-                params.from_date = f;
-                params.to_date = t;
-                tag = f + "_to_" + t;
-              } else if (!m) {
-                showToast("Select a month or a date range first");
-                return;
-              }
+              params.from_date = f;
+              params.to_date = t;
+              tag = f + "_to_" + t;
             } else if (!m) {
-              showToast("Select a month first");
+              showToast("Select a month or a date range first");
               return;
             }
             if (!tag) tag = m;
@@ -12344,7 +12328,7 @@
         document
           .getElementById("mis-month")
           .addEventListener("change", function () {
-            if (activeReport === "mis") syncMisRangeFromMonth();
+            syncMisRangeFromMonth();
             onMisFilter();
           });
         ["mis-from", "mis-to"].forEach(function (id) {
