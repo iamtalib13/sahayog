@@ -7954,7 +7954,7 @@
               return Promise.all([
                 api("get_trainer_options", { enabled_only: 1 }),
                 api("get_branch_options"),
-                api("get_agent_options", { enabled_only: 1 }),
+                api("get_agent_options"),
               ]);
             })
             .then(function (res) {
