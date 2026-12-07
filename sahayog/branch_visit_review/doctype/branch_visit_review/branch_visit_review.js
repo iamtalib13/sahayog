@@ -671,6 +671,12 @@ function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 	$overlay.find("[data-field='action_item']").focus();
 }
 
+function bvr_checklist_department_name(department) {
+	let value = (department || "").toString().trim();
+	if (value.toLowerCase() === "administration") return "admin";
+	return value;
+}
+
 function render_checklist(frm, template) {
 	frappe.call({
 		method: "sahayog.branch_visit_review.api.get_employee_list",
@@ -709,8 +715,8 @@ function render_checklist(frm, template) {
 						Object.keys(grouped).forEach(function (cat) {
 							let safe_cat = cat.replace(/[^a-zA-Z0-9]/g, "_");
 							html += "<div class='category-header'><h5>" + cat + "</h5><button class='bvr-btn-add add-category-row' data-category='" + safe_cat + "' title='Add new row'>+</button></div>";
-							let checklist_label = (frm.doc.department ? frm.doc.department + " Observation" : "Observation");
-							let checklist_remark_label = (frm.doc.department ? frm.doc.department + " Remark" : "Remark");
+							let checklist_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Observation" : "Observation");
+							let checklist_remark_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Remark" : "Remark");
 							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>" + bvr_escape(checklist_label) + "</th><th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
 							if (show_bm_input) {
 								thead += "<th style='width:180px;'>BM Observation</th>";
@@ -816,7 +822,7 @@ function render_checklist(frm, template) {
 						// append additional/custom items to visitor checklist
 						let sr = visitor_items.length + 1;
 						checklist_html += "<div class='category-header'><h5>Additional Items</h5></div>";
-						let additional_thead = "<table><thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>" + bvr_escape(frm.doc.department ? frm.doc.department + " Observation" : "Observation") + "</th><th style='width:240px;'>" + bvr_escape(frm.doc.department ? frm.doc.department + " Remark" : "Remark") + "</th>";
+						let additional_thead = "<table><thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>" + bvr_escape(bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Observation" : "Observation") + "</th><th style='width:240px;'>" + bvr_escape(bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Remark" : "Remark") + "</th>";
 						if (show_bm_input) {
 							additional_thead += "<th style='width:180px;'>BM Observation</th>";
 						}
