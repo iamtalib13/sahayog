@@ -522,6 +522,106 @@ function bvr_escape(value) {
 	return (value || "").toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+function open_action_item_quick_form(frm, idx, item) {
+	item = item || {};
+	let is_add = idx === null || idx === undefined;
+	let is_admin_template = !!frm._bvr_is_admin_template;
+	let has_ticket = !!item.sahayog_ticket;
+	let base_default = (frm.doc.creation || "").toString().split(" ")[0] || frappe.datetime.get_today();
+	let default_tat = frappe.datetime.add_days(base_default, 15);
+
+	let fields = [
+		{ fieldname: "action_item", label: __("Action Item"), fieldtype: "Data", reqd: 1 },
+		{ fieldname: "responsible", label: __("Responsible"), fieldtype: "Data" },
+		{ fieldname: "priority", label: __("Priority"), fieldtype: "Select", options: "High\nMedium\nLow", default: "Medium" },
+		{
+			fieldname: "tat",
+			label: is_admin_template ? __("Stage I Admin (Current Stage)") : __("Target Date (TAT)"),
+			fieldtype: "Date",
+		},
+		{ fieldname: "status", label: __("Status"), fieldtype: "Select", options: "Open\nIn Progress\nResolved", default: "Open" },
+		{ fieldname: "resolution_notes", label: __("Resolution Notes"), fieldtype: "Small Text" },
+	];
+
+	if (is_admin_template) {
+		fields.push(
+			{ fieldname: "stage_2_tat", label: __("Stage 2 Manoj Sir"), fieldtype: "Date" },
+			{ fieldname: "stage_3_tat", label: __("Stage 3 CBO Sir"), fieldtype: "Date" },
+			{ fieldname: "stage_4_tat", label: __("Stage - 4 CMD Sir"), fieldtype: "Date" }
+		);
+	}
+
+	let dialog = new frappe.ui.Dialog({
+		title: __(is_add ? "Add Action Item" : "Edit Action Item"),
+		fields: fields,
+	});
+
+	let initial_values = Object.assign({}, item, {
+		priority: item.priority || "Medium",
+		status: item.status || "Open",
+		tat: item.tat || default_tat,
+	});
+	if (is_admin_template && is_add) {
+		initial_values.stage_2_tat = item.stage_2_tat || frappe.datetime.add_days(initial_values.tat, 4);
+		initial_values.stage_3_tat = item.stage_3_tat || frappe.datetime.add_days(initial_values.stage_2_tat, 4);
+		initial_values.stage_4_tat = item.stage_4_tat || frappe.datetime.add_days(initial_values.stage_3_tat, 4);
+	}
+	dialog.set_values(initial_values);
+
+	let sync_resolution_notes_visibility = function (ticket_status) {
+		let status = (ticket_status || "").toString().trim().toLowerCase();
+		let show_resolution_notes = has_ticket && (status === "resolved" || status === "closed");
+		dialog.set_df_property("resolution_notes", "hidden", !show_resolution_notes);
+	};
+	sync_resolution_notes_visibility("");
+	if (has_ticket) {
+		frappe.db.get_value("Sahayog Ticket", item.sahayog_ticket, "status").then((r) => {
+			let ticket_status = (r && r.message && r.message.status) || "";
+			sync_resolution_notes_visibility(ticket_status);
+		});
+	}
+
+	dialog.set_primary_action(__("Save"), function () {
+		let values = dialog.get_values();
+		if (!values) return;
+
+		let row_values = {
+			action_item: (values.action_item || "").trim(),
+			responsible: values.responsible || "",
+			priority: values.priority || "Medium",
+			tat: values.tat || "",
+			status: values.status || "Open",
+			resolution_notes: typeof values.resolution_notes === "undefined" ? (item.resolution_notes || "") : (values.resolution_notes || ""),
+		};
+
+		if (!row_values.action_item) {
+			frappe.msgprint(__("Action Item is required"));
+			return;
+		}
+
+		if (is_admin_template) {
+			row_values.stage_2_tat = values.stage_2_tat || "";
+			row_values.stage_3_tat = values.stage_3_tat || "";
+			row_values.stage_4_tat = values.stage_4_tat || "";
+		}
+
+		if (is_add) {
+			frm.add_child("action_items", row_values);
+		} else {
+			Object.keys(row_values).forEach(function (key) {
+				frm.doc.action_items[idx][key] = row_values[key];
+			});
+		}
+
+		frm.refresh_field("action_items");
+		frm.dirty();
+		dialog.hide();
+		render_checklist(frm, frm.doc.template || "");
+	});
+
+	dialog.show();
+}
+
 function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 	let is_add = idx === null || idx === undefined;
 	let has_ticket = !!item.sahayog_ticket;
@@ -1287,13 +1387,13 @@ function render_checklist(frm, template) {
 					return ((item.action_item || "").trim() === (parameter || "").trim()) && (item.action_item || "").trim();
 				});
 				if (match_idx > -1) {
-					open_action_item_dialog(frm, match_idx, action_items[match_idx]);
+					open_action_item_quick_form(frm, match_idx, action_items[match_idx]);
 				} else {
-					open_action_item_dialog(frm, null, {
+					open_action_item_quick_form(frm, null, {
 						action_item: parameter || "",
 						priority: "Medium",
 						status: "Open",
-					}, true);
+					});
 				}
 			});
 
