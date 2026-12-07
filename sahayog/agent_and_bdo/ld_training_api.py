@@ -580,7 +580,7 @@ def get_holidays(year, month):
 # ─────────────────────────────────────────────────────────────────────────────
 
 @frappe.whitelist()
-def get_calendar_data(year, month, zone=None, region=None, district=None, branch=None, trainer_id=None):
+def get_calendar_data(year, month, zone=None, region=None, district=None, branch=None, trainer_id=None, program=None):
     """Trainings for a given month with status info, shaped for the calendar."""
     year, month = _safe_year_month(year, month)
     last_day = calendar.monthrange(year, month)[1]
@@ -620,6 +620,11 @@ def get_calendar_data(year, month, zone=None, region=None, district=None, branch
         )
         name_set = {n for n in (names or []) if n}
         rows = [r for r in rows if (r.trainer or "") in name_set]
+
+    if program and str(program).strip():
+        # Program search: case-insensitive substring match on training_program.
+        q = str(program).strip().lower()
+        rows = [r for r in rows if q in (r.training_program or "").lower()]
 
     # Enrich with geographies for post-filtering (supports multi-branch)
     geo_map = _get_geographies_map([r.name for r in rows])
