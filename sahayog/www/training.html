@@ -5965,6 +5965,14 @@
                 autocomplete="off"
               />
             </div>
+            <div class="filter-group">
+              <input
+                class="field-input"
+                id="fil-program"
+                placeholder="Program..."
+                autocomplete="off"
+              />
+            </div>
             <button
               class="btn-reset"
               id="btn-reset"
@@ -7682,7 +7690,7 @@
           viewDate: null,
           selectedDate: null,
           calEvents: [],
-          calFilters: { zone: "", region: "", district: "", branch: "", trainer: "", trainerId: "" },
+          calFilters: { zone: "", region: "", district: "", branch: "", trainer: "", trainerId: "", program: "" },
           statusFilter: null,
           colorMode: "program",
           search: "",
@@ -8300,6 +8308,7 @@
               district: f.district || null,
               branch: f.branch || null,
               trainer_id: f.trainerId || null,
+              program: f.program || null,
             }),
             api("get_holidays", { year: y, month: m }).catch(function () {
               return {};
@@ -8370,6 +8379,16 @@
               loadData(true);
             });
           })();
+          /* Program search (server-side) — reload on change. */
+          (function () {
+            var el = document.getElementById("fil-program");
+            if (!el) return;
+            el.addEventListener("change", function () {
+              state.calFilters.program = el.value.trim();
+              state.selectedDate = pickRelevantDate();
+              loadData(true);
+            });
+          })();
           document.getElementById("btn-reset").onclick = function () {
             state.calFilters = {
               zone: "",
@@ -8378,11 +8397,12 @@
               branch: "",
               trainer: "",
               trainerId: "",
+              program: "",
             };
             state.statusFilter = null;
             state.search = "";
             document.getElementById("searchInput").value = "";
-            ["fil-zone", "fil-region", "fil-district", "fil-branch", "fil-trainer", "fil-trainer-id"].forEach(
+            ["fil-zone", "fil-region", "fil-district", "fil-branch", "fil-trainer", "fil-trainer-id", "fil-program"].forEach(
               function (s) {
                 document.getElementById(s).value = "";
               },
