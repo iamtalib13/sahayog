@@ -6057,7 +6057,8 @@
                 <div class="report-card-body">
                   <div class="report-card-title">MIS Monthly Report</div>
                   <div class="report-card-desc">
-                    Monthly consolidated training data for MIS/HO reporting.
+                    Completed trainings only. Monthly or custom date range for
+                    MIS/HO reporting.
                   </div>
                   <span class="report-card-link">View Report →</span>
                 </div>
@@ -6181,6 +6182,21 @@
                 Month
                 <input type="month" id="mis-month" />
               </label>
+              <input
+                type="date"
+                class="report-input"
+                id="mis-from"
+                title="From date"
+                style="display: none"
+              />
+              <span class="report-dash" id="mis-range-dash" style="display: none">–</span>
+              <input
+                type="date"
+                class="report-input"
+                id="mis-to"
+                title="To date"
+                style="display: none"
+              />
               <span class="report-spacer"></span>
               <span class="report-count" id="mis-count"></span>
               <button class="btn btn-primary" id="mis-export" type="button">
@@ -11904,8 +11920,8 @@
         var REPORT_DEFS = {
           mis: {
             title: "MIS Monthly Training Report",
-            sub: "Monthly consolidated training data for MIS/HO reporting.",
-            empty: "Select a month and click Load.",
+            sub: "Completed trainings only. Monthly or custom date range for MIS/HO reporting.",
+            empty: "Select a month or a date range to view data.",
             api: "get_mis_report",
             file: "L&D_MIS_Report_",
           },
@@ -11950,12 +11966,18 @@
           document.getElementById("reportDetailSub").textContent = def.sub;
 
           var isEmp = type === "emp";
+          var isMis = type === "mis";
           document.getElementById("misToolbar").style.display = isEmp
             ? "none"
             : "flex";
           document.getElementById("empToolbar").style.display = isEmp
             ? "flex"
             : "none";
+          /* From/To range applies to the MIS report only (adh/trn stay monthly). */
+          ["mis-from", "mis-to", "mis-range-dash"].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.style.display = isMis ? "" : "none";
+          });
 
           var body = document.getElementById("reportBody");
           body.innerHTML =
@@ -11978,6 +12000,7 @@
                 String(d.getMonth() + 1).padStart(2, "0");
               mEl.value = key;
             }
+            if (isMis) syncMisRangeFromMonth();
             loadReport();
           } else {
             var todayKey = isoOf(today);
@@ -11993,7 +12016,37 @@
           if (activeReport === "emp") return loadEmpReport();
           var mEl = document.getElementById("mis-month");
           var m = mEl ? mEl.value : "";
-          if (!m) {
+          var isMis = activeReport === "mis";
+          var fEl = document.getElementById("mis-from");
+          var tEl = document.getElementById("mis-to");
+          var fromV = isMis && fEl ? fEl.value : "";
+          var toV = isMis && tEl ? tEl.value : "";
+          var params = {
+            month: m,
+            page: rpPage.current,
+            page_size: rpPage.size,
+          };
+          if (isMis) {
+            if (fromV && !toV) {
+              showToast("Select both From Date and To Date");
+              return;
+            }
+            if (!fromV && toV) {
+              showToast("Select both From Date and To Date");
+              return;
+            }
+            if (fromV && toV) {
+              if (fromV > toV) {
+                showToast("From Date cannot be after To Date");
+                return;
+              }
+              params.from_date = fromV;
+              params.to_date = toV;
+            } else if (!m) {
+              showToast("Select a month or a date range first");
+              return;
+            }
+          } else if (!m) {
             showToast("Select a month first");
             return;
           }
@@ -12002,11 +12055,7 @@
             '<div style="padding:20px;color:var(--ink-3)">Loading report…</div>';
           document.getElementById("mis-count").textContent = "";
           var reportApi = (REPORT_DEFS[activeReport] || REPORT_DEFS.mis).api;
-          api(reportApi, {
-            month: m,
-            page: rpPage.current,
-            page_size: rpPage.size,
-          })
+          api(reportApi, params)
             .then(function (res) {
               state.reportData = res;
               renderReport(res);
@@ -12203,12 +12252,31 @@
             tag = e || d;
           } else {
             var m = (document.getElementById("mis-month") || {}).value || "";
-            if (!m) {
+            params = { month: m };
+            if (key === "mis") {
+              var f = (document.getElementById("mis-from") || {}).value || "";
+              var t = (document.getElementById("mis-to") || {}).value || "";
+              if ((f && !t) || (!f && t)) {
+                showToast("Select both From Date and To Date");
+                return;
+              }
+              if (f && t) {
+                if (f > t) {
+                  showToast("From Date cannot be after To Date");
+                  return;
+                }
+                params.from_date = f;
+                params.to_date = t;
+                tag = f + "_to_" + t;
+              } else if (!m) {
+                showToast("Select a month or a date range first");
+                return;
+              }
+            } else if (!m) {
               showToast("Select a month first");
               return;
             }
-            params = { month: m };
-            tag = m;
+            if (!tag) tag = m;
           }
           params.page_size = 0;
           api(def.api, params)
@@ -12275,7 +12343,13 @@
           .addEventListener("click", exportReportCsv);
         document
           .getElementById("mis-month")
-          .addEventListener("change", onMisFilter);
+          .addEventListener("change", function () {
+            if (activeReport === "mis") syncMisRangeFromMonth();
+            onMisFilter();
+          });
+        ["mis-from", "mis-to"].forEach(function (id) {
+          document.getElementById(id).addEventListener("change", onMisFilter);
+        });
         document
           .getElementById("emp-export")
           .addEventListener("click", exportReportCsv);
@@ -12360,6 +12434,19 @@
             }
           });
 
+        function syncMisRangeFromMonth() {
+          var m = (document.getElementById("mis-month") || {}).value || "";
+          if (!m) return;
+          var parts = m.split("-");
+          var y = parseInt(parts[0], 10);
+          var mo = parseInt(parts[1], 10);
+          if (!y || !mo) return;
+          var last = new Date(y, mo, 0).getDate();
+          var f = document.getElementById("mis-from");
+          var t = document.getElementById("mis-to");
+          if (f) f.value = m + "-01";
+          if (t) t.value = m + "-" + String(last).padStart(2, "0");
+        }
         /* filter changes reset to page 1 before a fresh backend fetch */
         function onMisFilter() {
           rpPage.current = 1;
