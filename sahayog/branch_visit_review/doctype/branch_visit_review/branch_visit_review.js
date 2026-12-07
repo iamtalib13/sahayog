@@ -709,12 +709,12 @@ function render_checklist(frm, template) {
 							let checklist_remark_label = (frm.doc.department ? frm.doc.department + " Remark" : "Remark");
 							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>" + bvr_escape(checklist_label) + "</th><th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
 							if (show_bm_input) {
-								thead += "<th style='width:180px;'>BM Input</th>";
+								thead += "<th style='width:180px;'>BM Observation</th>";
 							}
 							if (is_branch_tab) {
 								thead += "<th style='width:100px;'>QTY</th><th style='width:140px;'>Condition</th>";
 							}
-							thead += "<th style='width:200px; text-align:center;'>Review</th><th style='width:36px;'></th></tr></thead>";
+							thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:36px;'></th></tr></thead>";
 							html += "<table class='category-table' data-category='" + safe_cat + "'>" + thead + "<tbody>";
 							grouped[cat].forEach(function (row) {
 								let i = row._idx;
@@ -759,7 +759,8 @@ function render_checklist(frm, template) {
 								let admin_input_html = is_admin_user
 									? '<input type="text" class="form-control admin-input" data-parameter="' + i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
 									: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
-								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + bvr_escape(saved ? (saved.observation || "") : "") + "</td>";
+								let observation_remark_html = '<input type="text" class="form-control observation-remark-input" data-parameter="' + i + '" data-parameter-name="' + bvr_escape(row.parameter_name || "") + '" data-category="' + bvr_escape(row.category || "") + '" placeholder="Enter remark" value="' + bvr_escape(saved ? (saved.observation || "") : "") + '">';
+								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
 								if (show_bm_input) {
 									html += "<td>" + admin_input_html + "</td>";
 								}
@@ -813,9 +814,9 @@ function render_checklist(frm, template) {
 						checklist_html += "<div class='category-header'><h5>Additional Items</h5></div>";
 						let additional_thead = "<table><thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>" + bvr_escape(frm.doc.department ? frm.doc.department + " Observation" : "Observation") + "</th><th style='width:240px;'>" + bvr_escape(frm.doc.department ? frm.doc.department + " Remark" : "Remark") + "</th>";
 						if (show_bm_input) {
-							additional_thead += "<th style='width:180px;'>BM Input</th>";
+							additional_thead += "<th style='width:180px;'>BM Observation</th>";
 						}
-						additional_thead += "<th style='width:200px; text-align:center;'>Review</th><th style='width:36px;'></th></tr></thead><tbody>";
+						additional_thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:36px;'></th></tr></thead><tbody>";
 						checklist_html += additional_thead;
 						custom_items.forEach(function (resp) {
 							let custom_i = all_items.length;
@@ -832,7 +833,8 @@ function render_checklist(frm, template) {
 							let admin_input_html = is_admin_user
 								? '<input type="text" class="form-control admin-input" data-parameter="' + custom_i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
 								: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
-							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + bvr_escape(resp.observation || "") + "</td>";
+							let observation_remark_html = '<input type="text" class="form-control observation-remark-input" data-parameter="' + custom_i + '" data-parameter-name="' + bvr_escape(resp.parameter_name || "") + '" data-category="' + bvr_escape(resp.category || "") + '" placeholder="Enter remark" value="' + bvr_escape(resp.observation || "") + '">';
+							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
 							}
@@ -1303,6 +1305,25 @@ function render_checklist(frm, template) {
 					}
 					frm.refresh_field("responses");
 				}
+			});
+
+			frm.fields_dict.checklist.$wrapper.off("blur.bvr-observation-remark", ".observation-remark-input").on("blur.bvr-observation-remark", ".observation-remark-input", function () {
+				let $this = $(this);
+				let parameter = $this.attr("data-parameter-name") || $this.data("parameter-name") || "";
+				let category = $this.attr("data-category") || $this.data("category") || "";
+				let val = $this.val() || "";
+				if (!parameter) return;
+				let existing = (frm.doc.responses || []).find(function (r) { return r.parameter_name === parameter; });
+				if (existing) {
+					existing.observation = val;
+				} else {
+					frm.add_child("responses", {
+						category: category,
+						parameter_name: parameter,
+						observation: val,
+					});
+				}
+				frm.refresh_field("responses");
 			});
 
 			frm.fields_dict.checklist.$wrapper.find(".multiple-select-input").on("change", function () {
