@@ -148,6 +148,10 @@ frappe.ui.form.on("Branch Visit Review", {
 			render_checklist(frm, frm.doc.template);
 		}
 	},
+	department(frm) {
+		render_status_flow(frm);
+		render_checklist(frm, frm.doc.template || "");
+	},
 	overall_assessment(frm) {
 		update_overall_badge(frm);
 	},
@@ -958,13 +962,16 @@ function render_checklist(frm, template) {
 				leadership: active_tab === "leadership" ? "active" : "",
 			};
 
+			let checklist_department = (frm.doc.department || "").toString().trim().toLowerCase();
+			let is_admin_dept = checklist_department === "admin" || checklist_department === "administration";
 			let review_tab_label = "Review Checklist";
-			let show_branch_tab = (frm.doc.branch_is === "Existing" && (frm.doc.visited_by || has_branch_items));
-			if (show_branch_tab) {
+			let has_branch_checklist = (frm.doc.branch_is === "Existing" && (frm.doc.visited_by || has_branch_items));
+			let show_branch_tab = !is_admin_dept && has_branch_checklist;
+			if (has_branch_checklist) {
 				review_tab_label = "Visiter checklist";
 			}
 			let review_tab_content = checklist_html;
-			if (show_branch_tab && branch_checklist_html) {
+			if (has_branch_checklist && branch_checklist_html) {
 				review_tab_content += "<div class='category-header' style='margin-top:18px;'><h5>BM Checklist</h5></div>" + branch_checklist_html;
 			}
 
@@ -973,15 +980,21 @@ function render_checklist(frm, template) {
 			if (show_branch_tab) {
 				tabs_html += "<li><a class='tab-branch' style='cursor:pointer;'>Branch Checklist</a></li>";
 			}
-			tabs_html += "<li class='" + li_active.action + "'><a class='tab-action' style='cursor:pointer;'>Action Items</a></li>";
-			tabs_html += "<li class='" + li_active.leadership + "'><a class='tab-leadership' style='cursor:pointer;'>Leadership Assessment</a></li>";
-			tabs_html += "</ul>" + overall_html + "</div>";
+			if (!is_admin_dept) {
+				tabs_html += "<li class='" + li_active.action + "'><a class='tab-action' style='cursor:pointer;'>Action Items</a></li>";
+				tabs_html += "<li class='" + li_active.leadership + "'><a class='tab-leadership' style='cursor:pointer;'>Leadership Assessment</a></li>";
+			}
+			tabs_html += "</ul>" + (is_admin_dept ? "" : overall_html) + "</div>";
 			tabs_html += "<div class='tab-content-review' style='display:" + (active_tab === "review" ? "block" : "none") + ";'>" + review_tab_content + "</div>";
 			if (show_branch_tab) {
 				tabs_html += "<div class='tab-content-branch' style='display:none;'>" + (branch_checklist_html || "<div style='padding:12px;color:#6c7680;'>No items</div>") + "</div>";
 			}
-			tabs_html += "<div class='tab-content-action' style='display:" + (active_tab === "action" ? "block" : "none") + ";'>" + action_html + "</div>";
-			tabs_html += "<div class='tab-content-leadership' style='display:" + (active_tab === "leadership" ? "block" : "none") + ";'>" + leadership_html + "</div></div>";
+			if (!is_admin_dept) {
+				tabs_html += "<div class='tab-content-action' style='display:" + (active_tab === "action" ? "block" : "none") + ";'>" + action_html + "</div>";
+				tabs_html += "<div class='tab-content-leadership' style='display:" + (active_tab === "leadership" ? "block" : "none") + ";'>" + leadership_html + "</div></div>";
+			} else {
+				tabs_html += "</div>";
+			}
 
 			frm.fields_dict.checklist.$wrapper.html(tabs_html);
 
