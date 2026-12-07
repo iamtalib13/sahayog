@@ -250,7 +250,13 @@ class BranchScoreCard(Document):
         com_visit_closure_days = None
 
         if clean_month and sol_id:
-            audit_doc_name = frappe.db.get_value("Audit and Compliance", {"sol_id": sol_id}, "name")
+            audit_doc_name = None
+            if year_val:
+                audit_doc_name = frappe.db.get_value(
+                    "Audit and Compliance", {"sol_id": sol_id, "year": year_val}, "name"
+                )
+            if not audit_doc_name:
+                audit_doc_name = frappe.db.get_value("Audit and Compliance", {"sol_id": sol_id}, "name")
             
             if audit_doc_name:
                 audit_doc = frappe.get_doc("Audit and Compliance", audit_doc_name)
