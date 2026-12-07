@@ -2096,10 +2096,12 @@ TRAINER_REPORT_COLUMNS = [
     {"key": "inprogress", "label": "In Progress"},
     {"key": "completed", "label": "Completed"},
     {"key": "pending", "label": "Pending"},
+    {"key": "cancelled", "label": "Cancelled/Rescheduled"},
     {"key": "overdue", "label": "Overdue"},
     {"key": "participants", "label": "Participants"},
     {"key": "hours", "label": "Training Hours"},
     {"key": "man_days", "label": "Man Days"},
+    {"key": "completion_pct", "label": "Completion %"},
 ]
 
 
@@ -2141,7 +2143,8 @@ def get_trainer_performance_report(
     where = " AND ".join(conds)
 
     trainings = frappe.db.sql(
-        "SELECT t.name, t.training_program, t.from_date, t.to_date, t.trainer, "
+        "SELECT t.name, t.training_program, t.from_date, t.to_date, "
+        "t.start_time, t.end_time, t.trainer, "
         "t.program_duration_hours, t.training_delivered, t.attendance_marked, "
         "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, "
         "t.number_of_participants, t.number_of_participants_attended "
@@ -2172,30 +2175,57 @@ def get_trainer_performance_report(
             continue
         a = agg.setdefault(trainer, {
             "total": 0, "upcoming": 0, "inprogress": 0, "completed": 0,
-            "pending": 0, "overdue": 0, "participants": 0, "hours": 0.0,
-            "completed_hours": 0.0,
+            "pending": 0, "cancelled": 0, "overdue": 0, "participants": 0,
+            "hours": 0.0, "completed_hours": 0.0,
         })
         a["total"] += 1
         status = t.status or get_training_status(_row_tag(t))
         end_str = str(t.to_date or t.from_date or "")[:10]
+        # Keep lifecycle statuses out of the generic "Pending" bucket so
+        # cancelled / postponed / rescheduled programmes are visible separately.
         if status == "Completed":
             a["completed"] += 1
         elif status == "In Progress":
             a["inprogress"] += 1
         elif status == "Upcoming":
             a["upcoming"] += 1
+        elif status in ("Cancelled", "Postponed", "Rescheduled"):
+            a["cancelled"] += 1
         else:
             a["pending"] += 1
-        if end_str and end_str < today_str and status != "Completed":
+        # A cancelled / postponed / rescheduled programme must never be marked
+        # overdue against the trainer.
+        if (
+            end_str
+            and end_str < today_str
+            and status not in ("Completed", "Cancelled", "Postponed", "Rescheduled")
+        ):
             a["overdue"] += 1
         p_cnt = pcounts.get(t.name, 0)
         if not p_cnt:
             p_cnt = int(t.number_of_participants_attended or t.number_of_participants or 0)
         a["participants"] += p_cnt
         try:
+            _days = (
+                frappe.utils.getdate(end_str)
+                - frappe.utils.getdate(str(t.from_date or "")[:10])
+            ).days + 1
+            if _days < 1:
+                _days = 1
+        except Exception:
+            _days = 1
+        try:
             _trn_hours = float(t.program_duration_hours or 0)
         except (TypeError, ValueError):
             _trn_hours = 0.0
+        # Some completed programmes have no stored duration but do have
+        # start/end times — derive hours from them (same fallback as Adherence).
+        if not _trn_hours:
+            _dur = _training_hours(t.start_time, t.end_time, _days)
+            try:
+                _trn_hours = float(_dur) if _dur not in ("", None) else 0.0
+            except (TypeError, ValueError):
+                _trn_hours = 0.0
         a["hours"] += _trn_hours
         # Man Days are earned only by Completed programs.
         if status == "Completed":
@@ -2207,14 +2237,28 @@ def get_trainer_performance_report(
     for emp_id, e in emp_data.items():
         if getattr(e, "employee_name", ""):
             emp_by_name[e.employee_name] = e
+    branch_codes = {
+        (getattr(e, "sahayog_branch", "") or "") for e in emp_data.values()
+    }
+    branch_codes.discard("")
+    branch_meta = _branch_meta(branch_codes)
 
     out = []
     for name, a in agg.items():
         tid = trainer_ids.get(name) or ""
         e = emp_data.get(tid) if tid else emp_by_name.get(name)
         branch_code = (getattr(e, "sahayog_branch", "") or "") if e else ""
+        bm = branch_meta.get(branch_code)
+        # Show "code - Branch Name" (readable); fall back to the raw code or
+        # blank when the trainer cannot be resolved to an Employee.
+        branch_label = (
+            f"{branch_code} - {bm.branch}" if bm and getattr(bm, "branch", "") else branch_code
+        )
         hours = round(a["hours"], 1)
         completed_hours = round(a["completed_hours"], 1)
+        completion_pct = round(a["completed"] * 100.0 / a["total"], 1) if a["total"] else 0
+        if float(completion_pct).is_integer():
+            completion_pct = int(completion_pct)
         try:
             # Man Days = completed-programme hours / 8; incomplete programmes
             # contribute 0 (so a trainer with no completed training shows 0).
@@ -2228,16 +2272,18 @@ def get_trainer_performance_report(
         out.append({
             "trainer_id": tid,
             "trainer_name": name,
-            "branch": branch_code,
+            "branch": branch_label,
             "total": a["total"],
             "upcoming": a["upcoming"],
             "inprogress": a["inprogress"],
             "completed": a["completed"],
             "pending": a["pending"],
+            "cancelled": a["cancelled"],
             "overdue": a["overdue"],
             "participants": a["participants"],
             "hours": int(hours) if float(hours).is_integer() else hours,
             "man_days": _trn_man_days,
+            "completion_pct": completion_pct,
         })
     out.sort(key=lambda r: (-r["total"], r["trainer_name"]))
 
