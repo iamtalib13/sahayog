@@ -2013,6 +2013,7 @@ def get_adherence_report(
             invited = attended
 
         status = t.status or get_training_status(_row_tag(t))
+        is_completed = status == "Completed"
         geos = geo_map.get(t.name, [])
         codes = [g["branch"] for g in geos if g["branch"]] or ([t.branch] if t.branch else [])
         try:
@@ -2031,12 +2032,17 @@ def get_adherence_report(
                 _adh_dur = int(_adh_hrs) if _adh_hrs and float(_adh_hrs).is_integer() else (_adh_hrs or "")
             except (TypeError, ValueError):
                 _adh_dur = ""
-        try:
-            _adh_man_day = (float(_adh_dur) / 8) if _adh_dur not in ("", None) else ""
-            if _adh_man_day != "" and float(_adh_man_day).is_integer():
-                _adh_man_day = int(_adh_man_day)
-        except (TypeError, ValueError):
-            _adh_man_day = ""
+        # Trainer Man Day counts only for Completed programs; any other status
+        # (In Progress / Pending / Upcoming / Postponed / Cancelled) shows 0.
+        if is_completed:
+            try:
+                _adh_man_day = (float(_adh_dur) / 8) if _adh_dur not in ("", None) else ""
+                if _adh_man_day != "" and float(_adh_man_day).is_integer():
+                    _adh_man_day = int(_adh_man_day)
+            except (TypeError, ValueError):
+                _adh_man_day = ""
+        else:
+            _adh_man_day = 0
         out.append({
             "s_no": seq,
             "facilitator_name": t.trainer or "",
@@ -2066,7 +2072,8 @@ def get_adherence_report(
             "absentee_pct": round(absent * 100 / invited, 1) if invited else "",
             "training_remark": t.trainer_remarks or "",
             "budget_amount": t.budget_amount or "",
-            "training_costing": t.actual_expense or "",
+            # Actual expenditure is reported only against Completed programs.
+            "training_costing": (t.actual_expense or "") if is_completed else 0,
             "costing_remark": "",
         })
     return {"columns": ADHERENCE_REPORT_COLUMNS, "rows": out, "total": total}
@@ -2171,6 +2178,7 @@ def get_trainer_performance_report(
         a = agg.setdefault(trainer, {
             "total": 0, "upcoming": 0, "inprogress": 0, "completed": 0,
             "pending": 0, "overdue": 0, "participants": 0, "hours": 0.0,
+            "completed_hours": 0.0,
         })
         a["total"] += 1
         status = t.status or get_training_status(_row_tag(t))
@@ -2190,9 +2198,13 @@ def get_trainer_performance_report(
             p_cnt = int(t.number_of_participants_attended or t.number_of_participants or 0)
         a["participants"] += p_cnt
         try:
-            a["hours"] += float(t.program_duration_hours or 0)
+            _trn_hours = float(t.program_duration_hours or 0)
         except (TypeError, ValueError):
-            pass
+            _trn_hours = 0.0
+        a["hours"] += _trn_hours
+        # Man Days are earned only by Completed programs.
+        if status == "Completed":
+            a["completed_hours"] += _trn_hours
 
     trainer_ids = _trainer_ids([_row_tag({"trainer": name}) for name in agg])
     emp_data = _employee_master({tid for tid in trainer_ids.values() if tid})
@@ -2207,8 +2219,11 @@ def get_trainer_performance_report(
         e = emp_data.get(tid) if tid else emp_by_name.get(name)
         branch_code = (getattr(e, "sahayog_branch", "") or "") if e else ""
         hours = round(a["hours"], 1)
+        completed_hours = round(a["completed_hours"], 1)
         try:
-            _trn_man_days = (hours / 8) if hours not in ("", None) else ""
+            # Man Days = completed-programme hours / 8; incomplete programmes
+            # contribute 0 (so a trainer with no completed training shows 0).
+            _trn_man_days = (completed_hours / 8) if completed_hours not in ("", None) else ""
             if _trn_man_days != "" and float(_trn_man_days).is_integer():
                 _trn_man_days = int(_trn_man_days)
             else:
