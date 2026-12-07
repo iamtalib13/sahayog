@@ -863,6 +863,75 @@ def _get_employee_holiday_dates(employee, from_date, to_date):
     import re
     return {str(h.holiday_date): re.sub(r'<[^>]+>', '', h.description or '').strip() for h in holidays}
 
+
+def get_sandwiched_holidays(employee, from_date, to_date, doj=None, lwd=None,
+                            holiday_dates=None, attendance=None):
+    """Holiday/weekly-off dates sandwiched between two absent working days.
+
+    HR sandwich rule: if the nearest working day before and after a holiday
+    (or Sunday) are both absent, the holiday itself counts as LOP. A submitted
+    attendance/leave record on the holiday keeps it paid, and an approved
+    leave/regularization on either side breaks the sandwich automatically.
+
+    `attendance` may be passed as {date_str: status} to avoid extra queries
+    (the attendance report already has the data). Returns a set of date
+    strings (YYYY-MM-DD).
+    """
+    start = getdate(from_date)
+    end = getdate(to_date)
+    today = getdate(nowdate())
+    win_start = max(start, getdate(doj)) if doj else start
+    win_end = min(end, today)
+    if lwd:
+        win_end = min(win_end, getdate(lwd))
+    if win_end < win_start:
+        return set()
+
+    if holiday_dates is None:
+        holiday_dates = _get_employee_holiday_dates(employee, win_start, win_end)
+    off_dates = {str(d) for d in holiday_dates}
+
+    if attendance is None:
+        rows = frappe.db.sql(
+            """SELECT attendance_date, status FROM `tabAttendance`
+               WHERE employee=%s AND attendance_date BETWEEN %s AND %s
+                 AND docstatus = 1""",
+            (employee, win_start, win_end), as_dict=True,
+        )
+        attendance = {str(r.attendance_date): r.status for r in rows}
+    else:
+        attendance = {str(k): v for k, v in attendance.items()}
+
+    def is_off(day):
+        return day.weekday() == 6 or str(day) in off_dates
+
+    def is_absent(day):
+        key = str(day)
+        if key in attendance:
+            return attendance[key] == "Absent"
+        return not is_off(day)
+
+    days = []
+    day = win_start
+    while day <= win_end:
+        days.append(day)
+        day = add_days(day, 1)
+
+    sandwiched = set()
+    for i, day in enumerate(days):
+        # Only untouched off-days; a submitted record (leave/regularization)
+        # on the holiday itself keeps it paid.
+        if not is_off(day) or str(day) in attendance:
+            continue
+        prev_work = next((days[j] for j in range(i - 1, -1, -1)
+                          if not is_off(days[j])), None)
+        next_work = next((days[j] for j in range(i + 1, len(days))
+                          if not is_off(days[j])), None)
+        if prev_work and next_work and is_absent(prev_work) and is_absent(next_work):
+            sandwiched.add(str(day))
+    return sandwiched
+
+
 @frappe.whitelist()
 def get_employee_calendar(employee, month, year):
     """Fetch attendance and leave history for a specific employee and month."""
