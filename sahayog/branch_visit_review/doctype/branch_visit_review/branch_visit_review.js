@@ -963,6 +963,10 @@ function render_checklist(frm, template) {
 			if (show_branch_tab) {
 				review_tab_label = "Visiter checklist";
 			}
+			let review_tab_content = checklist_html;
+			if (show_branch_tab && branch_checklist_html) {
+				review_tab_content += "<div class='category-header' style='margin-top:18px;'><h5>BM Checklist</h5></div>" + branch_checklist_html;
+			}
 
 			let tabs_html = "<div class='bvr-tabs'><div class='bvr-tab-bar'><ul class='nav nav-tabs'>";
 			tabs_html += "<li class='" + li_active.review + "'><a class='tab-review' style='cursor:pointer;'>" + review_tab_label + "</a></li>";
@@ -972,7 +976,7 @@ function render_checklist(frm, template) {
 			tabs_html += "<li class='" + li_active.action + "'><a class='tab-action' style='cursor:pointer;'>Action Items</a></li>";
 			tabs_html += "<li class='" + li_active.leadership + "'><a class='tab-leadership' style='cursor:pointer;'>Leadership Assessment</a></li>";
 			tabs_html += "</ul>" + overall_html + "</div>";
-			tabs_html += "<div class='tab-content-review' style='display:" + (active_tab === "review" ? "block" : "none") + ";'>" + checklist_html + "</div>";
+			tabs_html += "<div class='tab-content-review' style='display:" + (active_tab === "review" ? "block" : "none") + ";'>" + review_tab_content + "</div>";
 			if (show_branch_tab) {
 				tabs_html += "<div class='tab-content-branch' style='display:none;'>" + (branch_checklist_html || "<div style='padding:12px;color:#6c7680;'>No items</div>") + "</div>";
 			}
