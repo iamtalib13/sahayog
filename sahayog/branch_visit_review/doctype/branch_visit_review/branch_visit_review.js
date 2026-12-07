@@ -714,7 +714,7 @@ function render_checklist(frm, template) {
 							if (is_branch_tab) {
 								thead += "<th style='width:100px;'>QTY</th><th style='width:140px;'>Condition</th>";
 							}
-							thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:36px;'></th></tr></thead>";
+							thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:100px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead>";
 							html += "<table class='category-table' data-category='" + safe_cat + "'>" + thead + "<tbody>";
 							grouped[cat].forEach(function (row) {
 								let i = row._idx;
@@ -777,7 +777,7 @@ function render_checklist(frm, template) {
 									html += "<td><input type='number' class='form-control branch-qty-input' data-parameter='" + i + "' placeholder='QTY' min='0' step='1' value='" + bvr_escape(saved_qty) + "'></td>";
 									html += "<td>" + cond_html + "</td>";
 								}
-								html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td style='width:36px;'></td></tr>";
+								html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span title='Raise ticket'>&#9998;</span></td><td style='width:36px;'></td></tr>";
 								sr++;
 							});
 							html += "</tbody></table>";
@@ -816,7 +816,7 @@ function render_checklist(frm, template) {
 						if (show_bm_input) {
 							additional_thead += "<th style='width:180px;'>BM Observation</th>";
 						}
-						additional_thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:36px;'></th></tr></thead><tbody>";
+						additional_thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:100px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead><tbody>";
 						checklist_html += additional_thead;
 						custom_items.forEach(function (resp) {
 							let custom_i = all_items.length;
@@ -838,7 +838,7 @@ function render_checklist(frm, template) {
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
 							}
-							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td style='width:36px;'></td></tr>";
+							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span title='Raise ticket'>&#9998;</span></td><td style='width:36px;'></td></tr>";
 							sr++;
 							all_items.push(resp);
 						});
