@@ -34,13 +34,24 @@ function make_form_sidebar_collapsible(frm) {
 	let $page = $(frm.page.wrapper);
 	let $sidebar_wrapper = $page.find(".layout-side-section");
 	if (!$sidebar_wrapper.length) return;
+	let $layout_main = $sidebar_wrapper.closest(".layout-main");
 
 	if (!$("#bvr-sidebar-collapse-style").length) {
-		$("head").append("<style id='bvr-sidebar-collapse-style'>.layout-side-section.bvr-sidebar-collapsed { display: none !important; }</style>");
+		$("head").append(`
+			<style id='bvr-sidebar-collapse-style'>
+				.layout-side-section.bvr-sidebar-collapsed { display: none !important; }
+				.layout-main.bvr-sidebar-collapsed .layout-main-section-wrapper {
+					width: 100% !important;
+					max-width: 100% !important;
+					flex: 0 0 100% !important;
+				}
+			</style>
+		`);
 	}
 
 	if (!$sidebar_wrapper.data("bvr-sidebar-collapsible")) {
 		$sidebar_wrapper.addClass("bvr-sidebar-collapsed");
+		$layout_main.addClass("bvr-sidebar-collapsed");
 		$sidebar_wrapper.data("bvr-sidebar-collapsible", true);
 	}
 	let collapsed = $sidebar_wrapper.hasClass("bvr-sidebar-collapsed");
@@ -55,6 +66,7 @@ function make_form_sidebar_collapsible(frm) {
 		e.preventDefault();
 		let collapsed = !$sidebar_wrapper.hasClass("bvr-sidebar-collapsed");
 		$sidebar_wrapper.toggleClass("bvr-sidebar-collapsed", collapsed);
+		$layout_main.toggleClass("bvr-sidebar-collapsed", collapsed);
 		$toggle.attr("aria-expanded", collapsed ? "false" : "true");
 		if (frm.page && frm.page.update_sidebar_icon) {
 			frm.page.update_sidebar_icon();
