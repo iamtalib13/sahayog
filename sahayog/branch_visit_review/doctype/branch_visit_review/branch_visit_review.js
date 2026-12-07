@@ -644,7 +644,8 @@ function open_action_item_quick_form(frm, idx, item) {
 	let $emp_dd = $emp_wrapper.find(".employee-dropdown");
 
 	let label_for = function (emp) {
-		return emp.employee_name ? emp.employee_name + " (" + emp.name + ")" : emp.name;
+		let display_name = emp.user_name || emp.full_name || emp.employee_name || emp.name;
+		return display_name ? display_name + "(" + emp.name + ")" : emp.name;
 	};
 	let set_responsible = function (value) {
 		if (responsible_field) responsible_field.set_value(value || "");
