@@ -2716,19 +2716,12 @@ def get_trainer_options(enabled_only=True):
 
 
 @frappe.whitelist()
-def get_agent_options(enabled_only=True):
-    """SwayamSevikas to pick as participants in the Add Training form.
-    Filters by agent_status = 'live' (case-insensitive) when enabled_only is truthy.
+def get_agent_options(enabled_only=False):
+    """All SwayamSevikas to pick as participants in the Add Training form.
+
+    No status filter — agents of every status can be searched and added.
+    ``enabled_only`` is kept for backward compatibility and is ignored.
     """
-    if enabled_only:
-        # Live agents only. Status vocabulary differs across sites
-        # ('live' vs 'active'), so accept both; closed/inactive stay out.
-        rows = frappe.db.sql(
-            "SELECT name, agent_name, branch_name FROM `tabAgent` "
-            "WHERE LOWER(TRIM(agent_status)) IN ('live', 'active') ORDER BY agent_name ASC",
-            as_dict=True,
-        )
-        return rows
     return frappe.db.get_all(
         "Agent",
         fields=["name", "agent_name", "branch_name"],
