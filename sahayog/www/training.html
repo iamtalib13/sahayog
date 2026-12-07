@@ -4438,8 +4438,7 @@
         color: var(--ink-1);
       }
       .more-modal {
-        width: 420px;
-        max-width: 92vw;
+        width: min(560px, 94vw);
       }
       .more-body {
         display: flex;
@@ -4448,10 +4447,10 @@
       }
       .more-row {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 8px;
         width: 100%;
-        padding: 8px 10px;
+        padding: 9px 10px;
         border: 1px solid var(--border);
         border-radius: var(--radius-sm);
         background: var(--surface);
@@ -4471,29 +4470,24 @@
       }
       .more-row .more-title {
         min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
         font-size: 13px;
         font-weight: 500;
       }
       .more-row .more-sub {
         min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
         font-size: 11px;
-        color: var(--ink-3);
+        color: var(--ink-2);
       }
-      .more-row .more-time {
-        font-size: 11.5px;
-        color: var(--ink-3);
-        white-space: nowrap;
-      }
-      .more-row .more-status {
+      .more-row .more-schedule {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
         font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
+        color: var(--ink-2);
       }
       .form-row {
         display: grid;
@@ -9004,7 +8998,6 @@
             .forEach(function (ev) {
               var pal = chipPalette(ev);
               var st = pal.st;
-              var meta = pal.meta;
               var row = document.createElement("button");
               row.className = "more-row";
               /* Same colour strategy as calendar chips. */
@@ -9031,6 +9024,21 @@
                 if (di > tot) di = tot;
                 progName = progName + " · Day " + di + "/" + tot;
               }
+              var scheduleBits = [];
+              if (s) {
+                scheduleBits.push(
+                  fmtDMY(s) +
+                    (e && e !== s ? " → " + fmtDMY(e) : ""),
+                );
+              }
+              if (ev.time) {
+                scheduleBits.push(
+                  ev.time + (ev.end_time ? " – " + ev.end_time : ""),
+                );
+              }
+              if (ev.program_duration_hours)
+                scheduleBits.push(ev.program_duration_hours + " hrs");
+              if (ev.training_type) scheduleBits.push(ev.training_type);
               row.innerHTML =
                 statusBadgeHTML(st, false) +
                 '<span class="more-main">' +
@@ -9040,14 +9048,11 @@
                 (subBits.length
                   ? '<span class="more-sub">' + esc(subBits.join(" · ")) + "</span>"
                   : "") +
-                "</span>" +
-                '<span class="more-time">' +
-                esc(ev.time || "") +
-                "</span>" +
-                '<span class="more-status" style="color:' +
-                meta.color +
-                '">' +
-                meta.label +
+                (scheduleBits.length
+                  ? '<span class="more-schedule">' +
+                    esc(scheduleBits.join(" · ")) +
+                    "</span>"
+                  : "") +
                 "</span>";
               row.title = progName + " · " + (fmtDMY(evStart(ev)) + (evEnd(ev) && evEnd(ev) !== evStart(ev) ? " → " + fmtDMY(evEnd(ev)) : "")) + (subBits.length ? " — " + subBits.join(" · ") : "");
               row.addEventListener("click", function () {
