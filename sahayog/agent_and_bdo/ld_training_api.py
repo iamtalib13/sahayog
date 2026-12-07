@@ -2052,7 +2052,13 @@ def get_adherence_report(
             "duration_hours": _adh_dur,
             "man_day": _adh_man_day,
             "zone": t.zone or "",
-            "training_location": "; ".join(_branch_label(x) for x in codes),
+            # Branch label(s) when geographies/legacy branch exist; otherwise
+            # fall back to the actual venue stored on the Training record.
+            "training_location": (
+                "; ".join(_branch_label(x) for x in codes)
+                if codes
+                else (t.training_location or "")
+            ),
             "invitation_shared": "",
             "participants_invited": invited,
             "additional_invitation": "",
