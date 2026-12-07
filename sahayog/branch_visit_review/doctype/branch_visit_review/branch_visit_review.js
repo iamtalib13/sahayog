@@ -531,7 +531,7 @@ function open_action_item_quick_form(frm, idx, item) {
 	let default_tat = frappe.datetime.add_days(base_default, 15);
 
 	let fields = [
-		{ fieldname: "action_item", label: __("Action Item"), fieldtype: "Data", reqd: 1 },
+		{ fieldname: "action_item", label: __("Action Item"), fieldtype: "Small Text", reqd: 1 },
 		{ fieldname: "responsible", label: __("Responsible"), fieldtype: "Data" },
 		{ fieldname: "priority", label: __("Priority"), fieldtype: "Select", options: "High\nMedium\nLow", default: "Medium" },
 		{
