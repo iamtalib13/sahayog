@@ -1575,17 +1575,26 @@ def _trainer_ids(trainings):
 
 @frappe.whitelist()
 def get_mis_report(
-    month,
+    month=None,
     zone=None,
     region=None,
     district=None,
     branch=None,
     page=None,
     page_size=None,
+    from_date=None,
+    to_date=None,
 ):
-    """Participant-level monthly report matching the MIS Excel format.
+    """Participant-level report matching the MIS Excel format.
 
     One row per training participant (plus trainings with no participants yet).
+    Only Completed trainings are included (all 5 completion checks ticked);
+    Draft / Upcoming / In Progress / Pending / Postponed / Cancelled rows are
+    excluded.
+
+    Date window: pass ``from_date`` + ``to_date`` for a custom range (e.g. a
+    quarter), otherwise ``month`` (YYYY-MM) keeps the original single-month
+    behaviour.
 
     Pagination happens at the SQL level: rows are the Training Ø Training
     Participant join (LEFT JOIN so trainings without participants still yield
@@ -1594,23 +1603,44 @@ def get_mis_report(
     """
     if not (_is_admin() or _is_trainer()):
         frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
-    parts = str(month or "").split("-")
-    if len(parts) != 2:
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    try:
-        year, mm = int(parts[0]), int(parts[1])
-    except (TypeError, ValueError):
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    if mm < 1 or mm > 12:
-        frappe.throw(_("Month must be between 01 and 12."))
-    last_day = calendar.monthrange(year, mm)[1]
-    start = f"{year}-{mm:02d}-01"
-    end = f"{year}-{mm:02d}-{last_day}"
+
+    if from_date or to_date:
+        if not from_date or not to_date:
+            frappe.throw(_("Both From Date and To Date are required."))
+        try:
+            start_date = frappe.utils.getdate(from_date)
+            end_date = frappe.utils.getdate(to_date)
+        except Exception:
+            frappe.throw(_("From Date and To Date must be valid dates."))
+        if end_date < start_date:
+            frappe.throw(_("To Date cannot be before From Date."))
+        start = str(start_date)[:10]
+        end = str(end_date)[:10]
+    else:
+        parts = str(month or "").split("-")
+        if len(parts) != 2:
+            frappe.throw(_("Month is required in YYYY-MM format."))
+        try:
+            year, mm = int(parts[0]), int(parts[1])
+        except (TypeError, ValueError):
+            frappe.throw(_("Month is required in YYYY-MM format."))
+        if mm < 1 or mm > 12:
+            frappe.throw(_("Month must be between 01 and 12."))
+        last_day = calendar.monthrange(year, mm)[1]
+        start = f"{year}-{mm:02d}-01"
+        end = f"{year}-{mm:02d}-{last_day}"
 
     conds = [
         "t.docstatus < 2",
         "t.from_date <= %(end)s",
         "COALESCE(t.to_date, t.from_date) >= %(start)s",
+        # Completed trainings only: all five completion checkpoints ticked.
+        # This also excludes Postponed/Cancelled rows (they never have checks).
+        "t.training_delivered = 1",
+        "t.attendance_marked = 1",
+        "t.pre_assessment_taken = 1",
+        "t.post_assessment_taken = 1",
+        "t.feedback_taken = 1",
     ]
     params = {"start": start, "end": end}
     for col in ("zone", "region", "district", "branch"):
