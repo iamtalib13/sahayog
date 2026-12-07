@@ -463,7 +463,7 @@ function bvr_escape(value) {
 	return (value || "").toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function open_action_item_dialog(frm, idx, item) {
+function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 	let is_add = idx === null || idx === undefined;
 	$(".bvr-modal-overlay").remove();
 
@@ -500,7 +500,7 @@ function open_action_item_dialog(frm, idx, item) {
 	let modal_html = "";
 	modal_html += "<div class='bvr-modal-overlay'>";
 	modal_html += "<div class='bvr-modal'>";
-	modal_html += "<div class='bvr-modal-header'><h5>" + (is_add ? "Add Action Item" : "Edit Action Item");
+	modal_html += "<div class='bvr-modal-header'><h5>" + (is_add && !force_edit_title ? "Add Action Item" : "Edit Action Item");
 	if (item.sahayog_ticket) {
 		let tlink = frappe.utils.get_form_link
 			? frappe.utils.get_form_link("Sahayog Ticket", item.sahayog_ticket)
@@ -777,7 +777,7 @@ function render_checklist(frm, template) {
 									html += "<td><input type='number' class='form-control branch-qty-input' data-parameter='" + i + "' placeholder='QTY' min='0' step='1' value='" + bvr_escape(saved_qty) + "'></td>";
 									html += "<td>" + cond_html + "</td>";
 								}
-								html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span title='Raise ticket'>&#9998;</span></td><td style='width:36px;'></td></tr>";
+								html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
 								sr++;
 							});
 							html += "</tbody></table>";
@@ -838,7 +838,7 @@ function render_checklist(frm, template) {
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
 							}
-							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span title='Raise ticket'>&#9998;</span></td><td style='width:36px;'></td></tr>";
+							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
 							sr++;
 							all_items.push(resp);
 						});
@@ -1180,6 +1180,26 @@ function render_checklist(frm, template) {
 					frm.refresh_field("action_items");
 				}
 				$row.remove();
+			});
+
+			frm.fields_dict.checklist.$wrapper.off("click.bvr-raise-ticket").on("click.bvr-raise-ticket", ".raise-ticket", function (e) {
+				e.stopPropagation();
+				let $this = $(this);
+				let $row = $this.closest("tr");
+				let parameter = $row.find(".observation-remark-input").attr("data-parameter-name") || "";
+				let action_items = frm.doc.action_items || [];
+				let match_idx = action_items.findIndex(function (item) {
+					return ((item.action_item || "").trim() === (parameter || "").trim()) && (item.action_item || "").trim();
+				});
+				if (match_idx > -1) {
+					open_action_item_dialog(frm, match_idx, action_items[match_idx]);
+				} else {
+					open_action_item_dialog(frm, null, {
+						action_item: parameter || "",
+						priority: "Medium",
+						status: "Open",
+					}, true);
+				}
 			});
 
 			frm.fields_dict.checklist.$wrapper.off("click.bvr-edit").on("click.bvr-edit", ".action-row-edit", function (e) {
