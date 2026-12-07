@@ -28,8 +28,51 @@ function log_matching_branch_visit_template(frm) {
 	});
 }
 
+function make_form_sidebar_collapsible(frm) {
+	if (!frm.page || !frm.page.wrapper) return;
+
+	let $page = $(frm.page.wrapper);
+	let $sidebar_wrapper = $page.find(".layout-side-section");
+	if (!$sidebar_wrapper.length) return;
+
+	if (!$("#bvr-sidebar-collapse-style").length) {
+		$("head").append("<style id='bvr-sidebar-collapse-style'>.layout-side-section.bvr-sidebar-collapsed { display: none !important; }</style>");
+	}
+
+	if (!$sidebar_wrapper.data("bvr-sidebar-collapsible")) {
+		$sidebar_wrapper.addClass("bvr-sidebar-collapsed");
+		$sidebar_wrapper.data("bvr-sidebar-collapsible", true);
+	}
+	let collapsed = $sidebar_wrapper.hasClass("bvr-sidebar-collapsed");
+
+	let $toggle = $(".page-head").find(".sidebar-toggle-btn").last();
+	if (!$toggle.length) return;
+	$toggle.attr("title", __("Toggle Sidebar"));
+	$toggle.attr("aria-label", __("Toggle Sidebar"));
+	$toggle.attr("aria-expanded", collapsed ? "false" : "true");
+	$toggle.off("click").off("click.bvr-sidebar-collapse");
+	$toggle.on("click.bvr-sidebar-collapse", function (e) {
+		e.preventDefault();
+		let collapsed = !$sidebar_wrapper.hasClass("bvr-sidebar-collapsed");
+		$sidebar_wrapper.toggleClass("bvr-sidebar-collapsed", collapsed);
+		$toggle.attr("aria-expanded", collapsed ? "false" : "true");
+		if (frm.page && frm.page.update_sidebar_icon) {
+			frm.page.update_sidebar_icon();
+		}
+	});
+
+	// cleanup earlier attachments-only collapse injection
+	$("#bvr-attachments-collapse-style").remove();
+	$("#bvr-hide-attachments-style").remove();
+	$sidebar_wrapper.find(".form-attachments").removeClass("bvr-attachments-collapsed");
+	if (frm.page && frm.page.update_sidebar_icon) {
+		frm.page.update_sidebar_icon();
+	}
+}
+
 frappe.ui.form.on("Branch Visit Review", {
 	refresh(frm) {
+		make_form_sidebar_collapsible(frm);
 		const is_admin = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
 		frm.set_df_property("status", "hidden", is_admin ? 0 : 1);
 		if (frappe.session.user !== "Administrator") {
