@@ -925,6 +925,95 @@
         margin: 0 4px;
       }
 
+      /* Calendar color-mode toggle (sits at the right edge of the status bar) */
+      .status-summary .legend-toggle {
+        margin-left: auto;
+      }
+      .legend-toggle {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .legend-toggle button {
+        padding: 2px 8px;
+        font-size: 11px;
+        background: transparent;
+        color: var(--ink-2);
+        line-height: 1.4;
+      }
+      .legend-toggle button.active {
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+        font-weight: 600;
+      }
+      /* Button that opens the program-colour legend dialog */
+      .status-summary .prog-legend-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-left: 6px;
+        padding: 2px 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink-2);
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1.4;
+        white-space: nowrap;
+      }
+      .status-summary .prog-legend-btn:hover {
+        background: var(--surface-2);
+      }
+      .prog-legend-btn svg {
+        width: 12px;
+        height: 12px;
+      }
+      .prog-legend-list {
+        padding: 4px 12px 12px;
+        max-height: 62vh;
+        overflow-y: auto;
+      }
+      .prog-legend-row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 8px;
+        border-radius: 6px;
+        font-size: 12.5px;
+      }
+      .prog-legend-row:hover {
+        background: var(--surface-2);
+      }
+      .prog-legend-swatch {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        flex-shrink: 0;
+        box-shadow: inset 0 0 0 1px rgba(16, 24, 40, 0.12);
+      }
+      .prog-legend-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ink-1);
+        font-weight: 500;
+      }
+      .prog-legend-count {
+        flex-shrink: 0;
+        color: var(--ink-3);
+        font-size: 11.5px;
+      }
+      .prog-legend-hint {
+        padding: 2px 8px 8px;
+        color: var(--ink-3);
+        font-size: 11px;
+        line-height: 1.45;
+      }
+
       /* Calendar body */
       .cal-body {
         flex: 1;
@@ -1146,6 +1235,69 @@
       .month-grid .day-cell {
         padding: 6px;
         gap: 4px;
+      }
+      /* One row per week so multi-day trainings can render as a single
+         continuous band instead of repeated per-day chips. */
+      .week-row {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 1px;
+        position: relative;
+        min-height: 96px;
+      }
+      .week-bands {
+        position: absolute;
+        left: 0;
+        right: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .week-band {
+        position: absolute;
+        height: 16px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 3px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        cursor: pointer;
+        pointer-events: auto;
+        border-left: 3px solid transparent;
+        box-sizing: border-box;
+      }
+      .week-band-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 1;
+        min-width: 0;
+      }
+      .week-band-edge {
+        flex-shrink: 0;
+        font-size: 9px;
+        opacity: 0.8;
+      }
+      .day-span-space {
+        flex: 0 0 auto;
+      }
+      .event-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 12px;
+        height: 12px;
+        padding: 0 2px;
+        border-radius: 3px;
+        font-size: 9px;
+        font-weight: 800;
+        color: #fff;
+        flex-shrink: 0;
+        line-height: 1;
       }
       .event-more {
         font-size: 11px;
@@ -4611,6 +4763,9 @@
           min-height: 64px;
           padding: 4px;
         }
+        .week-row {
+          min-height: 64px;
+        }
         .event-chip-time,
         .event-chip .status-dot {
           display: none;
@@ -5326,6 +5481,9 @@
           min-height: 58px;
           padding: 3px;
           gap: 3px;
+        }
+        .week-row {
+          min-height: 58px;
         }
         .day-num {
           width: 20px;
@@ -6546,6 +6704,31 @@
       </div>
     </div>
 
+    <!-- Modal: program colour legend (which program uses which colour) -->
+    <div class="modal-wrap" id="programLegendModal">
+      <div class="modal" style="width:min(460px, 94vw)">
+        <div class="modal-head">
+          <h3 id="programLegendTitle">Programs</h3>
+          <button class="modal-close" id="programLegendClose" title="Close">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              width="16"
+              height="16"
+            >
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="prog-legend-hint" id="programLegendHint"></div>
+        <div class="prog-legend-list" id="programLegendBody"></div>
+      </div>
+    </div>
+
     <!-- Modal: trainer consolidated dashboard -->
     <div class="modal-wrap" id="trainerDashModal">
       <div class="modal" style="width:min(960px, 96vw);max-height:90vh;">
@@ -7313,23 +7496,136 @@
           cancelled: { color: "#b91c1c", soft: "#fef2f2", label: "Cancelled" },
           postponed: { color: "#b45309", soft: "#fff7ed", label: "Postponed" },
         };
+        var STATUS_ICON = {
+          draft: "✎",
+          upcoming: "●",
+          inprogress: "▶",
+          completed: "✓",
+          pending: "○",
+          rescheduled: "↻",
+          cancelled: "✕",
+          postponed: "❙❙",
+        };
         var PROGRAM_COLORS = [
-          { soft: "#e0f2fe", color: "#0284c7" },
-          { soft: "#dcfce7", color: "#16a34a" },
-          { soft: "#fce7f3", color: "#db2777" },
-          { soft: "#ede9fe", color: "#7c3aed" },
-          { soft: "#ffedd5", color: "#ea580c" },
-          { soft: "#ccfbf1", color: "#0d9488" },
-          { soft: "#fee2e2", color: "#dc2626" },
-          { soft: "#e0e7ff", color: "#4f46e5" },
-          { soft: "#f3f4f6", color: "#4b5563" },
+          { soft: "#e0f2fe", color: "#0369a1" }, // sky
+          { soft: "#dbeafe", color: "#1d4ed8" }, // blue
+          { soft: "#e0e7ff", color: "#4338ca" }, // indigo
+          { soft: "#ede9fe", color: "#7c3aed" }, // violet
+          { soft: "#fae8ff", color: "#c026d3" }, // fuchsia
+          { soft: "#fce7f3", color: "#db2777" }, // pink
+          { soft: "#ffe4e6", color: "#e11d48" }, // rose
+          { soft: "#fee2e2", color: "#dc2626" }, // red
+          { soft: "#ffedd5", color: "#ea580c" }, // orange
+          { soft: "#fef3c7", color: "#d97706" }, // amber
+          { soft: "#ecfccb", color: "#65a30d" }, // lime
+          { soft: "#dcfce7", color: "#16a34a" }, // green
+          { soft: "#ccfbf1", color: "#0f766e" }, // teal
+          { soft: "#cffafe", color: "#0891b2" }, // cyan
+          { soft: "#f5efe6", color: "#92400e" }, // brown
+          { soft: "#e2e8f0", color: "#475569" }, // slate
+          { soft: "#fef9c3", color: "#ca8a04" }, // yellow
+          { soft: "#f3e8ff", color: "#a21caf" }, // magenta
+          { soft: "#eef2d6", color: "#4d7c0f" }, // olive
+          { soft: "#f1f5f9", color: "#334155" }, // charcoal
+          { soft: "#e6f4f1", color: "#0e7490" }, // deep cyan
+          { soft: "#e8e9f7", color: "#3730a3" }, // navy indigo
+          { soft: "#f3e8ee", color: "#9d174d" }, // wine
+          { soft: "#f4e3e1", color: "#b4534e" }, // terracotta
         ];
-        function programColor(name) {
-          var h = 0;
-          var s = String(name || "");
+        /* Program colours are assigned per render so that two different
+           programs visible in the same calendar never share a colour
+           (plain hash picks can collide). */
+        var _programColorMap = {};
+        function programColorKey(name) {
+          return String(name || "").trim().toLowerCase();
+        }
+        function programHash(name) {
+          var s = programColorKey(name);
+          var h = 5381;
           for (var i = 0; i < s.length; i++)
-            h = (h * 31 + s.charCodeAt(i)) >>> 0;
-          return PROGRAM_COLORS[h % PROGRAM_COLORS.length];
+            h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+          return h;
+        }
+        function assignProgramColors() {
+          var names = {};
+          (state.calEvents || []).forEach(function (ev) {
+            var key = programColorKey(programName(ev));
+            if (key) names[key] = programName(ev);
+          });
+          var keys = Object.keys(names).sort();
+          var used = {};
+          _programColorMap = {};
+          keys.forEach(function (key) {
+            var idx = programHash(key) % PROGRAM_COLORS.length;
+            var tries = 0;
+            while (used[idx] && tries < PROGRAM_COLORS.length) {
+              idx = (idx + 1) % PROGRAM_COLORS.length;
+              tries++;
+            }
+            used[idx] = true;
+            _programColorMap[key] = PROGRAM_COLORS[idx];
+          });
+        }
+        function programColor(name) {
+          var key = programColorKey(name);
+          return (
+            _programColorMap[key] ||
+            PROGRAM_COLORS[programHash(name) % PROGRAM_COLORS.length]
+          );
+        }
+        function programName(ev) {
+          return ev.training_program || ev.topic || "Training";
+        }
+        function statusIcon(st) {
+          return STATUS_ICON[st] || "•";
+        }
+        function statusAllowed(ev) {
+          return !state.statusFilter || statusOf(ev) === state.statusFilter;
+        }
+        /* Colour strategy:
+           - "status"  -> chip background follows status, program is the stripe
+           - "program" -> chip background follows program, status is the stripe */
+        function chipPalette(ev) {
+          var st = statusOf(ev);
+          var meta = STATUS_META[st] || STATUS_META.pending;
+          var pc = programColor(programName(ev));
+          if (state.colorMode === "program") {
+            return {
+              bg: pc.soft,
+              stripe: meta.color,
+              text: meta.color,
+              meta: meta,
+              st: st,
+              programColor: pc.color,
+            };
+          }
+          return {
+            bg: meta.soft,
+            stripe: pc.color,
+            text: meta.color,
+            meta: meta,
+            st: st,
+            programColor: pc.color,
+          };
+        }
+        function statusBadgeHTML(st, withLabel) {
+          var meta = STATUS_META[st] || STATUS_META.pending;
+          return (
+            '<span class="event-status" style="background:' +
+            meta.color +
+            '" title="' +
+            esc(meta.label) +
+            '">' +
+            statusIcon(st) +
+            "</span>" +
+            (withLabel
+              ? '<span class="event-status-label" style="color:' +
+                meta.color +
+                '">' +
+                esc(meta.label) +
+                "</span>"
+              : "")
+          );
         }
         var FIXED_SINGLE_COLOR = { soft: "#f1f5f9", color: "#64748b" };
         var CHECK_FIELDS = [
@@ -7388,6 +7684,7 @@
           calEvents: [],
           calFilters: { zone: "", region: "", district: "", branch: "", trainer: "", trainerId: "" },
           statusFilter: null,
+          colorMode: "program",
           search: "",
           dialogMode: "add",
           currentEvent: null,
@@ -8286,6 +8583,7 @@
 
         /* ---------- Render ---------- */
         function render() {
+          assignProgramColors();
           updateSidebarCounts();
           renderStatusSummary();
           var el = document.getElementById("calContent");
@@ -8296,17 +8594,12 @@
         }
 
         function eventsOn(dateIso) {
-          var statusOk = state.statusFilter
-            ? function (ev) {
-                return statusOf(ev) === state.statusFilter;
-              }
-            : function () {
-                return true;
-              };
           return filteredEvents()
             .filter(function (ev) {
               return (
-                evStart(ev) <= dateIso && evEnd(ev) >= dateIso && statusOk(ev)
+                evStart(ev) <= dateIso &&
+                evEnd(ev) >= dateIso &&
+                statusAllowed(ev)
               );
             })
             .sort(function (a, b) {
@@ -8371,83 +8664,217 @@
           var totalCells = need <= 28 ? 28 : need <= 35 ? 35 : 42;
 
           var isFiltered = state.statusFilter !== null;
-          for (var i = 0; i < totalCells; i++) {
-            var cellDate = new Date(start);
-            cellDate.setDate(start.getDate() + i);
-            var dateIso = isoOf(cellDate);
-            var evs = eventsOn(dateIso);
-            var other = cellDate.getMonth() !== monthOf(state.viewDate);
+          var weeks = totalCells / 7;
+          var bandLayers = [];
 
-            var cell = document.createElement("div");
-            cell.className = "day-cell";
-            if (other) cell.classList.add("other-month");
-            if (sameDay(cellDate, today)) cell.classList.add("is-today");
-            if (sameDay(cellDate, state.selectedDate))
-              cell.classList.add("selected");
-            if (isFiltered && evs.length === 0 && !other)
-              cell.classList.add("dimmed");
+          for (var w = 0; w < weeks; w++) {
+            var weekRow = document.createElement("div");
+            weekRow.className = "week-row";
 
-            var isSunday = cellDate.getDay() === 0;
-            var holidayDesc = state.holidays && state.holidays[dateIso];
-            var isHoliday = !!holidayDesc;
-            if (isSunday) cell.classList.add("is-sunday");
-            if (isHoliday) cell.classList.add("is-holiday");
-            if (isHoliday && holidayDesc !== "Sunday") cell.title = holidayDesc;
-            else if (isSunday) cell.title = "Sunday";
+            var weekStart = new Date(start);
+            weekStart.setDate(start.getDate() + w * 7);
+            var weekStartIso = isoOf(weekStart);
+            var weekEndDate = new Date(weekStart);
+            weekEndDate.setDate(weekStart.getDate() + 6);
+            var weekEndIso = isoOf(weekEndDate);
 
-            var num = document.createElement("div");
-            num.className = "day-num";
-            num.textContent = cellDate.getDate();
-            cell.appendChild(num);
-            if (isHoliday && holidayDesc !== "Sunday") {
-              var hol = document.createElement("span");
-              hol.className = "holiday-label";
-              hol.textContent =
-                holidayDesc.length > 14
-                  ? holidayDesc.slice(0, 14) + "…"
-                  : holidayDesc;
-              hol.title = holidayDesc;
-              cell.appendChild(hol);
-            } else if (isSunday) {
-              var sun = document.createElement("span");
-              sun.className = "sunday-label";
-              sun.textContent = "Sunday";
-              cell.appendChild(sun);
+            /* Multi-day programmes render as one continuous band for the week
+               instead of a repeated chip on every day. */
+            var bands = layoutWeekBands(weekStartIso, weekEndIso);
+            var laneCount = bands.lanes;
+            var bandPx = laneCount * 18;
+            var spacers = [];
+
+            for (var j = 0; j < 7; j++) {
+              var cellDate = new Date(weekStart);
+              cellDate.setDate(weekStart.getDate() + j);
+              var dateIso = isoOf(cellDate);
+              var dayEvents = eventsOn(dateIso);
+              var singleEvents = dayEvents.filter(function (ev) {
+                return evStart(ev) === evEnd(ev);
+              });
+              var other = cellDate.getMonth() !== monthOf(state.viewDate);
+
+              var cell = document.createElement("div");
+              cell.className = "day-cell";
+              if (other) cell.classList.add("other-month");
+              if (sameDay(cellDate, today)) cell.classList.add("is-today");
+              if (sameDay(cellDate, state.selectedDate))
+                cell.classList.add("selected");
+              if (isFiltered && dayEvents.length === 0 && !other)
+                cell.classList.add("dimmed");
+
+              var isSunday = cellDate.getDay() === 0;
+              var holidayDesc = state.holidays && state.holidays[dateIso];
+              var isHoliday = !!holidayDesc;
+              if (isSunday) cell.classList.add("is-sunday");
+              if (isHoliday) cell.classList.add("is-holiday");
+              if (isHoliday && holidayDesc !== "Sunday") cell.title = holidayDesc;
+              else if (isSunday) cell.title = "Sunday";
+
+              var num = document.createElement("div");
+              num.className = "day-num";
+              num.textContent = cellDate.getDate();
+              cell.appendChild(num);
+
+              /* Reserve equal vertical space in every cell of the week so the
+                 band overlay lines up across all seven columns. */
+              if (laneCount) {
+                var spacer = document.createElement("div");
+                spacer.className = "day-span-space";
+                spacer.style.height = bandPx + "px";
+                cell.appendChild(spacer);
+                spacers.push(spacer);
+              }
+
+              if (isHoliday && holidayDesc !== "Sunday") {
+                var hol = document.createElement("span");
+                hol.className = "holiday-label";
+                hol.textContent =
+                  holidayDesc.length > 14
+                    ? holidayDesc.slice(0, 14) + "…"
+                    : holidayDesc;
+                hol.title = holidayDesc;
+                cell.appendChild(hol);
+              } else if (isSunday) {
+                var sun = document.createElement("span");
+                sun.className = "sunday-label";
+                sun.textContent = "Sunday";
+                cell.appendChild(sun);
+              }
+
+              singleEvents.slice(0, 2).forEach(function (ev) {
+                cell.appendChild(eventChip(ev, dateIso));
+              });
+              if (singleEvents.length > 2) {
+                var more = document.createElement("div");
+                more.className = "event-more";
+                more.textContent = "+" + (singleEvents.length - 2) + " more";
+                (function (dIso, evList) {
+                  more.onclick = function () {
+                    openMoreModal(dIso, evList);
+                  };
+                })(dateIso, singleEvents);
+                cell.appendChild(more);
+              }
+
+              cell.addEventListener(
+                "click",
+                (function (d) {
+                  return function () {
+                    state.selectedDate = d;
+                    if (
+                      state.viewMode === "month" &&
+                      d.getMonth() !== monthOf(state.viewDate)
+                    ) {
+                      state.viewDate = new Date(d.getFullYear(), d.getMonth(), 1);
+                    }
+                    render();
+                  };
+                })(new Date(cellDate)),
+              );
+              weekRow.appendChild(cell);
             }
 
-            evs.slice(0, 2).forEach(function (ev) {
-              cell.appendChild(eventChip(ev, dateIso));
-            });
-            if (evs.length > 2) {
-              var more = document.createElement("div");
-              more.className = "event-more";
-              more.textContent = "+" + (evs.length - 2) + " more";
-              (function (dIso, evList) {
-                more.onclick = function () {
-                  openMoreModal(dIso, evList);
-                };
-              })(dateIso, evs);
-              cell.appendChild(more);
+            if (laneCount) {
+              var layer = document.createElement("div");
+              layer.className = "week-bands";
+              layer.style.height = bandPx + "px";
+              bands.items.forEach(function (b) {
+                layer.appendChild(weekBand(b));
+              });
+              weekRow.appendChild(layer);
+              bandLayers.push({ layer: layer, spacers: spacers });
             }
 
-            cell.addEventListener(
-              "click",
-              (function (d) {
-                return function () {
-                  state.selectedDate = d;
-                  if (
-                    state.viewMode === "month" &&
-                    d.getMonth() !== monthOf(state.viewDate)
-                  ) {
-                    state.viewDate = new Date(d.getFullYear(), d.getMonth(), 1);
-                  }
-                  render();
-                };
-              })(new Date(cellDate)),
-            );
-            grid.appendChild(cell);
+            grid.appendChild(weekRow);
           }
           content.appendChild(grid);
+
+          /* All cells are laid out now — align each band layer with the
+             reserved spacer area (day-number header height can vary). */
+          bandLayers.forEach(function (info) {
+            var topPx = 0;
+            info.spacers.forEach(function (sp) {
+              if (sp.offsetTop > topPx) topPx = sp.offsetTop;
+            });
+            info.layer.style.top = (topPx || 32) + "px";
+          });
+        }
+
+        /* Lay out multi-day trainings for one week: clip each to the week and
+           assign a lane so overlapping programmes stack instead of hiding. */
+        function layoutWeekBands(weekStartIso, weekEndIso) {
+          var items = filteredEvents()
+            .filter(function (ev) {
+              return (
+                statusAllowed(ev) &&
+                evStart(ev) !== evEnd(ev) &&
+                evStart(ev) <= weekEndIso &&
+                evEnd(ev) >= weekStartIso
+              );
+            })
+            .map(function (ev) {
+              var s = evStart(ev) < weekStartIso ? weekStartIso : evStart(ev);
+              var e = evEnd(ev) > weekEndIso ? weekEndIso : evEnd(ev);
+              return {
+                ev: ev,
+                startCol: Math.max(0, daysBetween(weekStartIso, s)),
+                endCol: Math.min(6, daysBetween(weekStartIso, e)),
+                clippedStart: evStart(ev) < weekStartIso,
+                clippedEnd: evEnd(ev) > weekEndIso,
+              };
+            })
+            .sort(function (a, b) {
+              if (a.startCol !== b.startCol) return a.startCol - b.startCol;
+              return b.endCol - a.endCol;
+            });
+          var laneEnds = [];
+          items.forEach(function (it) {
+            var lane = 0;
+            while (lane < laneEnds.length && laneEnds[lane] >= it.startCol)
+              lane++;
+            it.lane = lane;
+            laneEnds[lane] = it.endCol;
+          });
+          return { items: items, lanes: laneEnds.length };
+        }
+
+        function weekBand(it) {
+          var ev = it.ev;
+          var pal = chipPalette(ev);
+          var bar = document.createElement("div");
+          bar.className = "week-band";
+          bar.style.background = pal.bg;
+          bar.style.borderLeftColor = pal.stripe;
+          bar.style.left =
+            "calc(" + (it.startCol * 100) / 7 + "% + 4px)";
+          bar.style.width =
+            "calc(" + ((it.endCol - it.startCol + 1) * 100) / 7 + "% - 8px)";
+          bar.style.top = it.lane * 18 + "px";
+          var loc = ev.training_location || ev.location || "";
+          var label = programName(ev) + (loc ? " · " + loc : "");
+          bar.title =
+            label +
+            "\nStatus: " +
+            (STATUS_META[pal.st] ? STATUS_META[pal.st].label : pal.st) +
+            "\nDates: " +
+            fmtDMY(evStart(ev)) +
+            " → " +
+            fmtDMY(evEnd(ev)) +
+            (ev.trainer_name ? "\nTrainer: " + ev.trainer_name : "");
+          bar.innerHTML =
+            (it.clippedStart ? '<span class="week-band-edge">◂</span>' : "") +
+            statusBadgeHTML(pal.st, false) +
+            '<span class="week-band-title">' +
+            esc(label) +
+            "</span>" +
+            (it.clippedEnd ? '<span class="week-band-edge">▸</span>' : "");
+          bar.addEventListener("click", function (e) {
+            e.stopPropagation();
+            openTrainingDialog(ev);
+          });
+          return bar;
         }
 
         /* "~N" marker when a training has an expected headcount (bulk upload)
@@ -8457,46 +8884,21 @@
           return "~" + ev.number_of_participants;
         }
         function eventChip(ev, dateIso) {
-          var st = statusOf(ev);
-          var meta = STATUS_META[st] || STATUS_META.pending;
-          var _spanDays = daysBetween(evStart(ev), evEnd(ev)) + 1;
-          var _multi = _spanDays >= 2;
-          var pc = _multi ? programColor(ev.training_program || ev.topic || "") : FIXED_SINGLE_COLOR;
+          var pal = chipPalette(ev);
+          var st = pal.st;
           var chip = document.createElement("div");
           chip.className = "event-chip";
-          chip.style.background = pc.soft;
-          chip.style.borderLeftColor = pc.color;
+          chip.style.background = pal.bg;
+          chip.style.borderLeftColor = pal.stripe;
           chip.style.position = "relative";
-          var delX = "";
 
-          // Multi-day handling: show Day X/Y + location so identical titles
-          // (e.g. "BBMC" repeated) stay distinguishable on the calendar.
           var start = evStart(ev);
           var end = evEnd(ev);
-          var multi = !!(start && end && start !== end);
-          var dayIdx = 1, totalDays = 1;
-          if (multi && dateIso) {
-            dayIdx = daysBetween(start, dateIso) + 1;
-            totalDays = daysBetween(start, end) + 1;
-            if (dayIdx < 1) dayIdx = 1;
-            if (dayIdx > totalDays) dayIdx = totalDays;
-          }
           var loc = ev.training_location || ev.location || "";
-          var titleText = ev.training_program || ev.topic || "Training";
-          if (multi) {
-            titleText = titleText + " · Day " + dayIdx + "/" + totalDays;
-            if (loc) titleText = titleText + " · " + loc;
-            // continuation days: dashed border + slightly muted to signal "ongoing"
-            if (dateIso && dateIso !== start) {
-              chip.style.borderLeftStyle = "dashed";
-              chip.style.opacity = "0.85";
-            }
-          } else if (loc) {
-            titleText = titleText + " · " + loc;
-          }
+          var titleText = programName(ev) + (loc ? " · " + loc : "");
 
           // Hover tooltip with full context
-          var tip = "Program: " + (ev.training_program || ev.topic || "Training") +
+          var tip = "Program: " + programName(ev) +
             "\nStatus: " + (STATUS_META[st] ? STATUS_META[st].label : st) +
             (ev.trainer_name ? "\nTrainer: " + ev.trainer_name : "") +
             (loc ? "\nLocation: " + loc : "") +
@@ -8509,9 +8911,7 @@
           chip.title = tip;
           chip.innerHTML =
             '<span class="event-chip-top">' +
-            '<span class="status-dot" style="background:' +
-            meta.color +
-            '"></span>' +
+            statusBadgeHTML(st, false) +
             '<span class="event-chip-title">' +
             esc(titleText) +
             "</span>" +
@@ -8521,8 +8921,7 @@
               var e = calExp(ev);
               return e ? e : "";
             })() +
-            "</span>" +
-            delX;
+            "</span>";
           chip.addEventListener("mouseenter", function () {
             var b = chip.querySelector(".chip-del-btn");
             if (b) b.style.display = "flex";
@@ -8583,16 +8982,14 @@
               return (a.time || "").localeCompare(b.time || "");
             })
             .forEach(function (ev) {
-              var st = statusOf(ev);
-              var meta = STATUS_META[st] || STATUS_META.pending;
-              var _spanDays = daysBetween(evStart(ev), evEnd(ev)) + 1;
-              var _multi = _spanDays >= 2;
-              var pc = _multi ? programColor(ev.training_program || ev.topic || "") : FIXED_SINGLE_COLOR;
+              var pal = chipPalette(ev);
+              var st = pal.st;
+              var meta = pal.meta;
               var row = document.createElement("button");
               row.className = "more-row";
-              /* Status-tinted row like calendar chips: soft bg + color bar */
-              row.style.background = pc.soft;
-              row.style.borderLeft = "3px solid " + pc.color;
+              /* Same colour strategy as calendar chips. */
+              row.style.background = pal.bg;
+              row.style.borderLeft = "3px solid " + pal.stripe;
               /* Sub-line tells repeat program names apart: trainer · branches */
               var subBits = [];
               var trName = ev.trainer || ev.trainer_name || "";
@@ -8615,9 +9012,7 @@
                 progName = progName + " · Day " + di + "/" + tot;
               }
               row.innerHTML =
-                '<span class="status-dot" style="background:' +
-                meta.color +
-                '"></span>' +
+                statusBadgeHTML(st, false) +
                 '<span class="more-main">' +
                 '<span class="more-title">' +
                 esc(progName) +
@@ -8760,21 +9155,16 @@
               col.appendChild(empty);
             } else {
               evs.forEach(function (ev) {
-                var st = statusOf(ev);
-                var meta = STATUS_META[st] || STATUS_META.pending;
-                var _spanDays = daysBetween(evStart(ev), evEnd(ev)) + 1;
-                var _multi = _spanDays >= 2;
-                var pc = _multi ? programColor(ev.training_program || ev.topic || "") : FIXED_SINGLE_COLOR;
+                var pal = chipPalette(ev);
+                var st = pal.st;
                 var item = document.createElement("div");
                 item.className = "week-event";
-                item.style.background = pc.soft;
-                item.style.borderLeft = "2px solid " + meta.color;
+                item.style.background = pal.bg;
+                item.style.borderLeft = "2px solid " + pal.stripe;
                 item.innerHTML =
-                  '<span class="status-dot" style="background:' +
-                  meta.color +
-                  '"></span>' +
+                  statusBadgeHTML(st, false) +
                   '<span><span class="week-event-title">' +
-                  esc(ev.training_program || ev.topic || "Training") +
+                  esc(programName(ev)) +
                   (function () {
                     var s = evStart(ev), e = evEnd(ev);
                     if (s && e && s !== e) {
@@ -8987,6 +9377,102 @@
               el.appendChild(sep);
             }
           });
+
+          /* Color-mode toggle pinned to the right corner. */
+          var toggle = document.createElement("span");
+          toggle.className = "legend-toggle";
+          [
+            ["status", "Status"],
+            ["program", "Program"],
+          ].forEach(function (opt) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = state.colorMode === opt[0] ? "active" : "";
+            b.textContent = opt[1];
+            b.title = "Color by " + opt[1];
+            b.addEventListener("click", function () {
+              state.colorMode = opt[0];
+              render();
+            });
+            toggle.appendChild(b);
+          });
+          el.appendChild(toggle);
+
+          /* Legend button: shows which program owns which colour. */
+          var pbtn = document.createElement("button");
+          pbtn.type = "button";
+          pbtn.className = "prog-legend-btn";
+          pbtn.title = "Show program colour legend";
+          pbtn.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<rect x="3" y="4" width="5" height="5" rx="1"/>' +
+            '<rect x="10" y="4" width="5" height="5" rx="1"/>' +
+            '<rect x="17" y="4" width="4" height="5" rx="1"/>' +
+            '<rect x="3" y="11" width="5" height="5" rx="1"/>' +
+            '<rect x="10" y="11" width="5" height="5" rx="1"/>' +
+            '<rect x="17" y="11" width="4" height="5" rx="1"/>' +
+            "</svg>" +
+            "<span>Programs</span>";
+          pbtn.addEventListener("click", openProgramLegend);
+          el.appendChild(pbtn);
+        }
+
+        /* Dialog listing every program visible this month with its colour
+           and training count, so users can map a chip colour to a program. */
+        function openProgramLegend() {
+          var body = document.getElementById("programLegendBody");
+          var title = document.getElementById("programLegendTitle");
+          var hint = document.getElementById("programLegendHint");
+          var modal = document.getElementById("programLegendModal");
+          if (!body || !modal) return;
+
+          var map = {};
+          currentMonthEvents().forEach(function (ev) {
+            var name = programName(ev);
+            var key = programColorKey(name);
+            if (!key) return;
+            if (!map[key]) map[key] = { name: name, count: 0 };
+            map[key].count++;
+          });
+          var keys = Object.keys(map).sort(function (a, b) {
+            return map[a].name.localeCompare(map[b].name);
+          });
+          var label =
+            MONTHS[monthOf(state.viewDate)] + " " + yearOf(state.viewDate);
+          if (title) title.textContent = "Programs — " + label;
+          if (hint)
+            hint.textContent =
+              keys.length +
+              (keys.length === 1 ? " program" : " programs") +
+              " scheduled. Same program name always shares one colour, even across different trainings.";
+          if (!keys.length) {
+            body.innerHTML =
+              '<div style="padding:12px 8px;color:var(--ink-3);font-size:12px;">No programs scheduled this month.</div>';
+          } else {
+            body.innerHTML = keys
+              .map(function (k) {
+                var it = map[k];
+                var pc = programColor(it.name);
+                return (
+                  '<div class="prog-legend-row" title="' +
+                  esc(it.name) +
+                  '">' +
+                  '<span class="prog-legend-swatch" style="background:' +
+                  pc.color +
+                  ';"></span>' +
+                  '<span class="prog-legend-name">' +
+                  esc(it.name) +
+                  "</span>" +
+                  '<span class="prog-legend-count">' +
+                  it.count +
+                  (it.count === 1 ? " training" : " trainings") +
+                  "</span>" +
+                  "</div>"
+                );
+              })
+              .join("");
+          }
+          modal.classList.add("open");
         }
 
         /* ---------- Drawer (training details) ---------- */
@@ -12568,6 +13054,16 @@
           progOthersModalEl.addEventListener("click", function (e) {
             if (e.target === this) closeModal("progOthersModal");
           });
+        var programLegendModalEl = document.getElementById("programLegendModal");
+        if (programLegendModalEl)
+          programLegendModalEl.addEventListener("click", function (e) {
+            if (e.target === this) closeModal("programLegendModal");
+          });
+        var programLegendCloseEl = document.getElementById("programLegendClose");
+        if (programLegendCloseEl)
+          programLegendCloseEl.onclick = function () {
+            closeModal("programLegendModal");
+          };
         var trainerDashModalEl = document.getElementById("trainerDashModal");
         if (trainerDashModalEl)
           trainerDashModalEl.addEventListener("click", function (e) {
