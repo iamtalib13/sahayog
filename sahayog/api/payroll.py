@@ -47,6 +47,21 @@ def _month_bounds(payroll_month):
             getdate(f"{year}-{month:02d}-{last:02d}"), last)
 
 
+def _sandwiched_holidays(employee, start, end, doj=None, lwd=None, upto=None):
+    """Count holiday/Sunday days sandwiched between two absent days (LOP).
+
+    `end` may extend beyond the paid window so an off-day on its last day
+    (e.g. the 25th) can still look at its next working day; `upto` limits
+    which of those days are counted (keeps the advance tail out of the
+    current month).
+    """
+    from sahayog.api.attendance import get_sandwiched_holidays
+    days = get_sandwiched_holidays(employee, start, end, doj, lwd)
+    if upto:
+        days = {d for d in days if getdate(d) <= getdate(upto)}
+    return len(days)
+
+
 def _calendar_lop(employee, payroll_month, doj=None, lwd=None):
     """Actual LOP days across the full calendar month.
 
@@ -57,6 +72,8 @@ def _calendar_lop(employee, payroll_month, doj=None, lwd=None):
     start, end, _days = _month_bounds(payroll_month)
     _present, lop = _attendance_counts(employee, start, end)
     lop += _unmarked_days(employee, start, end, doj, lwd)
+    # Sandwich rule: off-days between two absent working days are LOP too.
+    lop += _sandwiched_holidays(employee, start, end, doj, lwd)
     if doj and getdate(doj) > start:
         lop += (getdate(doj) - start).days
     if lwd and getdate(lwd) < end:
@@ -237,6 +254,11 @@ def _compute_register_values(payroll, emp):
     _present_recorded, lop_days = _attendance_counts(emp.name, month_start, att_end)
     unmarked = _unmarked_days(emp.name, month_start, att_end, doj, lwd)
     lop_days += unmarked
+    # Sandwich rule: holiday/Sunday between two absent working days is LOP.
+    # Evaluate the whole month so an off-day on the 25th can see its next
+    # working day (26th+), but count only days inside the 1-25 window here —
+    # the advance tail (26th-end) is settled next month as arrears.
+    lop_days += _sandwiched_holidays(emp.name, month_start, month_end, doj, lwd, upto=att_end)
     # Days outside the service window across the full calendar month
     # (before joining / after relieving) are LOP — also covers joiners and
     # leavers whose boundary falls in the advance tail (26th-end).
