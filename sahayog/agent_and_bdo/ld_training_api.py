@@ -418,31 +418,23 @@ def get_user_role_info():
 
 @frappe.whitelist()
 def get_training_programs():
-    """Active Training Titles for the calendar's program dropdown.
-
-    Returns an empty list when no master records exist (or the DocType is not
-    installed yet) so the frontend can safely use its built-in default list.
-    """
-    try:
-        rows = frappe.get_all(
-            "Training Title",
-            filters={"enabled": 1},
-            fields=["training_title", "division"],
-            order_by="training_title asc",
-            limit_page_length=0,
-        )
-    except Exception:
-        return []
-
+    """Active Training Titles for the calendar's program dropdown."""
+    rows = _get_training_title_rows()
     return [
-        {"name": r.training_title.strip(), "div": r.division or "other"}
+        {
+            "name": str(r.get("training_title") or "").strip(),
+            "div": r.get("division") or "other",
+            "division": r.get("division") or "",
+            "category": r.get("category") or OTHER_TRAINING_CATEGORY,
+            "aliases": _title_aliases(r.get("aliases")),
+        }
         for r in rows
-        if r.training_title and r.training_title.strip()
+        if str(r.get("training_title") or "").strip()
     ]
 
 
 @frappe.whitelist()
-def add_training_title(title, division=None):
+def add_training_title(title, division=None, category=None, aliases=None):
     """Create a Training Title master record from the calendar dialog (admin only)."""
     if not _is_admin():
         frappe.throw(_("Only L&D Admin can add training titles."), frappe.PermissionError)
@@ -457,15 +449,36 @@ def add_training_title(title, division=None):
     ):
         frappe.throw(_("Training title already exists."))
 
+    existing_match = _resolve_training_title(title)
+    if existing_match:
+        frappe.throw(_("Training title or alias already exists."))
+
+    allowed_categories = {"Functional Training", "Retail Asset Training", "SS Training", OTHER_TRAINING_CATEGORY}
+    category = (category or OTHER_TRAINING_CATEGORY).strip()
+    if category not in allowed_categories:
+        frappe.throw(_("Invalid category: {0}").format(category))
+
+    if division and not frappe.db.exists("Division", division):
+        frappe.throw(_("Division not found: {0}").format(division))
+
+    alias_lines = _title_aliases(aliases)
     doc = frappe.get_doc(
         {
             "doctype": "Training Title",
             "training_title": title,
-            "division": division or "other",
+            "division": division or None,
+            "category": category,
+            "aliases": "\n".join(alias_lines),
             "enabled": 1,
         }
     ).insert(ignore_permissions=True)
-    return {"name": doc.training_title, "div": doc.division}
+    return {
+        "name": doc.training_title,
+        "div": doc.division,
+        "division": doc.division,
+        "category": doc.category,
+        "aliases": _title_aliases(doc.aliases),
+    }
 
 
 def _my_employee_id():
@@ -963,6 +976,8 @@ def create_training(**kwargs):
     for field in allowed:
         if kwargs.get(field) not in (None, ""):
             doc.set(field, kwargs[field])
+    if doc.get("training_program"):
+        doc.training_program = _canonical_training_program(doc.training_program)
     if doc.get("number_of_participants") not in (None, ""):
         try:
             doc.number_of_participants = int(doc.number_of_participants)
@@ -3182,6 +3197,10 @@ def bulk_upload_training(month=None):
 
         trainings = []
         errors = []
+        unknown_programs = []
+        corrected_programs = []
+        program_warnings = []
+        title_rows = _get_training_title_rows()
         for i, row in enumerate(rows[1:], start=2):
             if not any(str(c or "").strip() for c in row):
                 continue
@@ -3230,8 +3249,32 @@ def bulk_upload_training(month=None):
             if _block_hol:
                 errors.append(f"Row {i}: {_block_hol}")
                 continue
-            if not program:
+            if not program or not str(program).strip():
                 errors.append(f"Row {i}: Program Name / Training Title is required")
+                continue
+            raw_program = str(program).strip()
+            matching_title = _resolve_training_title(raw_program, title_rows)
+            if matching_title:
+                canonical_program = str(matching_title.get("training_title") or raw_program).strip()
+                if canonical_program != raw_program:
+                    corrected_programs.append({
+                        "row": i,
+                        "original": raw_program,
+                        "program": canonical_program,
+                    })
+            else:
+                canonical_program = raw_program
+                suggestions = _closest_program_names(raw_program, limit=3, title_rows=title_rows)
+                unknown_programs.append({
+                    "row": i,
+                    "program": raw_program,
+                    "suggestions": suggestions,
+                })
+                message = f"Row {i}: Unknown Program '{raw_program}'."
+                if suggestions:
+                    message += " Did you mean: " + ", ".join(suggestions) + "?"
+                message += " Add it in Training Title / Aliases first, then upload again."
+                errors.append(message)
                 continue
             # Branch is optional: resolve when given, else blank geography.
             branch_code = ""
@@ -3379,7 +3422,7 @@ def bulk_upload_training(month=None):
                     continue
             trainings.append({
                 "training_date": training_date,
-                "program": program.strip(),
+                "program": canonical_program,
                 "branch_code": branch_code,
                 "trainer_name": trainer_name.strip(),
                 "training_type": training_type,
@@ -3393,7 +3436,14 @@ def bulk_upload_training(month=None):
             })
 
         if not trainings:
-            return {"success": False, "message": _("No valid trainings found"), "errors": errors}
+            return {
+                "success": False,
+                "message": _("No valid trainings found"),
+                "errors": errors,
+                "unknown_programs": unknown_programs,
+                "corrected_programs": corrected_programs,
+                "warnings": program_warnings,
+            }
 
         created = 0
         skipped = 0
@@ -3454,9 +3504,23 @@ def bulk_upload_training(month=None):
         msg = f"Created {created} trainings"
         if skipped:
             msg += f", Skipped {skipped} duplicates"
+        if corrected_programs:
+            msg += f", {len(corrected_programs)} program names corrected"
+        if unknown_programs:
+            msg += f", {len(unknown_programs)} unknown programs"
         if errors:
             msg += f", {len(errors)} errors"
-        return {"success": True, "message": msg, "created": created, "skipped": skipped, "errors": errors, "total_groups": len(trainings)}
+        return {
+            "success": True,
+            "message": msg,
+            "created": created,
+            "skipped": skipped,
+            "errors": errors,
+            "unknown_programs": unknown_programs,
+            "corrected_programs": corrected_programs,
+            "warnings": program_warnings,
+            "total_groups": len(trainings),
+        }
     except Exception as e:
         import traceback
         frappe.log_error(traceback.format_exc(), "Bulk Upload Training")
@@ -3470,8 +3534,8 @@ def get_bulk_upload_template():
     # Sample uses real program / SOL ID / trainer ID values from the system.
     header = ["S.No", "Training Date", "Program Name", "Branch Code", "Zone", "Region", "Trainer ID", "Training Type", "Training Location", "Training Days", "Program Duration in Hours", "Number of Participants", "Participants Attended"]
     sample = [
-        ["1", "28/09/2026", "Training SK", "1000", "ZONE-1", "HO", "1754", "Classroom", "GONDIA-HO", "3", "6", "20", "18"],
-        ["2", "29/09/2026", "JLL Training", "1012", "ZONE-1", "REGION-1", "8751", "Virtual", "GONDIA", "1", "2", "15", "15"],
+        ["1", "28/09/2026", "CRM Training", "1000", "ZONE-1", "HO", "1754", "Classroom", "GONDIA-HO", "3", "6", "20", "18"],
+        ["2", "29/09/2026", "JLL Process Training", "1012", "ZONE-1", "REGION-1", "8751", "Virtual", "GONDIA", "1", "2", "15", "15"],
     ]
     import csv, io
     out = io.StringIO()
@@ -3496,10 +3560,9 @@ def get_branch_geo(branch):
 # L&D Training Dashboard — consolidated data API
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Client's programme classification. Each category maps to the programmes it
-# contains; names are matched case/punctuation-insensitively so older rows with
-# slight naming variations still land in the right category. This is display
-# grouping only — no category is stored on the Training doctype.
+# Legacy client's programme classification. Each category maps to the programmes
+# it contains; names are matched case/punctuation-insensitively. Enabled Training
+# Title master records take priority; hard-coded matching remains as fallback.
 TRAINING_CATEGORY_PROGRAMS = {
     "Functional Training": [
         ("AUDIT TRAINING", ["Audit Training Program"]),
@@ -3533,10 +3596,11 @@ OTHER_TRAINING_CATEGORY = "Other"
 
 def _norm_program_name(value):
     """Lower-case and strip everything except letters/digits for loose matching."""
-    return re.sub(r"[^a-z0-9]", "", (value or "").lower())
+    return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
 
-# normalized alias -> (category, display programme name)
+# normalized alias -> (category, display programme name); legacy fallback when
+# a Training Title master match is not available.
 _PROGRAM_CATEGORY_LOOKUP = {}
 for _category, _programs in TRAINING_CATEGORY_PROGRAMS.items():
     for _display, _aliases in _programs:
@@ -3544,13 +3608,111 @@ for _category, _programs in TRAINING_CATEGORY_PROGRAMS.items():
             _PROGRAM_CATEGORY_LOOKUP[_norm_program_name(_alias)] = (_category, _display)
 
 
-def _program_category(program):
-    """Return (category, display programme name) for a Training.training_program value."""
-    program = (program or "").strip()
-    found = _PROGRAM_CATEGORY_LOOKUP.get(_norm_program_name(program))
+def _title_aliases(raw_aliases):
+    """Return explicit aliases; one alternate name per line."""
+    if not raw_aliases:
+        return []
+    if isinstance(raw_aliases, (list, tuple, set)):
+        values = raw_aliases
+    else:
+        values = str(raw_aliases).splitlines()
+    return [str(alias).strip() for alias in values if str(alias).strip()]
+
+
+def _get_training_title_rows():
+    """Enabled Training Title master rows; safe before migration."""
+    try:
+        return frappe.db.get_all(
+            "Training Title",
+            filters={"enabled": 1},
+            fields=["name", "training_title", "category", "aliases", "division"],
+            order_by="training_title asc",
+            limit_page_length=0,
+        )
+    except Exception:
+        # Schema may not be migrated yet; legacy matching remains available.
+        try:
+            return frappe.db.get_all(
+                "Training Title",
+                filters={"enabled": 1},
+                fields=["name", "training_title"],
+                order_by="training_title asc",
+                limit_page_length=0,
+            )
+        except Exception:
+            return []
+
+
+def _resolve_training_title(program, title_rows=None):
+    """Match raw programme name to enabled Training Title + explicit aliases."""
+    key = _norm_program_name((program or "").strip() if isinstance(program, str) else program)
+    if not key:
+        return None
+    rows = _get_training_title_rows() if title_rows is None else title_rows
+    for row in rows or []:
+        title = str(row.get("training_title") or "").strip()
+        if not title:
+            continue
+        names = [title, *_title_aliases(row.get("aliases"))]
+        if any(_norm_program_name(name) == key for name in names):
+            return row
+    return None
+
+
+def _canonical_training_program(program):
+    """Canonicalize known titles/aliases without renaming unknown history."""
+    raw = (program or "").strip()
+    match = _resolve_training_title(raw)
+    if match:
+        return str(match.get("training_title") or raw).strip()
+    return raw
+
+
+def _closest_program_names(program, limit=3, title_rows=None):
+    """Suggestions only; never auto-apply a fuzzy match."""
+    import difflib
+
+    raw = str(program or "").strip()
+    if not raw:
+        return []
+    rows = _get_training_title_rows() if title_rows is None else title_rows
+    names = []
+    for row in rows or []:
+        title = str(row.get("training_title") or "").strip()
+        if title:
+            names.append(title)
+        names.extend(_title_aliases(row.get("aliases")))
+    for _category, _display in _PROGRAM_CATEGORY_LOOKUP.values():
+        names.append(_display)
+    deduped = []
+    seen = set()
+    for name in names:
+        key = _norm_program_name(name)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        deduped.append(name)
+    return difflib.get_close_matches(raw, deduped, n=limit, cutoff=0.55)
+
+
+def _program_category(program, title_rows=None):
+    """Return (category, display programme name) for a Training programme name."""
+    raw = str(program or "").strip()
+    match = _resolve_training_title(raw, title_rows)
+    if match:
+        match_category = str(match.get("category") or "").strip()
+        display = str(match.get("training_title") or raw).strip()
+        if match_category:
+            return match_category, display
+        # Schema exists but is not migrated / no explicit category yet.
+        found = _PROGRAM_CATEGORY_LOOKUP.get(_norm_program_name(raw or display))
+        if found:
+            return found[0], display or found[1]
+        return OTHER_TRAINING_CATEGORY, display
+    found = _PROGRAM_CATEGORY_LOOKUP.get(_norm_program_name(raw))
     if found:
         return found
-    return OTHER_TRAINING_CATEGORY, (program or "Unspecified")
+    return OTHER_TRAINING_CATEGORY, (raw or "Unspecified")
 
 
 @frappe.whitelist()
@@ -3799,8 +3961,9 @@ def get_dashboard_data(year=None, month=None, zone=None, region=None, district=N
     # Built from all rows (program_coverage is truncated to the top 8, which
     # would make the category totals incomplete).
     cat_map = {}
+    title_rows = _get_training_title_rows()
     for r in rows:
-        category, display = _program_category(r.training_program)
+        category, display = _program_category(r.training_program, title_rows)
         cat = cat_map.setdefault(category, {"planned": 0, "conducted": 0, "programs": {}})
         cat["planned"] += 1
         is_completed = _st(r) == "completed"
