@@ -1373,8 +1373,8 @@ def download_fast_lead_report(from_date, to_date, filters=None):
             cre_dt = frappe.utils.get_datetime(r.get("creation")) if r.get("creation") else None
             mod_dt = frappe.utils.get_datetime(r.get("modified")) if r.get("modified") else None
 
-            created_on_str = cre_dt.strftime("%d-%m-%Y %H:%M:%S") if cre_dt else ""
-            last_modified_str = mod_dt.strftime("%d-%m-%Y %H:%M:%S") if mod_dt else ""
+            created_on_str = cre_dt.strftime("%d-%m-%Y") if cre_dt else ""
+            last_modified_str = mod_dt.strftime("%d-%m-%Y") if mod_dt else ""
             lead_age_str = f"{(now_dt - cre_dt).days} Days" if cre_dt else "-"
 
             row = [
