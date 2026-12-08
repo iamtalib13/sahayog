@@ -971,14 +971,18 @@ function render_checklist(frm, template) {
 							html += "<div class='category-header'><h5>" + cat + "</h5><button class='bvr-btn-add add-category-row' data-category='" + safe_cat + "' title='Add new row'>+</button></div>";
 							let checklist_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Observation" : "Observation");
 							let checklist_remark_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Remark" : "Remark");
-							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>" + bvr_escape(checklist_label) + "</th><th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
-							if (show_bm_input) {
-								thead += "<th style='width:180px;'>BM Observation</th>";
-							}
+							if (is_branch_tab) checklist_remark_label = "Administration Remark";
+							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th>";
 							if (is_branch_tab) {
-								thead += "<th style='width:100px;'>QTY</th><th style='width:140px;'>Condition</th>";
+								thead += "<th style='width:180px;'>BM Observation</th><th style='width:200px; text-align:center;'>BM Remark</th>";
+								thead += "<th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
+							} else {
+								thead += "<th style='width:240px;'>" + bvr_escape(checklist_label) + "</th><th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
+								if (show_bm_input) {
+									thead += "<th style='width:180px;'>BM Observation</th><th style='width:200px; text-align:center;'>BM Remark</th>";
+								}
 							}
-							thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:100px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead>";
+							thead += "<th style='width:100px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead>";
 							html += "<table class='category-table' data-category='" + safe_cat + "'>" + thead + "<tbody>";
 							grouped[cat].forEach(function (row) {
 								let i = row._idx;
@@ -1024,24 +1028,17 @@ function render_checklist(frm, template) {
 									? '<input type="text" class="form-control admin-input" data-parameter="' + i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
 									: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
 								let observation_remark_html = '<input type="text" class="form-control observation-remark-input" data-parameter="' + i + '" data-parameter-name="' + bvr_escape(row.parameter_name || "") + '" data-category="' + bvr_escape(row.category || "") + '" placeholder="Enter remark" value="' + bvr_escape(saved ? (saved.observation || "") : "") + '">';
-								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
-								if (show_bm_input) {
-									html += "<td>" + admin_input_html + "</td>";
-								}
+								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td>";
 								if (is_branch_tab) {
-									let saved_qty = saved ? (saved.qty || "") : "";
-									let saved_cond = saved ? (saved.condition || "") : "";
-									let cond_opts = ["", "Best", "Better", "Good", "Average"];
-									let cond_html = '<select class="form-control branch-condition-select" data-parameter="' + i + '">';
-									cond_html += '<option value="">Select</option>';
-									["Best", "Better", "Good", "Average"].forEach(function (opt) {
-										cond_html += '<option value="' + opt + '"' + (saved_cond === opt ? " selected" : "") + ">" + opt + "</option>";
-									});
-									cond_html += "</select>";
-									html += "<td><input type='number' class='form-control branch-qty-input' data-parameter='" + i + "' placeholder='QTY' min='0' step='1' value='" + bvr_escape(saved_qty) + "'></td>";
-									html += "<td>" + cond_html + "</td>";
+									html += "<td>" + admin_input_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
+									html += "<td>" + observation_remark_html + "</td>";
+								} else {
+									html += "<td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
+									if (show_bm_input) {
+										html += "<td>" + admin_input_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
+									}
 								}
-								html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
+								html += "<td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
 								sr++;
 							});
 							html += "</tbody></table>";
