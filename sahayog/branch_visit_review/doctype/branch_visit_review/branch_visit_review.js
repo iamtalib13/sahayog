@@ -975,7 +975,7 @@ function render_checklist(frm, template) {
 							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th>";
 							if (is_branch_tab) {
 								thead += "<th style='width:180px;'>BM Observation</th><th style='width:200px; text-align:center;'>BM Remark</th>";
-								thead += "<th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
+								// thead += "<th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>"; // Administration Remark column commented out
 							} else {
 								thead += "<th style='width:240px;'>" + bvr_escape(checklist_label) + "</th><th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
 								if (show_bm_input) {
@@ -1032,7 +1032,7 @@ function render_checklist(frm, template) {
 								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td>";
 								if (is_branch_tab) {
 									html += "<td>" + admin_input_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
-									html += "<td>" + observation_remark_html + "</td>";
+									// html += "<td>" + observation_remark_html + "</td>"; // Administration Remark column commented out
 								} else {
 									html += "<td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
 									if (show_bm_input) {
