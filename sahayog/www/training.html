@@ -7469,35 +7469,191 @@
     </div>
 
     <!-- Bulk Upload Modal: one row = one training (no participant rows) -->
+    <style>
+      #bulkUploadModal .modal.bulk-upload-dialog {
+        width: min(560px, 94vw);
+        max-width: 94vw;
+        padding: 18px;
+      }
+      #bulkUploadModal .modal-head {
+        margin-bottom: 14px;
+        align-items: flex-start;
+      }
+      #bulkUploadModal .modal-head h3 {
+        font-size: 17px;
+        line-height: 1.3;
+      }
+      #bulkUploadModal .bulk-upload-subtitle {
+        margin: 4px 0 0;
+        color: var(--ink-3);
+        font-size: 12px;
+      }
+      #bulkUploadModal .bulk-form-stack {
+        display: grid;
+        gap: 12px;
+      }
+      #bulkUploadModal .bulk-field {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+      }
+      #bulkUploadModal .bulk-hint {
+        font-size: 12px;
+        color: var(--ink-2);
+        border-radius: 9px;
+        padding: 9px 10px;
+      }
+      #bulkUploadModal .bulk-historical-help {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+      }
+      #bulkUploadModal .bulk-template-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface-2);
+        padding: 10px;
+      }
+      #bulkUploadModal .bulk-template-copy {
+        min-width: 0;
+        flex: 1 1 240px;
+      }
+      #bulkUploadModal .bulk-template-note {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-1);
+      }
+      #bulkUploadModal .bulk-template-meta {
+        font-size: 11px;
+        color: var(--ink-3);
+        margin-top: 3px;
+      }
+      #bulkUploadModal .bulk-template-card .btn {
+        flex-shrink: 0;
+      }
+      #bulkUploadModal #btn-download-template {
+        background: var(--surface-3);
+        border-color: var(--gray);
+        color: var(--ink-1);
+        font-weight: 600;
+        padding: 7px 12px;
+        box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+      }
+      #bulkUploadModal #btn-download-template:hover {
+        background: #e0e2e6;
+        border-color: var(--ink-3);
+        color: var(--ink-1);
+      }
+      #bulkUploadModal .bulk-month-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #bulkUploadModal .bulk-month-row .field-label {
+        margin: 0;
+      }
+      #bulkUploadModal .bulk-month-row .field-select {
+        width: auto;
+        max-width: 170px;
+      }
+      #bulkUploadModal .bulk-hint-inline {
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+      #bulkUploadModal .bulk-file-box {
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        padding: 12px;
+      }
+      #bulkUploadModal .bulk-file-box input[type="file"] {
+        width: 100%;
+        font-size: 12px;
+      }
+      #bulkUploadModal .bulk-file-box input::file-selector-button {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--ink-1);
+        border-radius: 7px;
+        padding: 5px 9px;
+        margin-right: 8px;
+        cursor: pointer;
+      }
+      #bulkUploadModal .bulk-result {
+        font-size: 12px;
+        max-height: 240px;
+        overflow: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px;
+        background: var(--surface);
+      }
+      #bulkUploadModal .bulk-lock-note {
+        font-size: 12px;
+        color: var(--ink-2);
+        background: var(--surface-2);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      #bulkUploadModal .form-actions {
+        margin-top: 0;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+    </style>
     <div class="modal-wrap" id="bulkUploadModal">
-      <div class="modal" style="width:min(640px,96vw);max-height:90vh;overflow:auto;">
+      <div class="modal bulk-upload-dialog">
         <div class="modal-head">
-          <h3>Bulk Upload Trainings</h3>
-          <button class="modal-close" data-close="bulkUploadModal" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M18 6L6 18M6 6l12 12" /></svg></button>
+          <div>
+            <h3>Bulk Upload Trainings</h3>
+            <p class="bulk-upload-subtitle">Download template → fill it → upload. One row per training.</p>
+          </div>
+          <button class="modal-close" data-close="bulkUploadModal" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M18 6L6 18M6 6l12 12" /></svg></button>
         </div>
-         <div style="font-size:13px;color:var(--ink-2);margin-bottom:12px;">Upload CSV/XLSX — one row per training. Required: <b>Training Date, Program Name, Trainer ID (Employee ID)</b>. Optional: <b>Branch Code (SOL ID), Zone, Region, Training Type (Classroom/Virtual), Training Location, Training Days, Program Duration in Hours (numbers only), Number of Participants</b>. <b>Program Name</b> must match an enabled <b>Training Title</b> or explicitly added <b>alias</b>; case/space/punctuation differences are tolerated, but unknown or misspelled names are rejected. Check <b>Unknown programs</b> + <b>Did you mean</b>, correct the spelling, or add the Training Title / alias first. To Date is auto-set from days; rows with the same Program + Date are skipped as duplicates. Zone/Region are matched to masters (spellings tolerated) and cross-checked with the branch. Day / Attended columns are ignored. <b>Only rows whose Training Date falls in the selected upload month are accepted — other months show as errors.</b></div>
-        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-          <button class="btn" id="btn-download-template" type="button">Download Sample Template</button>
-          <span style="font-size:11px;color:var(--ink-3);align-self:center;">Columns: S.No, Training Date, Program Name, Branch Code, Zone, Region, Trainer ID, Training Type, Training Location, Training Days, Program Duration in Hours, Number of Participants</span>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
-          <span style="font-size:12px;font-weight:600;white-space:nowrap;">Uploading for:</span>
-          <input type="month" id="bulkMonth" class="field-select" title="Lock applies to this month" style="max-width:150px;" />
-          <span style="font-size:11px;color:var(--ink-3);">Lock applies to the selected month.</span>
-        </div>
-        <div style="border:1px dashed var(--border);border-radius:8px;padding:16px;text-align:center;margin-bottom:12px;">
-          <input type="file" id="bulkFile" accept=".csv,.xlsx,.xls" style="font-size:13px;" />
-          <div style="font-size:11px;color:var(--ink-3);margin-top:6px;">CSV or XLSX — max 2000 rows</div>
-        </div>
-        <div id="bulkResult" style="font-size:12px;white-space:pre-wrap;max-height:200px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:8px;display:none;"></div>
-        <div id="bulkLockNote" style="display:none;font-size:12px;color:var(--ink-2);background:var(--surface-2);border-radius:6px;padding:7px 10px;margin-top:8px;"></div>
-        <div class="form-actions" style="margin-top:12px;">
-          <button class="btn" data-close="bulkUploadModal">Cancel</button>
-          <button class="btn btn-primary" id="btn-do-bulk-upload" type="button">Upload</button>
+        <div class="bulk-form-stack">
+          <div class="bulk-field">
+            <label class="field-label" for="bulkMode">Upload type</label>
+            <select id="bulkMode" class="field-select">
+              <option value="current">Current / upcoming</option>
+              <option value="historical">Historical (past records)</option>
+            </select>
+          </div>
+
+          <div id="bulkHistoricalHelp" class="bulk-hint bulk-historical-help" style="display:none;">Past trainings only. Sunday/holiday checks are skipped. <b>Completed</b> needs all 5 checks + Budget + Actual.</div>
+
+          <div class="bulk-template-card">
+            <div class="bulk-template-copy">
+              <div id="bulkTemplateNote" class="bulk-template-note">Required: Training Date, Program Name, Trainer ID.</div>
+              <div class="bulk-template-meta">Template already has the right columns.</div>
+            </div>
+            <button class="btn" id="btn-download-template" type="button">Download template</button>
+          </div>
+
+          <div id="bulkMonthRow" class="bulk-field bulk-month-row" style="display:flex;">
+            <label class="field-label" for="bulkMonth">Uploading for</label>
+            <input type="month" id="bulkMonth" class="field-select" title="Only this month accepted" />
+            <span class="bulk-hint-inline">Only this month accepted.</span>
+          </div>
+
+          <div class="bulk-file-box">
+            <input type="file" id="bulkFile" accept=".csv,.xlsx,.xls" />
+          </div>
+
+          <div id="bulkResult" class="bulk-result" style="display:none;"></div>
+          <div id="bulkLockNote" class="bulk-lock-note" style="display:none;"></div>
+
+          <div class="form-actions">
+            <button class="btn" data-close="bulkUploadModal" type="button">Cancel</button>
+            <button class="btn btn-primary" id="btn-do-bulk-upload" type="button">Upload</button>
+          </div>
         </div>
       </div>
     </div>
-
     <div class="toast" id="toast"></div>
 
     <script>
@@ -8182,7 +8338,7 @@
         }
         /* Portal build stamp — bump on every release so testers can confirm
            which version they run (kills cached-JS confusion). */
-        var LD_BUILD = "2026-10-10zf";
+        var LD_BUILD = "2026-12-08a";
         function setupRoleUI() {
           var r = role();
           var badge = document.getElementById("roleBadge");
@@ -13307,11 +13463,40 @@
               return false;
             }
           }
+          function isHistoricalMode() {
+            var el = document.getElementById("bulkMode");
+            return !!(el && el.value === "historical");
+          }
+          function updateBulkModeUI() {
+            var hist = isHistoricalMode();
+            var row = document.getElementById("bulkMonthRow");
+            if (row) row.style.display = hist ? "none" : "flex";
+            var help = document.getElementById("bulkHistoricalHelp");
+            if (help) help.style.display = hist ? "block" : "none";
+            var dl = document.getElementById("btn-download-template");
+            if (dl) dl.textContent = hist ? "Download historical template" : "Download current template";
+            var note = document.getElementById("bulkTemplateNote");
+            if (note)
+              note.textContent = hist
+                ? "Required: Training Date, Program Name, Trainer ID. Past only; other fields optional."
+                : "Required: Training Date, Program Name, Trainer ID. Program Name = Training Title / alias.";
+            paintBulkLock();
+          }
           function paintBulkLock() {
-            var ym = selectedBulkMonth();
             var upBtn = document.getElementById("btn-do-bulk-upload");
             var note = document.getElementById("bulkLockNote");
             if (!upBtn || !note) return;
+            /* Historical uploads are not month-wise; no monthly lock applies. */
+            if (isHistoricalMode()) {
+              if (upBtn.textContent !== "Uploading...") {
+                upBtn.disabled = false;
+                upBtn.textContent = "Upload";
+              }
+              note.style.display = "none";
+              note.innerHTML = "";
+              return;
+            }
+            var ym = selectedBulkMonth();
             if (isBulkLocked(ym)) {
               upBtn.disabled = true;
               upBtn.textContent = "Locked for " + bulkMonthLabel(ym);
@@ -13346,17 +13531,27 @@
               if (prevOpen) prevOpen();
               var mEl = document.getElementById("bulkMonth");
               if (mEl && !mEl.value) mEl.value = wallBulkMonth();
-              paintBulkLock();
+              updateBulkModeUI();
             };
           }
           var bulkMonthEl = document.getElementById("bulkMonth");
           if (bulkMonthEl)
             bulkMonthEl.addEventListener("change", paintBulkLock);
+          var bulkModeEl = document.getElementById("bulkMode");
+          if (bulkModeEl)
+            bulkModeEl.addEventListener("change", function () {
+              var el = document.getElementById("bulkResult");
+              if (el) { el.innerHTML = ""; el.style.display = "none"; }
+              updateBulkModeUI();
+            });
+          updateBulkModeUI();
           var dlBtn = document.getElementById("btn-download-template");
           if (dlBtn) dlBtn.addEventListener("click", function(){
-            api("get_bulk_upload_template", {}).then(function(csv){
+            var hist = isHistoricalMode();
+            api("get_bulk_upload_template", hist ? {historical: 1} : {}).then(function(csv){
               var blob = new Blob(["\uFEFF"+csv], {type:"text/csv;charset=utf-8;"});
-              var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="Training_Bulk_Upload_Template.csv";
+              var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+              a.download = hist ? "Historical_Training_Upload_Template.csv" : "Training_Bulk_Upload_Template.csv";
               document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},100);
             }).catch(function(e){ showToast(e.message||"Could not download template"); });
           });
@@ -13366,8 +13561,12 @@
             var file = fileInput && fileInput.files[0];
             if (!file) { showToast("Select a CSV/XLSX file first"); return; }
             upBtn.disabled=true; upBtn.textContent="Uploading...";
+            var histMode = isHistoricalMode();
             var fd=new FormData(); fd.append("file", file);
-            try { fd.append("month", selectedBulkMonth()); } catch (e) {}
+            try {
+              if (histMode) fd.append("historical", "1");
+              else fd.append("month", selectedBulkMonth());
+            } catch (e) {}
             fetch("/api/method/sahayog.agent_and_bdo.ld_training_api.bulk_upload_training", {
               method:"POST",
               headers: {"X-Frappe-CSRF-Token": csrf},
@@ -13401,7 +13600,7 @@
                 '<span class="tr-status-pill" style="background:var(--green-soft);color:#15803d;">Created · ' + created + "</span>" +
                 '<span class="tr-status-pill" style="background:var(--orange-soft);color:#b45309;">Skipped duplicates · ' + skipped + "</span>" +
                 '<span class="tr-status-pill" style="background:' + (errList.length ? "#fef2f2;color:#b91c1c;" : "var(--gray-soft);color:var(--ink-3);") + '">Errors · ' + errList.length + "</span>" +
-                '<span class="tr-status-pill" style="background:' + (warningList.length ? "#fff7ed;color:#b45309;" : "var(--gray-soft);color:var(--ink-3);") + '">Program warnings · ' + warningList.length + "</span>" +
+                '<span class="tr-status-pill" style="background:' + (warningList.length ? "#fff7ed;color:#b45309;" : "var(--gray-soft);color:var(--ink-3);") + '">Warnings · ' + warningList.length + "</span>" +
                 '<span class="tr-status-pill" style="background:' + (unknownList.length ? "#fef2f2;color:#b91c1c;" : "var(--gray-soft);color:var(--ink-3);") + '">Unknown programs · ' + unknownList.length + "</span>" +
                 "</div>";
               if (unknownList.length) {
@@ -13426,7 +13625,7 @@
               }
               if (warningList.length) {
                 html +=
-                  '<div style="font-size:11px;font-weight:700;color:#b45309;margin-bottom:4px;margin-top:8px;">Program checks / unknown names (' + warningList.length + "):</div>" +
+                  '<div style="font-size:11px;font-weight:700;color:#b45309;margin-bottom:4px;margin-top:8px;">Warnings (' + warningList.length + "):</div>" +
                   '<div style="max-height:150px;overflow-y:auto;border:1px solid #fed7aa;border-radius:6px;background:#fff;">' +
                   warningList.map(function (msg, idx) {
                     return '<div style="display:flex;gap:8px;padding:5px 9px;font-size:12px;border-bottom:1px solid var(--border);">' +
@@ -13453,7 +13652,7 @@
               if (res.success && res.created>0) { loadData(true); loadTrainingsList(); showToast("Bulk upload: " + res.created + " trainings created"); }
               else if (!res.success) showToast(res.message||"Upload failed");
               /* Fully-clean upload only: ask once whether to lock the sheet's month. */
-              if (res.success && (res.created || 0) > 0 && !(res.errors && res.errors.length)) {
+              if (!histMode && res.success && (res.created || 0) > 0 && !(res.errors && res.errors.length)) {
                 var lockYm = selectedBulkMonth();
                 if (confirm("Bulk upload successful — " + res.created + " trainings created with no errors.\n\nLock bulk upload for " + bulkMonthLabel(lockYm) + "? (You can unlock later if needed.)")) {
                   try {
