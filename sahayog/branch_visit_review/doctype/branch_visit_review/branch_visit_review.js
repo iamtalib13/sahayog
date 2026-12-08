@@ -1226,7 +1226,7 @@ function render_checklist(frm, template) {
 			let is_admin_dept = checklist_department === "admin" || checklist_department === "administration";
 			let review_tab_label = "Review Checklist";
 			let has_branch_checklist = (frm.doc.branch_is === "Existing" && (frm.doc.visited_by || has_branch_items));
-			let show_branch_tab = !is_admin_dept && has_branch_checklist;
+			let show_branch_tab = is_admin_dept && has_branch_checklist;
 			if (has_branch_checklist) {
 				review_tab_label = "Visiter checklist";
 			}
@@ -1235,7 +1235,7 @@ function render_checklist(frm, template) {
 				review_tab_content += "<div class='category-header' style='margin-top:18px;'><h5>BM Checklist</h5></div>" + branch_checklist_html;
 			}
 
-			let tabs_html = "<div class='bvr-tabs" + (is_admin_dept ? " bvr-single-tab" : "") + "'><div class='bvr-tab-bar'><ul class='nav nav-tabs'>";
+			let tabs_html = "<div class='bvr-tabs" + (is_admin_dept && !show_branch_tab ? " bvr-single-tab" : "") + "'><div class='bvr-tab-bar'><ul class='nav nav-tabs'>";
 			tabs_html += "<li class='" + li_active.review + "'><a class='tab-review' style='cursor:pointer;'>" + review_tab_label + "</a></li>";
 			if (show_branch_tab) {
 				tabs_html += "<li><a class='tab-branch' style='cursor:pointer;'>Branch Checklist</a></li>";
