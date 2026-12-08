@@ -979,8 +979,9 @@ function render_checklist(frm, template) {
 							} else {
 								thead += "<th style='width:240px;'>" + bvr_escape(checklist_label) + "</th><th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
 								if (show_bm_input) {
-									thead += "<th style='width:180px;'>BM Observation</th><th style='width:200px; text-align:center;'>BM Remark</th>";
+									thead += "<th style='width:180px;'>BM Observation</th>";
 								}
+								thead += "<th style='width:200px; text-align:center;'>BM Remark</th>";
 							}
 							thead += "<th style='width:100px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead>";
 							html += "<table class='category-table' data-category='" + safe_cat + "'>" + thead + "<tbody>";
@@ -1035,8 +1036,9 @@ function render_checklist(frm, template) {
 								} else {
 									html += "<td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
 									if (show_bm_input) {
-										html += "<td>" + admin_input_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
+										html += "<td>" + admin_input_html + "</td>";
 									}
+									html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
 								}
 								html += "<td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
 								sr++;
