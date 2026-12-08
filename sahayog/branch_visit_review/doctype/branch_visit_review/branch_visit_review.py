@@ -366,6 +366,50 @@ class BranchVisitReview(Document):
 		)
 		responsible_user = frappe.db.get_value("Employee", employee, "user_id")
 
+		employee_fields = ["designation", "branch", "sol_id"]
+		session_employee_data = (
+			frappe.db.get_value("Employee", session_employee, employee_fields, as_dict=True)
+			if session_employee
+			else None
+		) or {}
+		responsible_data = (
+			frappe.db.get_value("Employee", employee, employee_fields, as_dict=True)
+			if employee
+			else None
+		) or {}
+		branch_data = (
+			frappe.db.get_value("Sahayog Branch", self.branch, ["branch", "sol_id"], as_dict=True)
+			if self.branch
+			else None
+		) or {}
+
+		session_ready = session_employee and all(session_employee_data.get(field) for field in employee_fields)
+		responsible_ready = employee and all(responsible_data.get(field) for field in employee_fields)
+		if session_ready:
+			ticket_employee = session_employee
+		elif responsible_ready:
+			ticket_employee = employee
+		else:
+			ticket_employee = session_employee or employee
+
+		designation = (
+			session_employee_data.get("designation")
+			or responsible_data.get("designation")
+			or self.department
+		)
+		branch = (
+			session_employee_data.get("branch")
+			or responsible_data.get("branch")
+			or branch_data.get("branch")
+			or self.branch
+		)
+		sol_id = (
+			session_employee_data.get("sol_id")
+			or responsible_data.get("sol_id")
+			or branch_data.get("sol_id")
+			or self.branch_code
+		)
+
 		dept_name = "Admin"
 		ticket_type = "Branch Visit Review Queary"
 
@@ -380,19 +424,25 @@ class BranchVisitReview(Document):
 		base_date = getdate(self.creation) if self.creation else getdate()
 		tat_date = row.tat or add_days(base_date, 15)
 
-		ticket = frappe.get_doc(
-			{
-				"doctype": "Sahayog Ticket",
-				"employee_id": session_employee,
-				"assigned_to": responsible_user or None,
-				"dept_name": dept_name,
-				"ticket_type": ticket_type,
-				"description": desc,
-				"priority": priority,
-				"status": "Open",
-				"tat": tat_date,
-			}
-		)
+		ticket_data = {
+			"doctype": "Sahayog Ticket",
+			"employee_id": ticket_employee,
+			"assigned_to": responsible_user or None,
+			"dept_name": dept_name,
+			"ticket_type": ticket_type,
+			"description": desc,
+			"priority": priority,
+			"status": "Open",
+			"tat": tat_date,
+		}
+		if designation:
+			ticket_data["designation"] = designation
+		if branch:
+			ticket_data["branch"] = branch
+		if sol_id:
+			ticket_data["sol_id"] = sol_id
+
+		ticket = frappe.get_doc(ticket_data)
 		ticket.insert(ignore_permissions=True)
 		if frappe.db.has_column("Sahayog Ticket", "tat"):
 			frappe.db.set_value("Sahayog Ticket", ticket.name, "tat", tat_date, update_modified=False)
