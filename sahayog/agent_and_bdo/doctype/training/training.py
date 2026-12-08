@@ -59,7 +59,12 @@ class Training(Document):
         self._sync_geographies()
 
     def validate(self):
-        if self.program_duration_hours and (not self.start_time or not self.end_time):
+        _flags = getattr(self, "flags", None)
+        if (
+            self.program_duration_hours
+            and (not self.start_time or not self.end_time)
+            and not (_flags and _flags.get("ignore_time_autofill"))
+        ):
             try:
                 h = float(self.program_duration_hours)
                 if h > 0:
@@ -127,6 +132,12 @@ class Training(Document):
 
     def _validate_no_holiday_sunday(self):
         if not self.from_date:
+            return
+        # Historical bulk migration inserts past conducted trainings, which
+        # may legitimately fall on a Sunday/holiday. The upload sets this
+        # per-document flag; normal scheduling validation is untouched.
+        flags = getattr(self, "flags", None)
+        if flags and flags.get("ignore_holiday_check"):
             return
         # Rule: block only when the trainer (or the whole training) is on
         # holiday. A holiday in *some* selected states is allowed with a
