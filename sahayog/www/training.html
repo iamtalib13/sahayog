@@ -1064,14 +1064,15 @@
         color: #fff;
       }
 
-      /* Pixel-perfect grid: 1px gutters drawn by the shared background.
-         Rows size to content (min 96px) and the body scrolls — dense months
-         never get cut off at the bottom; sparse months stretch as before. */
+      /* Rows share the available calendar height, so dense months never
+         create a scrollbar. Extra trainings are folded into the per-day
+         "+N more" control. */
       .month-grid {
-        flex: 1 0 auto;
+        flex: 1 1 auto;
+        min-height: 0;
         display: grid;
         grid-template-columns: repeat(7, 1fr);
-        grid-auto-rows: minmax(96px, auto);
+        grid-auto-rows: minmax(0, 1fr);
         gap: 1px;
         background: var(--border);
         border-bottom: 1px solid var(--border);
@@ -1220,8 +1221,9 @@
       .month-grid .event-chip {
         flex-direction: row;
         align-items: center;
-        gap: 5px;
-        padding: 2px 5px;
+        gap: 4px;
+        padding: 1px 5px;
+        font-size: 10.5px;
       }
       .month-grid .event-chip-top {
         flex: 1 1 auto;
@@ -1233,8 +1235,40 @@
         max-width: 45%;
       }
       .month-grid .day-cell {
-        padding: 6px;
-        gap: 4px;
+        min-height: 0;
+        position: relative;
+        padding: 4px 5px;
+        gap: 2px;
+      }
+      .month-grid .week-row {
+        min-height: 0;
+      }
+      /* Holiday / Sunday badges sit in the corner instead of consuming a
+         whole row, so more trainings fit inside the fixed cell height. */
+      .month-grid .holiday-label,
+      .month-grid .sunday-label {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+        margin-left: 0;
+        max-width: calc(100% - 34px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .month-grid .event-more {
+        font-size: 10px;
+        line-height: 1.4;
+        padding: 1px 7px;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* On very narrow cells "+16 more" would clip, so show just "+16". */
+      @media (max-width: 520px) {
+        .month-grid .more-word {
+          display: none;
+        }
       }
       /* One row per week so multi-day trainings can render as a single
          continuous band instead of repeated per-day chips. */
@@ -5490,6 +5524,9 @@
         .week-row {
           min-height: 58px;
         }
+        .month-grid .event-more {
+          padding: 1px 5px;
+        }
         .day-num {
           width: 20px;
           height: 20px;
@@ -8692,6 +8729,17 @@
           var weeks = totalCells / 7;
           var bandLayers = [];
 
+          /* Fit everything to the calendar height: rows share the remaining
+             space and each day only renders as many items as physically fit.
+             The rest collapse into "+N more", so no scrollbar ever appears. */
+          var DAY_HEAD_PX = 32;
+          var BAND_SLOT_PX = 18;
+          var CHIP_SLOT_PX = 17;
+          var MORE_SLOT_PX = 16;
+          var availHeight = content.clientHeight - row.offsetHeight;
+          var rowHeight = (availHeight - (weeks - 1)) / weeks;
+          if (!isFinite(rowHeight) || rowHeight <= 0) rowHeight = 120;
+
           for (var w = 0; w < weeks; w++) {
             var weekRow = document.createElement("div");
             weekRow.className = "week-row";
@@ -8704,11 +8752,29 @@
             var weekEndIso = isoOf(weekEndDate);
 
             /* Multi-day programmes render as one continuous band for the week
-               instead of a repeated chip on every day. */
-            var bands = layoutWeekBands(weekStartIso, weekEndIso);
+               instead of a repeated chip on every day. The lane cap depends on
+               how tall this row actually is. */
+            var bandRoom = Math.max(0, rowHeight - DAY_HEAD_PX);
+            var weekMaxBands = 2;
+            if (bandRoom - 2 * BAND_SLOT_PX < CHIP_SLOT_PX) weekMaxBands = 1;
+            if (weekMaxBands === 1 && bandRoom - BAND_SLOT_PX < CHIP_SLOT_PX)
+              weekMaxBands = 0;
+            var bands = layoutWeekBands(weekStartIso, weekEndIso, weekMaxBands);
             var laneCount = bands.lanes;
             var bandPx = laneCount * 18;
             var spacers = [];
+
+            /* Per-column band depth. A day with no multi-day training gets no
+               reserved lanes, so its single-day chips can start at the top and
+               use the full height instead of leaving an empty gap. */
+            var colBandPx = [0, 0, 0, 0, 0, 0, 0];
+            bands.items.forEach(function (b) {
+              if (b.lane >= bands.maxLanes) return;
+              for (var c = b.startCol; c <= b.endCol; c++) {
+                var px = (b.lane + 1) * 18;
+                if (px > colBandPx[c]) colBandPx[c] = px;
+              }
+            });
 
             for (var j = 0; j < 7; j++) {
               var cellDate = new Date(weekStart);
@@ -8718,6 +8784,9 @@
               var singleEvents = dayEvents.filter(function (ev) {
                 return evStart(ev) === evEnd(ev);
               });
+              var hiddenBands = bands.hiddenByCol
+                ? bands.hiddenByCol[j] || 0
+                : 0;
               var other = cellDate.getMonth() !== monthOf(state.viewDate);
 
               var cell = document.createElement("div");
@@ -8742,12 +8811,12 @@
               num.textContent = cellDate.getDate();
               cell.appendChild(num);
 
-              /* Reserve equal vertical space in every cell of the week so the
-                 band overlay lines up across all seven columns. */
-              if (laneCount) {
+              /* Reserve only the lanes this column actually uses. */
+              var colPx = colBandPx[j] || 0;
+              if (colPx) {
                 var spacer = document.createElement("div");
                 spacer.className = "day-span-space";
-                spacer.style.height = bandPx + "px";
+                spacer.style.height = colPx + "px";
                 cell.appendChild(spacer);
                 spacers.push(spacer);
               }
@@ -8768,18 +8837,44 @@
                 cell.appendChild(sun);
               }
 
-              singleEvents.slice(0, 2).forEach(function (ev) {
+              /* Show only the single-day chips that fit under the bands; the
+                 remaining chips (plus any hidden bands) go into "+N more". */
+              var cellRoom = Math.max(
+                0,
+                rowHeight - DAY_HEAD_PX - colPx,
+              );
+              var maxSingle = 0;
+              var maxTry = Math.min(singleEvents.length, 4);
+              for (var n = maxTry; n >= 0; n--) {
+                var hiddenForFit = singleEvents.length - n + hiddenBands;
+                var needPx =
+                  n * CHIP_SLOT_PX +
+                  (hiddenForFit > 0 ? MORE_SLOT_PX : 0);
+                if (needPx <= cellRoom) {
+                  maxSingle = n;
+                  break;
+                }
+              }
+              var visibleSingles = singleEvents.slice(0, maxSingle);
+              var hiddenTotal =
+                singleEvents.length - maxSingle + hiddenBands;
+
+              visibleSingles.forEach(function (ev) {
                 cell.appendChild(eventChip(ev, dateIso));
               });
-              if (singleEvents.length > 2) {
+              if (hiddenTotal > 0) {
                 var more = document.createElement("div");
                 more.className = "event-more";
-                more.textContent = "+" + (singleEvents.length - 2) + " more";
+                more.innerHTML =
+                  "+" +
+                  hiddenTotal +
+                  '<span class="more-word"> more</span>';
+                more.title = hiddenTotal + " more training" + (hiddenTotal === 1 ? "" : "s");
                 (function (dIso, evList) {
                   more.onclick = function () {
                     openMoreModal(dIso, evList);
                   };
-                })(dateIso, singleEvents);
+                })(dateIso, dayEvents);
                 cell.appendChild(more);
               }
 
@@ -8806,6 +8901,7 @@
               layer.className = "week-bands";
               layer.style.height = bandPx + "px";
               bands.items.forEach(function (b) {
+                if (b.lane >= bands.maxLanes) return;
                 layer.appendChild(weekBand(b));
               });
               weekRow.appendChild(layer);
@@ -8828,8 +8924,12 @@
         }
 
         /* Lay out multi-day trainings for one week: clip each to the week and
-           assign a lane so overlapping programmes stack instead of hiding. */
-        function layoutWeekBands(weekStartIso, weekEndIso) {
+           assign a lane so overlapping programmes stack. Only the first two
+           lanes are shown; the rest are counted per day and surfaced through
+           "+N more". */
+        function layoutWeekBands(weekStartIso, weekEndIso, maxBands) {
+          var MAX_BANDS =
+            typeof maxBands === "number" ? maxBands : 2;
           var items = filteredEvents()
             .filter(function (ev) {
               return (
@@ -8862,7 +8962,19 @@
             it.lane = lane;
             laneEnds[lane] = it.endCol;
           });
-          return { items: items, lanes: laneEnds.length };
+          var hiddenByCol = [0, 0, 0, 0, 0, 0, 0];
+          items.forEach(function (it) {
+            if (it.lane < MAX_BANDS) return;
+            for (var c = it.startCol; c <= it.endCol; c++) {
+              hiddenByCol[c]++;
+            }
+          });
+          return {
+            items: items,
+            lanes: Math.min(laneEnds.length, MAX_BANDS),
+            maxLanes: MAX_BANDS,
+            hiddenByCol: hiddenByCol,
+          };
         }
 
         function weekBand(it) {
