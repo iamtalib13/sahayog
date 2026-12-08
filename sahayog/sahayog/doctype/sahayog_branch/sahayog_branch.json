@@ -36,7 +36,8 @@
   "section_break_zjir",
   "branch_details",
   "section_break_gbua",
-  "input_gst_gl"
+  "input_gst_gl",
+  "budgeted_staff"
  ],
  "fields": [
   {
@@ -220,12 +221,18 @@
    "fieldtype": "Link",
    "label": "Input GST GL",
    "options": "Account"
+  },
+  {
+   "fieldname": "budgeted_staff",
+   "fieldtype": "Table",
+   "label": "Budgeted Staff",
+   "options": "Budgeted Staff"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-02 16:05:33.377819",
+ "modified": "2026-12-08 13:58:28.820849",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "Sahayog Branch",

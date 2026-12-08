@@ -62,12 +62,34 @@ def get_template_items(template):
 
 @frappe.whitelist()
 def get_employee_list():
-    return frappe.get_all(
+    employees = frappe.get_all(
         "Employee",
-        fields=["name", "employee_name"],
+        fields=["name", "employee_name", "user_id"],
         order_by="employee_name asc",
         limit_page_length=0,
     )
+
+    user_ids = list({emp.user_id for emp in employees if emp.user_id})
+    user_map = {}
+    if user_ids:
+        users = frappe.get_all(
+            "User",
+            filters={"name": ["in", user_ids]},
+            fields=["name", "full_name", "username"],
+            limit_page_length=0,
+        )
+        user_map = {user.name: user for user in users}
+
+    for emp in employees:
+        user = user_map.get(emp.user_id or "", {})
+        emp["user_name"] = (
+            user.get("full_name")
+            or user.get("username")
+            or emp.employee_name
+            or emp.name
+        )
+
+    return employees
 
 
 def can_sign_visitor(visited_by=None, user=None):

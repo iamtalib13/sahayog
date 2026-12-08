@@ -28,8 +28,63 @@ function log_matching_branch_visit_template(frm) {
 	});
 }
 
+function make_form_sidebar_collapsible(frm) {
+	if (!frm.page || !frm.page.wrapper) return;
+
+	let $page = $(frm.page.wrapper);
+	let $sidebar_wrapper = $page.find(".layout-side-section");
+	if (!$sidebar_wrapper.length) return;
+	let $layout_main = $sidebar_wrapper.closest(".layout-main");
+
+	if (!$("#bvr-sidebar-collapse-style").length) {
+		$("head").append(`
+			<style id='bvr-sidebar-collapse-style'>
+				.layout-side-section.bvr-sidebar-collapsed { display: none !important; }
+				.layout-main.bvr-sidebar-collapsed .layout-main-section-wrapper {
+					width: 100% !important;
+					max-width: 100% !important;
+					flex: 0 0 100% !important;
+				}
+			</style>
+		`);
+	}
+
+	if (!$sidebar_wrapper.data("bvr-sidebar-collapsible")) {
+		$sidebar_wrapper.addClass("bvr-sidebar-collapsed");
+		$layout_main.addClass("bvr-sidebar-collapsed");
+		$sidebar_wrapper.data("bvr-sidebar-collapsible", true);
+	}
+	let collapsed = $sidebar_wrapper.hasClass("bvr-sidebar-collapsed");
+
+	let $toggle = $(".page-head").find(".sidebar-toggle-btn").last();
+	if (!$toggle.length) return;
+	$toggle.attr("title", __("Toggle Sidebar"));
+	$toggle.attr("aria-label", __("Toggle Sidebar"));
+	$toggle.attr("aria-expanded", collapsed ? "false" : "true");
+	$toggle.off("click").off("click.bvr-sidebar-collapse");
+	$toggle.on("click.bvr-sidebar-collapse", function (e) {
+		e.preventDefault();
+		let collapsed = !$sidebar_wrapper.hasClass("bvr-sidebar-collapsed");
+		$sidebar_wrapper.toggleClass("bvr-sidebar-collapsed", collapsed);
+		$layout_main.toggleClass("bvr-sidebar-collapsed", collapsed);
+		$toggle.attr("aria-expanded", collapsed ? "false" : "true");
+		if (frm.page && frm.page.update_sidebar_icon) {
+			frm.page.update_sidebar_icon();
+		}
+	});
+
+	// cleanup earlier attachments-only collapse injection
+	$("#bvr-attachments-collapse-style").remove();
+	$("#bvr-hide-attachments-style").remove();
+	$sidebar_wrapper.find(".form-attachments").removeClass("bvr-attachments-collapsed");
+	if (frm.page && frm.page.update_sidebar_icon) {
+		frm.page.update_sidebar_icon();
+	}
+}
+
 frappe.ui.form.on("Branch Visit Review", {
 	refresh(frm) {
+		make_form_sidebar_collapsible(frm);
 		const is_admin = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
 		frm.set_df_property("status", "hidden", is_admin ? 0 : 1);
 		if (frappe.session.user !== "Administrator") {
@@ -147,6 +202,10 @@ frappe.ui.form.on("Branch Visit Review", {
 		if (frm.doc.template) {
 			render_checklist(frm, frm.doc.template);
 		}
+	},
+	department(frm) {
+		render_status_flow(frm);
+		render_checklist(frm, frm.doc.template || "");
 	},
 	overall_assessment(frm) {
 		update_overall_badge(frm);
@@ -463,8 +522,217 @@ function bvr_escape(value) {
 	return (value || "").toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function open_action_item_dialog(frm, idx, item) {
+function open_action_item_quick_form(frm, idx, item) {
+	item = item || {};
 	let is_add = idx === null || idx === undefined;
+	let is_admin_template = !!frm._bvr_is_admin_template;
+	let has_ticket = !!item.sahayog_ticket;
+	let base_default = (frm.doc.creation || "").toString().split(" ")[0] || frappe.datetime.get_today();
+	let default_tat = frappe.datetime.add_days(base_default, 15);
+
+	let fields = [
+		{ fieldname: "action_item", label: __("Action Item"), fieldtype: "Small Text", reqd: 1 },
+		{ fieldname: "responsible", fieldtype: "Data", hidden: 1 },
+		{
+			fieldname: "responsible_display",
+			label: __("Responsible"),
+			fieldtype: "HTML",
+			options: `
+				<div class="clearfix">
+					<label class="control-label">Responsible</label>
+				</div>
+				<div class="employee-search-wrapper">
+					<input type="text" class="form-control employee-search-input" placeholder="Search employee" autocomplete="off" value="">
+					<div class="employee-dropdown"></div>
+				</div>
+			`,
+		},
+		{ fieldname: "priority", label: __("Priority"), fieldtype: "Select", options: "High\nMedium\nLow", default: "Medium" },
+		{
+			fieldname: "tat",
+			label: is_admin_template ? __("Stage I Admin (Current Stage)") : __("Target Date (TAT)"),
+			fieldtype: "Date",
+		},
+		{ fieldname: "status", label: __("Status"), fieldtype: "Select", options: "Open\nIn Progress\nResolved", default: "Open" },
+		{ fieldname: "resolution_notes", label: __("Resolution Notes"), fieldtype: "Small Text" },
+	];
+
+	if (is_admin_template) {
+		fields.push(
+			{ fieldname: "stage_2_tat", label: __("Stage 2 Manoj Sir"), fieldtype: "Date" },
+			{ fieldname: "stage_3_tat", label: __("Stage 3 CBO Sir"), fieldtype: "Date" },
+			{ fieldname: "stage_4_tat", label: __("Stage - 4 CMD Sir"), fieldtype: "Date" }
+		);
+	}
+
+	let dialog = new frappe.ui.Dialog({
+		title: __(is_add ? "Add Action Item" : "Edit Action Item"),
+		fields: fields,
+	});
+
+	let initial_values = Object.assign({}, item, {
+		priority: item.priority || "Medium",
+		status: item.status || "Open",
+		tat: item.tat || default_tat,
+	});
+	if (is_admin_template && is_add) {
+		initial_values.stage_2_tat = item.stage_2_tat || frappe.datetime.add_days(initial_values.tat, 4);
+		initial_values.stage_3_tat = item.stage_3_tat || frappe.datetime.add_days(initial_values.stage_2_tat, 4);
+		initial_values.stage_4_tat = item.stage_4_tat || frappe.datetime.add_days(initial_values.stage_3_tat, 4);
+	}
+	dialog.set_values(initial_values);
+
+	let sync_resolution_notes_visibility = function (ticket_status) {
+		let status = (ticket_status || "").toString().trim().toLowerCase();
+		let show_resolution_notes = has_ticket && (status === "resolved" || status === "closed");
+		dialog.set_df_property("resolution_notes", "hidden", !show_resolution_notes);
+	};
+	sync_resolution_notes_visibility("");
+	if (has_ticket) {
+		frappe.db.get_value("Sahayog Ticket", item.sahayog_ticket, "status").then((r) => {
+			let ticket_status = (r && r.message && r.message.status) || "";
+			sync_resolution_notes_visibility(ticket_status);
+		});
+	}
+
+	dialog.set_primary_action(__("Save"), function () {
+		let values = dialog.get_values();
+		if (!values) return;
+
+		let row_values = {
+			action_item: (values.action_item || "").trim(),
+			responsible: values.responsible || "",
+			priority: values.priority || "Medium",
+			tat: values.tat || "",
+			status: values.status || "Open",
+			resolution_notes: typeof values.resolution_notes === "undefined" ? (item.resolution_notes || "") : (values.resolution_notes || ""),
+		};
+
+		if (!row_values.action_item) {
+			frappe.msgprint(__("Action Item is required"));
+			return;
+		}
+
+		if (is_admin_template) {
+			row_values.stage_2_tat = values.stage_2_tat || "";
+			row_values.stage_3_tat = values.stage_3_tat || "";
+			row_values.stage_4_tat = values.stage_4_tat || "";
+		}
+
+		if (is_add) {
+			frm.add_child("action_items", row_values);
+		} else {
+			Object.keys(row_values).forEach(function (key) {
+				frm.doc.action_items[idx][key] = row_values[key];
+			});
+		}
+
+		frm.refresh_field("action_items");
+		frm.dirty();
+		dialog.hide();
+		render_checklist(frm, frm.doc.template || "");
+	});
+
+	if (!$("#bvr-quick-form-style").length) {
+		$("head").append(`
+			<style id='bvr-quick-form-style'>
+				.frappe-control .employee-search-wrapper { position: relative; }
+				.frappe-control .employee-search-wrapper .employee-dropdown {
+					display: none;
+					position: absolute;
+					top: 100%;
+					left: 0;
+					right: 0;
+					z-index: 300;
+					background: #fff;
+					border: 1px solid #e2e8f0;
+					border-radius: 8px;
+					box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+					max-height: 200px;
+					overflow-y: auto;
+					margin-top: 2px;
+				}
+				.frappe-control .employee-dropdown .employee-option { padding: 8px 12px; cursor: pointer; font-size: 12px; border-bottom: 1px solid #f5f5f5; }
+				.frappe-control .employee-dropdown .employee-option:hover { background: #f0f1ff; color: #5e64ff; }
+				.frappe-control .employee-dropdown .employee-no-result { padding: 8px 12px; color: #999; }
+			</style>
+		`);
+	}
+
+	dialog.show();
+
+	let responsible_field = dialog.get_field("responsible");
+	let responsible_display_field = dialog.get_field("responsible_display");
+	let $emp_wrapper = responsible_display_field
+		? responsible_display_field.$wrapper.find(".employee-search-wrapper").first()
+		: $();
+	let $emp_input = $emp_wrapper.find(".employee-search-input");
+	let $emp_dd = $emp_wrapper.find(".employee-dropdown");
+
+	let label_for = function (emp) {
+		let display_name = emp.user_name || emp.full_name || emp.employee_name || emp.name;
+		return display_name ? display_name + "(" + emp.name + ")" : emp.name;
+	};
+	let set_responsible = function (value) {
+		if (responsible_field) responsible_field.set_value(value || "");
+	};
+
+	frappe.call({
+		method: "sahayog.branch_visit_review.api.get_employee_list",
+		callback: function (r) {
+			let employees = r.message || [];
+			let current_responsible = responsible_field ? responsible_field.get_value() : "";
+			if (current_responsible) {
+				let match = employees.find(function (emp) { return emp.name === current_responsible || label_for(emp) === current_responsible; });
+				if (match) {
+					$emp_input.val(label_for(match));
+					set_responsible(match.name);
+				} else {
+					$emp_input.val(current_responsible);
+				}
+			}
+
+			$emp_input.on("focus keyup", function () {
+				let query = ($(this).val() || "").toLowerCase();
+				let filtered = employees.filter(function (emp) {
+					return label_for(emp).toLowerCase().indexOf(query) > -1 || (emp.name || "").toLowerCase().indexOf(query) > -1;
+				});
+				if (filtered.length > 0) {
+					let options_html = "";
+					filtered.forEach(function (emp) {
+						options_html += "<div class='employee-option' style='padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #f5f5f5;' data-name='" + bvr_escape(emp.name) + "'>" + bvr_escape(label_for(emp)) + "</div>";
+					});
+					$emp_dd.html(options_html).show();
+				} else {
+					$emp_dd.html("<div class='employee-no-result' style='padding:8px 12px;color:#999;'>No results</div>").show();
+				}
+			});
+
+			$emp_dd.on("click", ".employee-option", function () {
+				let name = $(this).attr("data-name");
+				$emp_input.val($(this).text());
+				set_responsible(name);
+				$emp_dd.hide();
+			});
+
+			$emp_input.on("blur", function () {
+				let val = $(this).val() || "";
+				let emp = employees.find(function (e) { return label_for(e) === val || e.name === val; });
+				if (emp) {
+					set_responsible(emp.name);
+				} else {
+					let match = val.match(/\(([^()]*)\)\s*$/);
+					set_responsible(match ? match[1].trim() : val);
+				}
+			});
+		},
+	});
+
+}
+
+function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
+	let is_add = idx === null || idx === undefined;
+	let has_ticket = !!item.sahayog_ticket;
 	$(".bvr-modal-overlay").remove();
 
 	let select_options = function (options, selected) {
@@ -500,7 +768,7 @@ function open_action_item_dialog(frm, idx, item) {
 	let modal_html = "";
 	modal_html += "<div class='bvr-modal-overlay'>";
 	modal_html += "<div class='bvr-modal'>";
-	modal_html += "<div class='bvr-modal-header'><h5>" + (is_add ? "Add Action Item" : "Edit Action Item");
+	modal_html += "<div class='bvr-modal-header'><h5>" + (is_add && !force_edit_title ? "Add Action Item" : "Edit Action Item");
 	if (item.sahayog_ticket) {
 		let tlink = frappe.utils.get_form_link
 			? frappe.utils.get_form_link("Sahayog Ticket", item.sahayog_ticket)
@@ -520,7 +788,7 @@ function open_action_item_dialog(frm, idx, item) {
 	}
 	modal_html += "<div class='bvr-modal-field'><label>Status</label><div style='position:relative;'><select class='form-control bvr-modal-input' data-field='status' style='appearance:auto; padding-right:28px;'>" + select_options(["Open", "In Progress", "Resolved"], item.status || "Open") + "</select><i class='fa fa-caret-down' style='position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none; color:#6c757d;'></i></div></div>";
 	modal_html += "</div>";
-	modal_html += "<div class='bvr-modal-field'><label>Resolution Notes</label><textarea class='form-control bvr-modal-input' data-field='resolution_notes' rows='3' placeholder='Enter notes'>" + bvr_escape(item.resolution_notes) + "</textarea></div>";
+	modal_html += "<div class='bvr-modal-field bvr-resolution-notes-field' style='display:none;'><label>Resolution Notes</label><textarea class='form-control bvr-modal-input' data-field='resolution_notes' rows='3' placeholder='Enter notes'>" + bvr_escape(item.resolution_notes) + "</textarea></div>";
 	if (is_admin_template) {
 		let today = frappe.datetime.get_today();
 		let stage_dates = [tat_value, tat2_value, tat3_value, tat4_value];
@@ -579,6 +847,21 @@ function open_action_item_dialog(frm, idx, item) {
 		}
 	});
 
+	let $resolution_notes_field = $overlay.find(".bvr-resolution-notes-field");
+	let ticket_status = "";
+	let sync_resolution_notes_visibility = function () {
+		let status = (ticket_status || "").toString().trim().toLowerCase();
+		let show_resolution_notes = has_ticket && (status === "resolved" || status === "closed");
+		$resolution_notes_field.toggle(show_resolution_notes);
+	};
+	sync_resolution_notes_visibility();
+	if (has_ticket) {
+		frappe.db.get_value("Sahayog Ticket", item.sahayog_ticket, "status").then((r) => {
+			ticket_status = (r && r.message && r.message.status) || "";
+			sync_resolution_notes_visibility();
+		});
+	}
+
 	let $emp_wrapper = $overlay.find(".bvr-modal-emp");
 	let $emp_input = $emp_wrapper.find(".employee-search-input");
 	let $emp_dd = $emp_wrapper.find(".employee-dropdown");
@@ -636,13 +919,14 @@ function open_action_item_dialog(frm, idx, item) {
 			return s;
 		};
 		let is_admin_template = !!frm._bvr_is_admin_template;
+		let $resolution_notes = $overlay.find("[data-field='resolution_notes']");
 		let row_values = {
 			action_item: action_item,
 			responsible: $emp_wrapper.data("value") || "",
 			priority: $overlay.find("[data-field='priority']").val() || "Medium",
 			tat: parse_tat($overlay.find("[data-field='tat']").val() || ""),
 			status: $overlay.find("[data-field='status']").val() || "Open",
-			resolution_notes: $overlay.find("[data-field='resolution_notes']").val() || "",
+			resolution_notes: $resolution_notes.length ? ($resolution_notes.val() || "") : (item.resolution_notes || ""),
 		};
 		if (is_add) {
 			if (is_admin_template) {
@@ -665,6 +949,12 @@ function open_action_item_dialog(frm, idx, item) {
 	});
 
 	$overlay.find("[data-field='action_item']").focus();
+}
+
+function bvr_checklist_department_name(department) {
+	let value = (department || "").toString().trim();
+	if (value.toLowerCase() === "administration") return "admin";
+	return value;
 }
 
 function render_checklist(frm, template) {
@@ -705,14 +995,21 @@ function render_checklist(frm, template) {
 						Object.keys(grouped).forEach(function (cat) {
 							let safe_cat = cat.replace(/[^a-zA-Z0-9]/g, "_");
 							html += "<div class='category-header'><h5>" + cat + "</h5><button class='bvr-btn-add add-category-row' data-category='" + safe_cat + "' title='Add new row'>+</button></div>";
-							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>Response Type</th>";
-							if (show_bm_input) {
-								thead += "<th style='width:180px;'>BM Input</th>";
-							}
+							let checklist_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Observation" : "Observation");
+							let checklist_remark_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Remark" : "Remark");
+							if (is_branch_tab) checklist_remark_label = "Administration Remark";
+							let thead = "<thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th>";
 							if (is_branch_tab) {
-								thead += "<th style='width:100px;'>QTY</th><th style='width:140px;'>Condition</th>";
+								thead += "<th style='width:180px;'>BM Observation</th><th style='width:200px; text-align:center;'>BM Remark</th>";
+								// thead += "<th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>"; // Administration Remark column commented out
+							} else {
+								thead += "<th style='width:240px;'>" + bvr_escape(checklist_label) + "</th><th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
+								if (show_bm_input) {
+									thead += "<th style='width:180px;'>BM Observation</th>";
+								}
+								thead += "<th style='width:200px; text-align:center;'>BM Remark</th>";
 							}
-							thead += "<th style='width:200px; text-align:center;'>Review</th><th style='width:36px;'></th></tr></thead>";
+							thead += "<th style='width:100px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead>";
 							html += "<table class='category-table' data-category='" + safe_cat + "'>" + thead + "<tbody>";
 							grouped[cat].forEach(function (row) {
 								let i = row._idx;
@@ -757,24 +1054,19 @@ function render_checklist(frm, template) {
 								let admin_input_html = is_admin_user
 									? '<input type="text" class="form-control admin-input" data-parameter="' + i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
 									: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
-								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td><td>" + response_html + "</td>";
-								if (show_bm_input) {
-									html += "<td>" + admin_input_html + "</td>";
-								}
+								let observation_remark_html = '<input type="text" class="form-control observation-remark-input" data-parameter="' + i + '" data-parameter-name="' + bvr_escape(row.parameter_name || "") + '" data-category="' + bvr_escape(row.category || "") + '" placeholder="Enter remark" value="' + bvr_escape(saved ? (saved.observation || "") : "") + '">';
+								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td>";
 								if (is_branch_tab) {
-									let saved_qty = saved ? (saved.qty || "") : "";
-									let saved_cond = saved ? (saved.condition || "") : "";
-									let cond_opts = ["", "Best", "Better", "Good", "Average"];
-									let cond_html = '<select class="form-control branch-condition-select" data-parameter="' + i + '">';
-									cond_html += '<option value="">Select</option>';
-									["Best", "Better", "Good", "Average"].forEach(function (opt) {
-										cond_html += '<option value="' + opt + '"' + (saved_cond === opt ? " selected" : "") + ">" + opt + "</option>";
-									});
-									cond_html += "</select>";
-									html += "<td><input type='number' class='form-control branch-qty-input' data-parameter='" + i + "' placeholder='QTY' min='0' step='1' value='" + bvr_escape(saved_qty) + "'></td>";
-									html += "<td>" + cond_html + "</td>";
+									html += "<td>" + admin_input_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
+									// html += "<td>" + observation_remark_html + "</td>"; // Administration Remark column commented out
+								} else {
+									html += "<td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
+									if (show_bm_input) {
+										html += "<td>" + admin_input_html + "</td>";
+									}
+									html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
 								}
-								html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td style='width:36px;'></td></tr>";
+								html += "<td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
 								sr++;
 							});
 							html += "</tbody></table>";
@@ -809,11 +1101,11 @@ function render_checklist(frm, template) {
 						// append additional/custom items to visitor checklist
 						let sr = visitor_items.length + 1;
 						checklist_html += "<div class='category-header'><h5>Additional Items</h5></div>";
-						let additional_thead = "<table><thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>Response Type</th>";
+						let additional_thead = "<table><thead><tr><th style='width:50px;'>Sr</th><th>Evaluation Parameter / Question</th><th style='width:240px;'>" + bvr_escape(bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Observation" : "Observation") + "</th><th style='width:240px;'>" + bvr_escape(bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Remark" : "Remark") + "</th>";
 						if (show_bm_input) {
-							additional_thead += "<th style='width:180px;'>BM Input</th>";
+							additional_thead += "<th style='width:180px;'>BM Observation</th>";
 						}
-						additional_thead += "<th style='width:200px; text-align:center;'>Review</th><th style='width:36px;'></th></tr></thead><tbody>";
+						additional_thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:100px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead><tbody>";
 						checklist_html += additional_thead;
 						custom_items.forEach(function (resp) {
 							let custom_i = all_items.length;
@@ -830,11 +1122,12 @@ function render_checklist(frm, template) {
 							let admin_input_html = is_admin_user
 								? '<input type="text" class="form-control admin-input" data-parameter="' + custom_i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
 								: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
-							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td>";
+							let observation_remark_html = '<input type="text" class="form-control observation-remark-input" data-parameter="' + custom_i + '" data-parameter-name="' + bvr_escape(resp.parameter_name || "") + '" data-category="' + bvr_escape(resp.category || "") + '" placeholder="Enter remark" value="' + bvr_escape(resp.observation || "") + '">';
+							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
 							}
-							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td style='width:36px;'></td></tr>";
+							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
 							sr++;
 							all_items.push(resp);
 						});
@@ -954,26 +1247,39 @@ function render_checklist(frm, template) {
 				leadership: active_tab === "leadership" ? "active" : "",
 			};
 
+			let checklist_department = (frm.doc.department || "").toString().trim().toLowerCase();
+			let is_admin_dept = checklist_department === "admin" || checklist_department === "administration";
 			let review_tab_label = "Review Checklist";
-			let show_branch_tab = (frm.doc.branch_is === "Existing" && (frm.doc.visited_by || has_branch_items));
-			if (show_branch_tab) {
+			let has_branch_checklist = (frm.doc.branch_is === "Existing" && (frm.doc.visited_by || has_branch_items));
+			let show_branch_tab = !is_admin_dept && has_branch_checklist;
+			if (has_branch_checklist) {
 				review_tab_label = "Visiter checklist";
 			}
+			let review_tab_content = checklist_html;
+			if (has_branch_checklist && branch_checklist_html) {
+				review_tab_content += "<div class='category-header' style='margin-top:18px;'><h5>BM Checklist</h5></div>" + branch_checklist_html;
+			}
 
-			let tabs_html = "<div class='bvr-tabs'><div class='bvr-tab-bar'><ul class='nav nav-tabs'>";
+			let tabs_html = "<div class='bvr-tabs" + (is_admin_dept && !show_branch_tab ? " bvr-single-tab" : "") + "'><div class='bvr-tab-bar'><ul class='nav nav-tabs'>";
 			tabs_html += "<li class='" + li_active.review + "'><a class='tab-review' style='cursor:pointer;'>" + review_tab_label + "</a></li>";
 			if (show_branch_tab) {
 				tabs_html += "<li><a class='tab-branch' style='cursor:pointer;'>Branch Checklist</a></li>";
 			}
-			tabs_html += "<li class='" + li_active.action + "'><a class='tab-action' style='cursor:pointer;'>Action Items</a></li>";
-			tabs_html += "<li class='" + li_active.leadership + "'><a class='tab-leadership' style='cursor:pointer;'>Leadership Assessment</a></li>";
-			tabs_html += "</ul>" + overall_html + "</div>";
-			tabs_html += "<div class='tab-content-review' style='display:" + (active_tab === "review" ? "block" : "none") + ";'>" + checklist_html + "</div>";
+			if (!is_admin_dept) {
+				tabs_html += "<li class='" + li_active.action + "'><a class='tab-action' style='cursor:pointer;'>Action Items</a></li>";
+				tabs_html += "<li class='" + li_active.leadership + "'><a class='tab-leadership' style='cursor:pointer;'>Leadership Assessment</a></li>";
+			}
+			tabs_html += "</ul>" + (is_admin_dept ? "" : overall_html) + "</div>";
+			tabs_html += "<div class='tab-content-review' style='display:" + (active_tab === "review" ? "block" : "none") + ";'>" + review_tab_content + "</div>";
 			if (show_branch_tab) {
 				tabs_html += "<div class='tab-content-branch' style='display:none;'>" + (branch_checklist_html || "<div style='padding:12px;color:#6c7680;'>No items</div>") + "</div>";
 			}
-			tabs_html += "<div class='tab-content-action' style='display:" + (active_tab === "action" ? "block" : "none") + ";'>" + action_html + "</div>";
-			tabs_html += "<div class='tab-content-leadership' style='display:" + (active_tab === "leadership" ? "block" : "none") + ";'>" + leadership_html + "</div></div>";
+			if (!is_admin_dept) {
+				tabs_html += "<div class='tab-content-action' style='display:" + (active_tab === "action" ? "block" : "none") + ";'>" + action_html + "</div>";
+				tabs_html += "<div class='tab-content-leadership' style='display:" + (active_tab === "leadership" ? "block" : "none") + ";'>" + leadership_html + "</div></div>";
+			} else {
+				tabs_html += "</div>";
+			}
 
 			frm.fields_dict.checklist.$wrapper.html(tabs_html);
 
@@ -991,6 +1297,7 @@ function render_checklist(frm, template) {
 
 			let style = `<style>
 				.bvr-tabs .bvr-tab-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; border-bottom: 2px solid #e2e8f0; margin-bottom: 16px; background: #f8f9fb; border-radius: 8px 8px 0 0; padding: 4px 8px 0 4px; }
+				.bvr-tabs.bvr-single-tab .bvr-tab-bar { display: none !important; }
 				.bvr-tabs .bvr-tab-bar .nav-tabs { border-bottom: none; margin-bottom: 0; background: transparent; border-radius: 0; padding: 0; display: inline-flex; gap: 2px; }
 				.bvr-tabs .bvr-overall-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4a5568; background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 5px 14px; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
 				.bvr-tabs .bvr-overall-select { border: none; background: transparent; color: #5e64ff; font-size: 12px; font-weight: 700; cursor: pointer; outline: none; padding: 0; margin: 0; }
@@ -1178,6 +1485,26 @@ function render_checklist(frm, template) {
 				$row.remove();
 			});
 
+			frm.fields_dict.checklist.$wrapper.off("click.bvr-raise-ticket").on("click.bvr-raise-ticket", ".raise-ticket", function (e) {
+				e.stopPropagation();
+				let $this = $(this);
+				let $row = $this.closest("tr");
+				let parameter = $row.find(".observation-remark-input").attr("data-parameter-name") || "";
+				let action_items = frm.doc.action_items || [];
+				let match_idx = action_items.findIndex(function (item) {
+					return ((item.action_item || "").trim() === (parameter || "").trim()) && (item.action_item || "").trim();
+				});
+				if (match_idx > -1) {
+					open_action_item_quick_form(frm, match_idx, action_items[match_idx]);
+				} else {
+					open_action_item_quick_form(frm, null, {
+						action_item: parameter || "",
+						priority: "Medium",
+						status: "Open",
+					});
+				}
+			});
+
 			frm.fields_dict.checklist.$wrapper.off("click.bvr-edit").on("click.bvr-edit", ".action-row-edit", function (e) {
 				if ($(e.target).closest(".employee-search-wrapper, .bvr-btn-remove, a").length) {
 					return;
@@ -1301,6 +1628,25 @@ function render_checklist(frm, template) {
 					}
 					frm.refresh_field("responses");
 				}
+			});
+
+			frm.fields_dict.checklist.$wrapper.off("blur.bvr-observation-remark", ".observation-remark-input").on("blur.bvr-observation-remark", ".observation-remark-input", function () {
+				let $this = $(this);
+				let parameter = $this.attr("data-parameter-name") || $this.data("parameter-name") || "";
+				let category = $this.attr("data-category") || $this.data("category") || "";
+				let val = $this.val() || "";
+				if (!parameter) return;
+				let existing = (frm.doc.responses || []).find(function (r) { return r.parameter_name === parameter; });
+				if (existing) {
+					existing.observation = val;
+				} else {
+					frm.add_child("responses", {
+						category: category,
+						parameter_name: parameter,
+						observation: val,
+					});
+				}
+				frm.refresh_field("responses");
 			});
 
 			frm.fields_dict.checklist.$wrapper.find(".multiple-select-input").on("change", function () {

@@ -16,3 +16,16 @@
   border-color: #005a9e !important;
   color: #ffffff !important;
 }
+
+/* Reset page container margins */
+.container {
+  margin: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+.container.page-body {
+  margin: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
