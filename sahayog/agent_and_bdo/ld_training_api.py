@@ -3040,16 +3040,32 @@ def postpone_training(name, reason=None):
 
 
 
+HISTORICAL_MAX_ROWS = 800
+_HIST_COMPLETION_FIELDS = (
+    "training_delivered",
+    "attendance_marked",
+    "pre_assessment_taken",
+    "post_assessment_taken",
+    "feedback_taken",
+)
+
+
 @frappe.whitelist()
-def bulk_upload_training(month=None):
+def bulk_upload_training(month=None, historical=None):
     # Bulk upload v2: one row = one training. Columns: Training Date,
     # Program Name (or Training Title), Branch Code (SOL ID), Trainer ID
     # (Employee ID), Training Duration (days), Number of Participants.
     # When `month` (YYYY-MM, from the modal's month selector) is given,
     # only rows whose Training Date falls in that month are accepted —
     # other months are reported as row errors.
+    #
+    # Historical mode (`historical=1`): import past conducted trainings.
+    # Skips the upload-month guard and the Sunday/holiday scheduling checks
+    # (the training already happened), accepts To Date / times / completion
+    # checks / closure / budget / remarks, and rejects future dates.
     if not _is_admin():
         frappe.throw(_("Only L&D Admin can bulk upload trainings."))
+    historical = str(historical or "").strip().lower() in ("1", "true", "yes", "on")
     from frappe.utils.csvutils import read_csv_content
     from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
     import re
@@ -3071,6 +3087,16 @@ def bulk_upload_training(month=None):
             return {"success": False, "message": _("Unsupported file format: '{0}'. Please upload CSV or XLSX").format(ext or "unknown")}
         if not rows or len(rows) < 2:
             return {"success": False, "message": _("File is empty or has no data rows")}
+        if historical:
+            _data_rows = [r for r in rows[1:] if any(str(c or "").strip() for c in r)]
+            if len(_data_rows) > HISTORICAL_MAX_ROWS:
+                return {
+                    "success": False,
+                    "message": _(
+                        "Historical upload allows up to {0} rows per file. "
+                        "Please split the file (for example 3 months at a time) and upload again."
+                    ).format(HISTORICAL_MAX_ROWS),
+                }
         header = [h.strip() for h in rows[0]]
         header_lower = [h.strip().lower() for h in header]
         # Required columns (case-insensitive). Client-sheet aliases accepted:
@@ -3154,7 +3180,7 @@ def bulk_upload_training(month=None):
         # selected month are rejected as errors, never created.
         sel_month = ""
         sel_label = ""
-        if month:
+        if month and not historical:
             m = re.match(r"^(\d{4})-(\d{2})$", str(month).strip())
             if not m or not (1 <= int(m.group(2)) <= 12):
                 return {"success": False, "message": _("Invalid upload month '{0}'. Use YYYY-MM.").format(month)}
@@ -3195,6 +3221,30 @@ def bulk_upload_training(month=None):
                         return v
             return None
 
+        def parse_yes_no(raw, label):
+            """Yes/No checkbox column -> 1 / 0. Blank means 'not ticked'."""
+            token = re.sub(r"\s+", "", str(raw or "")).lower()
+            if not token:
+                return 0
+            if token in ("yes", "y", "1", "true", "t", "haan", "ha"):
+                return 1
+            if token in ("no", "n", "0", "false", "f", "nahi", "nahin"):
+                return 0
+            raise ValueError(label)
+
+        def parse_time_value(raw):
+            """HH:MM or HH:MM:SS -> HH:MM:SS (blank stays blank)."""
+            s = str(raw or "").strip()
+            if not s:
+                return ""
+            m = re.match(r"^(\d{1,2})[:.](\d{2})(?::(\d{2}))?$", s)
+            if not m:
+                raise ValueError(s)
+            hh, mm, ss = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
+            if hh > 23 or mm > 59 or ss > 59:
+                raise ValueError(s)
+            return f"{hh:02d}:{mm:02d}:{ss:02d}"
+
         trainings = []
         errors = []
         unknown_programs = []
@@ -3214,6 +3264,19 @@ def bulk_upload_training(month=None):
             attended_raw = get_val(row, "Participants Attended", "Number of Participants Attended", "No. of Participants Attended", "Attended Count", "Attended", "Actual Attended")
             location_raw = get_val(row, "Training Location", "Location", "Venue")
             hours_raw = get_val(row, "Program Duration in Hours", "Program Duration", "Duration in Hours", "Duration Hours")
+            # Historical-only columns (ignored in normal month-wise mode).
+            to_date_raw = get_val(row, "To Date", "End Date")
+            start_time_raw = get_val(row, "Start Time")
+            end_time_raw = get_val(row, "End Time")
+            delivered_raw = get_val(row, "Training Delivered", "Delivered")
+            attendance_marked_raw = get_val(row, "Attendance Marked", "Attendance Taken")
+            pre_assessment_raw = get_val(row, "Pre Assessment Taken", "Pre-Assessment Taken", "Pre Assessment")
+            post_assessment_raw = get_val(row, "Post Assessment Taken", "Post-Assessment Taken", "Post Assessment")
+            feedback_raw = get_val(row, "Feedback Taken", "Feedback")
+            closure_raw = get_val(row, "Closure Report Shared", "Closure Sent", "Closure Report")
+            budget_raw = get_val(row, "Budget Amount", "Budget")
+            actual_raw = get_val(row, "Actual Expense", "Actual Cost", "Actual Expense (INR)")
+            remarks_raw = get_val(row, "Trainer Remarks", "Remarks")
 
             if not training_date_raw:
                 errors.append(f"Row {i}: Training Date is required")
@@ -3228,27 +3291,34 @@ def bulk_upload_training(month=None):
                     f"Row {i}: Training Date '{training_date_raw}' is not in {sel_label} (selected upload month)"
                 )
                 continue
-            # Sunday check
-            import datetime as _dt
+            # Sunday check skipped for historical imports — the training
+            # already happened, including on past Sundays/holidays.
             _td = frappe.utils.getdate(training_date)
             _td_disp = f"{training_date[8:10]}/{training_date[5:7]}/{training_date[0:4]}"
-            if _td.weekday() == 6:
-                errors.append(f"Row {i}: Training Date '{_td_disp}' is a Sunday — trainings cannot be scheduled on Sundays")
-                continue
-            # Holiday check — trainer-centric (per-row Trainer ID), fallback to
-            # uploader's holiday list only when no trainer is given.
-            _trainer_for_row = (
-                trainer_id if (trainer_id and frappe.db.exists("Employee", trainer_id))
-                else frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
-            )
-            _block_hol, _holiday_skip = evaluate_training_holidays(
-                trainer=_trainer_for_row,
-                from_date=training_date,
-                to_date=training_date,
-            )
-            if _block_hol:
-                errors.append(f"Row {i}: {_block_hol}")
-                continue
+            if historical:
+                if _td > frappe.utils.getdate():
+                    errors.append(
+                        f"Row {i}: Training Date '{_td_disp}' is in the future — historical upload accepts past records only"
+                    )
+                    continue
+            else:
+                if _td.weekday() == 6:
+                    errors.append(f"Row {i}: Training Date '{_td_disp}' is a Sunday — trainings cannot be scheduled on Sundays")
+                    continue
+                # Holiday check — trainer-centric (per-row Trainer ID), fallback to
+                # uploader's holiday list only when no trainer is given.
+                _trainer_for_row = (
+                    trainer_id if (trainer_id and frappe.db.exists("Employee", trainer_id))
+                    else frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
+                )
+                _block_hol, _holiday_skip = evaluate_training_holidays(
+                    trainer=_trainer_for_row,
+                    from_date=training_date,
+                    to_date=training_date,
+                )
+                if _block_hol:
+                    errors.append(f"Row {i}: {_block_hol}")
+                    continue
             if not program or not str(program).strip():
                 errors.append(f"Row {i}: Program Name / Training Title is required")
                 continue
@@ -3354,7 +3424,7 @@ def bulk_upload_training(month=None):
                 if bad_token is not None:
                     errors.append(f"Row {i}: Region '{bad_token}' not recognised (valid: {', '.join(valid_regions)} or 'All')")
                     continue
-                if branch_code:
+                if branch_code and len(region_list) > 1:
                     errors.append(f"Row {i}: Multiple regions cannot be combined with Branch '{branch_raw}' — leave Branch blank or set a single Region")
                     continue
                 if zone_sheet and not zone_accepted_fresh:
@@ -3420,6 +3490,82 @@ def bulk_upload_training(month=None):
                 if hours < 0:
                     errors.append(f"Row {i}: Program Duration in Hours cannot be negative")
                     continue
+            # ── Historical-only fields ───────────────────────────────────
+            to_date_value = ""
+            hist_flags = {}
+            budget = actual = None
+            start_time_value = end_time_value = ""
+            remarks_value = ""
+            if historical:
+                if to_date_raw:
+                    try:
+                        to_date_value = parse_training_date(to_date_raw)
+                    except Exception as e:
+                        errors.append(f"Row {i}: Invalid To Date '{to_date_raw}': {e}")
+                        continue
+                    if frappe.utils.getdate(to_date_value) < _td:
+                        errors.append(f"Row {i}: To Date '{to_date_raw}' cannot be before Training Date")
+                        continue
+                    duration = (frappe.utils.getdate(to_date_value) - _td).days + 1
+                try:
+                    for _fld, _raw, _label in (
+                        ("training_delivered", delivered_raw, "Training Delivered"),
+                        ("attendance_marked", attendance_marked_raw, "Attendance Marked"),
+                        ("pre_assessment_taken", pre_assessment_raw, "Pre Assessment Taken"),
+                        ("post_assessment_taken", post_assessment_raw, "Post Assessment Taken"),
+                        ("feedback_taken", feedback_raw, "Feedback Taken"),
+                        ("closure_sent", closure_raw, "Closure Report Shared"),
+                    ):
+                        hist_flags[_fld] = parse_yes_no(_raw, _label)
+                except ValueError as e:
+                    errors.append(f"Row {i}: {e} must be Yes or No")
+                    continue
+                if budget_raw:
+                    try:
+                        budget = float(re.sub(r"[₹,$,\s]", "", str(budget_raw)))
+                    except Exception:
+                        errors.append(f"Row {i}: Invalid Budget Amount '{budget_raw}'")
+                        continue
+                    if budget < 1:
+                        errors.append(f"Row {i}: Budget Amount must be at least ₹1")
+                        continue
+                if actual_raw:
+                    try:
+                        actual = float(re.sub(r"[₹,$,\s]", "", str(actual_raw)))
+                    except Exception:
+                        errors.append(f"Row {i}: Invalid Actual Expense '{actual_raw}'")
+                        continue
+                    if actual < 0:
+                        errors.append(f"Row {i}: Actual Expense cannot be negative")
+                        continue
+                if budget is not None and actual is not None and actual > budget:
+                    errors.append(f"Row {i}: Actual Expense cannot exceed Budget Amount")
+                    continue
+                _hist_score = sum(1 for _f in _HIST_COMPLETION_FIELDS if hist_flags.get(_f))
+                if _hist_score == len(_HIST_COMPLETION_FIELDS) and (budget is None or actual is None):
+                    errors.append(
+                        f"Row {i}: Completed historical training needs Budget Amount and Actual Expense"
+                    )
+                    continue
+                if _hist_score < len(_HIST_COMPLETION_FIELDS):
+                    program_warnings.append(
+                        f"Row {i}: {_hist_score}/5 completion checks — this record will show as "
+                        f"{'In Progress' if _hist_score else 'Pending'}, not Completed "
+                        f"(MIS report includes Completed trainings only)"
+                    )
+                try:
+                    start_time_value = parse_time_value(start_time_raw)
+                    end_time_value = parse_time_value(end_time_raw)
+                except ValueError:
+                    errors.append(f"Row {i}: Start Time / End Time must be HH:MM (24-hour)")
+                    continue
+                if start_time_value and end_time_value and end_time_value < start_time_value:
+                    errors.append(f"Row {i}: End Time cannot be before Start Time")
+                    continue
+                if bool(start_time_value) != bool(end_time_value):
+                    errors.append(f"Row {i}: Start Time and End Time must both be given, or both left blank")
+                    continue
+                remarks_value = remarks_raw
             trainings.append({
                 "training_date": training_date,
                 "program": canonical_program,
@@ -3433,6 +3579,14 @@ def bulk_upload_training(month=None):
                 "attended_count": attended_count,
                 "hours": hours,
                 "location": location_raw,
+                "to_date": to_date_value,
+                "start_time": start_time_value,
+                "end_time": end_time_value,
+                "flags": hist_flags,
+                "budget": budget,
+                "actual": actual,
+                "remarks": remarks_value,
+                "historical": historical,
             })
 
         if not trainings:
@@ -3450,8 +3604,9 @@ def bulk_upload_training(month=None):
         seen = set()
         for t in trainings:
             from_date = t["training_date"]
-            # Duration: to_date = from_date + (duration - 1)
-            to_date = str(frappe.utils.add_days(from_date, t["duration"] - 1))
+            # Duration: to_date = from_date + (duration - 1); historical rows
+            # may carry an explicit To Date computed earlier.
+            to_date = t.get("to_date") or str(frappe.utils.add_days(from_date, t["duration"] - 1))
             # Skip when the same program already exists on the same date with
             # the same trainer — within file and in the database. Same
             # program/date with a different trainer is a separate training.
@@ -3473,8 +3628,25 @@ def bulk_upload_training(month=None):
                 doc.number_of_participants_attended = t["attended_count"]
                 if t["hours"] is not None:
                     doc.program_duration_hours = t["hours"]
-                doc.start_time = ""
-                doc.end_time = ""
+                if t.get("historical"):
+                    # Past records: skip Sunday/holiday scheduling validation.
+                    doc.flags.ignore_holiday_check = True
+                    # Unknown historical times stay blank; don't invent 10:00
+                    # or auto-fill end from Program Duration in Hours.
+                    doc.flags.ignore_time_autofill = True
+                    doc.start_time = t.get("start_time") or ""
+                    doc.end_time = t.get("end_time") or ""
+                    for _fld, _val in (t.get("flags") or {}).items():
+                        setattr(doc, _fld, 1 if _val else 0)
+                    if t.get("budget") is not None:
+                        doc.budget_amount = t["budget"]
+                    if t.get("actual") is not None:
+                        doc.actual_expense = t["actual"]
+                    if t.get("remarks"):
+                        doc.trainer_remarks = t["remarks"]
+                else:
+                    doc.start_time = ""
+                    doc.end_time = ""
                 # Branch geography only when a branch was given (district from
                 # master); otherwise zone/region live on the legacy fields.
                 if t["branch_code"]:
@@ -3528,20 +3700,34 @@ def bulk_upload_training(month=None):
 
 
 @frappe.whitelist()
-def get_bulk_upload_template():
+def get_bulk_upload_template(historical=None):
     # One row = one training. No participant rows — headcount goes in
     # "Number of Participants". Duration auto-sets To Date in the app.
     # Sample uses real program / SOL ID / trainer ID values from the system.
-    header = ["S.No", "Training Date", "Program Name", "Branch Code", "Zone", "Region", "Trainer ID", "Training Type", "Training Location", "Training Days", "Program Duration in Hours", "Number of Participants", "Participants Attended"]
-    sample = [
-        ["1", "28/09/2026", "CRM Training", "1000", "ZONE-1", "HO", "1754", "Classroom", "GONDIA-HO", "3", "6", "20", "18"],
-        ["2", "29/09/2026", "JLL Process Training", "1012", "ZONE-1", "REGION-1", "8751", "Virtual", "GONDIA", "1", "2", "15", "15"],
-    ]
     import csv, io
+    hist = str(historical or "").strip().lower() in ("1", "true", "yes", "on")
     out = io.StringIO()
     w = csv.writer(out)
-    w.writerow(header)
-    w.writerows(sample)
+    if hist:
+        w.writerow([
+            "S.No", "Training Date", "Program Name", "Branch Code",
+            "Zone", "Region", "Trainer ID", "Training Type", "Training Location",
+            "Training Days", "Program Duration in Hours",
+            "Number of Participants", "Participants Attended", "Training Delivered",
+            "Attendance Marked", "Pre Assessment Taken", "Post Assessment Taken",
+            "Feedback Taken", "Closure Report Shared", "Budget Amount",
+            "Actual Expense", "Trainer Remarks",
+        ])
+        w.writerow([
+            "1", "15/01/2026", "CRM Training", "1000", "ZONE-1", "HO",
+            "1754", "Classroom", "GONDIA-HO", "3", "18",
+            "20", "18", "Yes", "Yes", "Yes", "Yes", "Yes", "Yes",
+            "15000", "12000", "Historical record migrated from legacy sheet",
+        ])
+    else:
+        w.writerow(["S.No", "Training Date", "Program Name", "Branch Code", "Zone", "Region", "Trainer ID", "Training Type", "Training Location", "Training Days", "Program Duration in Hours", "Number of Participants", "Participants Attended"])
+        w.writerow(["1", "28/09/2026", "CRM Training", "1000", "ZONE-1", "HO", "1754", "Classroom", "GONDIA-HO", "3", "6", "20", "18"])
+        w.writerow(["2", "29/09/2026", "JLL Process Training", "1012", "ZONE-1", "REGION-1", "8751", "Virtual", "GONDIA", "1", "2", "15", "15"])
     return out.getvalue()
 
 
