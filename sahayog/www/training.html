@@ -7475,7 +7475,7 @@
           <h3>Bulk Upload Trainings</h3>
           <button class="modal-close" data-close="bulkUploadModal" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M18 6L6 18M6 6l12 12" /></svg></button>
         </div>
-         <div style="font-size:13px;color:var(--ink-2);margin-bottom:12px;">Upload CSV/XLSX — one row per training. Required: <b>Training Date, Program Name, Trainer ID (Employee ID)</b>. Optional: <b>Branch Code (SOL ID), Zone, Region, Training Type (Classroom/Virtual), Training Location, Training Days, Program Duration in Hours (numbers only), Number of Participants</b>. To Date is auto-set from days; rows with the same Program + Date are skipped as duplicates. Zone/Region are matched to masters (spellings tolerated) and cross-checked with the branch. Day / Attended columns are ignored. <b>Only rows whose Training Date falls in the selected upload month are accepted — other months show as errors.</b></div>
+         <div style="font-size:13px;color:var(--ink-2);margin-bottom:12px;">Upload CSV/XLSX — one row per training. Required: <b>Training Date, Program Name, Trainer ID (Employee ID)</b>. Optional: <b>Branch Code (SOL ID), Zone, Region, Training Type (Classroom/Virtual), Training Location, Training Days, Program Duration in Hours (numbers only), Number of Participants</b>. <b>Program Name</b> must match an enabled <b>Training Title</b> or explicitly added <b>alias</b>; case/space/punctuation differences are tolerated, but unknown or misspelled names are rejected. Check <b>Unknown programs</b> + <b>Did you mean</b>, correct the spelling, or add the Training Title / alias first. To Date is auto-set from days; rows with the same Program + Date are skipped as duplicates. Zone/Region are matched to masters (spellings tolerated) and cross-checked with the branch. Day / Attended columns are ignored. <b>Only rows whose Training Date falls in the selected upload month are accepted — other months show as errors.</b></div>
         <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
           <button class="btn" id="btn-download-template" type="button">Download Sample Template</button>
           <span style="font-size:11px;color:var(--ink-3);align-self:center;">Columns: S.No, Training Date, Program Name, Branch Code, Zone, Region, Trainer ID, Training Type, Training Location, Training Days, Program Duration in Hours, Number of Participants</span>
@@ -13380,9 +13380,14 @@
               el.style.whiteSpace="normal";
               /* Structured summary: headline + count pills + readable error list. */
               var created = res.created || 0, skipped = res.skipped || 0;
-              var errList = (res.errors && res.errors.length) ? res.errors : [];
+              var rawErrList = (res.errors && res.errors.length) ? res.errors : [];
               var warningList = (res.warnings && res.warnings.length) ? res.warnings : [];
-              var correctedList = (res.corrected_programs && res.corrected_programs.length) ? res.corrected_programs : [];
+              var unknownList = (res.unknown_programs && res.unknown_programs.length) ? res.unknown_programs : [];
+              /* Unknown-program rows are shown in their own dedicated section;
+                 keep the remaining validations in the normal error list. */
+              var errList = rawErrList.filter(function (msg) {
+                return String(msg).indexOf("Unknown Program") === -1;
+              });
               var headColor = res.success ? "#15803d" : "#b91c1c";
               var headBg = res.success ? "var(--green-soft)" : "#fef2f2";
               var html =
@@ -13397,15 +13402,27 @@
                 '<span class="tr-status-pill" style="background:var(--orange-soft);color:#b45309;">Skipped duplicates · ' + skipped + "</span>" +
                 '<span class="tr-status-pill" style="background:' + (errList.length ? "#fef2f2;color:#b91c1c;" : "var(--gray-soft);color:var(--ink-3);") + '">Errors · ' + errList.length + "</span>" +
                 '<span class="tr-status-pill" style="background:' + (warningList.length ? "#fff7ed;color:#b45309;" : "var(--gray-soft);color:var(--ink-3);") + '">Program warnings · ' + warningList.length + "</span>" +
-                '<span class="tr-status-pill" style="background:' + (correctedList.length ? "#e6f6ee;color:#15803d;" : "var(--gray-soft);color:var(--ink-3);") + '">Names corrected · ' + correctedList.length + "</span>" +
+                '<span class="tr-status-pill" style="background:' + (unknownList.length ? "#fef2f2;color:#b91c1c;" : "var(--gray-soft);color:var(--ink-3);") + '">Unknown programs · ' + unknownList.length + "</span>" +
                 "</div>";
-              if (correctedList.length) {
+              if (unknownList.length) {
                 html +=
-                  '<div style="font-size:11px;font-weight:700;color:#15803d;margin-bottom:4px;margin-top:6px;">Program names corrected (' + correctedList.length + "):</div>" +
-                  correctedList.slice(0, 8).map(function (item) {
-                    return '<div style="font-size:11px;padding:3px 8px;color:var(--ink-2);">Row ' + item.row + ": " + esc(item.original || "") + " → " + esc(item.program || "") + "</div>";
-                  }).join("");
-                if (correctedList.length > 8) html += '<div style="font-size:11px;color:var(--ink-3);padding:3px 8px;">…and ' + (correctedList.length - 8) + ' more</div>';
+                  '<div style="font-size:11px;font-weight:700;color:#b91c1c;margin-bottom:4px;margin-top:6px;">Unknown programs / no match (' + unknownList.length + "):</div>" +
+                  '<div style="max-height:170px;overflow-y:auto;border:1px solid #fecaca;border-radius:6px;background:#fff;">' +
+                  unknownList.map(function (item, idx) {
+                    var suggestions =
+                      (item.suggestions && item.suggestions.length)
+                        ? '<div style="font-size:11px;color:var(--ink-3);margin-top:3px;">Did you mean: ' + esc(item.suggestions.join(", ")) + "</div>"
+                        : '<div style="font-size:11px;color:var(--ink-3);margin-top:3px;">No matching Training Title / alias. Correct spelling or add it first.</div>';
+                    return '<div style="display:flex;gap:8px;padding:5px 9px;font-size:12px;border-bottom:1px solid var(--border);">' +
+                      '<span style="font-weight:700;color:#b91c1c;flex-shrink:0;">' + (idx + 1) + ".</span>" +
+                      '<span style="min-width:0;overflow-wrap:anywhere;">' +
+                        '<span style="font-weight:600;">Row ' + item.row + ":</span> " +
+                        esc(item.program || "") +
+                        suggestions +
+                      "</span>" +
+                      "</div>";
+                  }).join("") +
+                  "</div>";
               }
               if (warningList.length) {
                 html +=
@@ -13428,7 +13445,7 @@
                       "<span>" + esc(msg) + "</span></div>";
                   }).join("") +
                   "</div>";
-              } else if (res.success && created && !warningList.length && !correctedList.length) {
+              } else if (res.success && created && !warningList.length && !unknownList.length && !errList.length) {
                 html += '<div style="font-size:12px;color:var(--ink-2);">All rows imported — find the new trainings in the Trainings tab.</div>';
               }
               el.innerHTML = html;
