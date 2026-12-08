@@ -218,16 +218,22 @@
   {
    "allow_on_submit": 1,
    "fetch_from": "case_id.employee_email",
+   "fetch_if_empty": 1,
    "fieldname": "employee_email",
    "fieldtype": "Data",
-   "label": "Employee Email"
+   "label": "Employee Email",
+   "options": "Email",
+   "read_only": 1
   },
   {
    "allow_on_submit": 1,
    "fetch_from": "case_id.personal_email",
+   "fetch_if_empty": 1,
    "fieldname": "personal_email",
    "fieldtype": "Data",
-   "label": "Personal Email"
+   "label": "Personal Email",
+   "options": "Email",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,

@@ -11,6 +11,8 @@
   "task_template_setting",
   "loc_perm_settings_section",
   "location_table_permissions",
+  "section_break_pgvz",
+  "ifsc_code_database",
   "inventory_tab",
   "restrict_inward",
   "column_break_yawa",
@@ -429,13 +431,24 @@
    "fieldname": "hold_branch_transaction",
    "fieldtype": "Check",
    "label": "Hold Branch Transaction"
+  },
+  {
+   "fieldname": "section_break_pgvz",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "Select the database you want to use.",
+   "fieldname": "ifsc_code_database",
+   "fieldtype": "Link",
+   "label": "IFSC Code Database ",
+   "options": "Database Configuration"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-21 14:13:53.365501",
+ "modified": "2026-12-05 11:12:13.005784",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "Sahayog Settings",

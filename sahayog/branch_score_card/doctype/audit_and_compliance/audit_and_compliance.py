@@ -6,6 +6,7 @@ from sahayog.branch_score_card.audit_log_utils import write_audit_log, snapshot_
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate, date_diff
+from sahayog.branch_score_card.row_logs import format_row_log, stamp_manual_row_logs
 
 class AuditandCompliance(Document):
     def autoname(self):
@@ -48,6 +49,11 @@ class AuditandCompliance(Document):
                         )
                     row.turnaround_time_days = str(date_diff(row.date_of_closure, row.date_of_publish))
                     row.status = "Completed"
+
+        stamp_manual_row_logs(
+            self,
+            ["audit_score_table", "audit_closure_table", "com_visit", "com_visit_compliance"],
+        )
 
 
     def after_insert(self):
@@ -198,7 +204,7 @@ def download_audit_closure_template():
 
 @frappe.whitelist()
 def download_com_visit_template():
-    columns = ["Branch Code", "Date of Visit", "Visit Score", "Last Visit Score"]
+    columns = ["Branch Code", "Date of Visit", "Visit Score"]
     generate_excel_response(columns, "Com_Visit_Template.xlsx", "Com Visit")
 
 
@@ -282,7 +288,8 @@ def process_audit_score_excel(file_url):
             "audit_start_date": audit_start_date,
             "audit_status": audit_status,
             "audit_completed_date": audit_completed_date,
-            "branch_score": float(row["Branch Score"]) if pd.notnull(row["Branch Score"]) else None
+            "branch_score": float(row["Branch Score"]) if pd.notnull(row["Branch Score"]) else None,
+            "logs": format_row_log("Updated via Excel" if existing_row else "Uploaded via Excel"),
         }
 
         if existing_row:
@@ -290,6 +297,7 @@ def process_audit_score_excel(file_url):
         else:
             doc.append("audit_score_table", row_data)
 
+        doc.flags.from_excel_upload = True
         doc.save(ignore_permissions=True)
 
     frappe.db.commit()
@@ -370,7 +378,8 @@ def process_audit_closure_excel(file_url):
             "report_published_date": report_published_date,
             "compliance_report": compliance_report_status,
             "recived_date": recived_date,
-            "delay_in_closure": delay_in_closure
+            "delay_in_closure": delay_in_closure,
+            "logs": format_row_log("Updated via Excel" if existing_row else "Uploaded via Excel"),
         }
 
         if existing_row:
@@ -378,6 +387,7 @@ def process_audit_closure_excel(file_url):
         else:
             doc.append("audit_closure_table", row_data)
 
+        doc.flags.from_excel_upload = True
         doc.save(ignore_permissions=True)
 
     frappe.db.commit()
@@ -449,7 +459,10 @@ def process_com_visit_excel(file_url):
         row_data = {
             "month": month_name,
             "date_of_visit": date_of_visit,
-            "visit_score_i": str(row["Visit Score"]) if pd.notnull(row["Visit Score"]) else ""
+            "visit_score_i": str(row["Visit Score"]) if pd.notnull(row["Visit Score"]) else "",
+            "performance_rating": str(row["Performance Rating"]).strip() if pd.notnull(row.get("Performance Rating")) else "",
+            "score_obtain": str(row["Score Obtain"]).strip() if pd.notnull(row.get("Score Obtain")) else "",
+            "logs": format_row_log("Updated via Excel" if existing_row else "Uploaded via Excel"),
         }
 
         if existing_row:
@@ -457,6 +470,7 @@ def process_com_visit_excel(file_url):
         else:
             doc.append("com_visit", row_data)
 
+        doc.flags.from_excel_upload = True
         doc.save(ignore_permissions=True)
 
     frappe.db.commit()
@@ -556,7 +570,8 @@ def process_com_visit_compliance_excel(file_url):
             "date_of_publish": date_of_publish,
             "status": status,
             "date_of_closure": date_of_closure,
-            "turnaround_time_days": turnaround_time_days
+            "turnaround_time_days": turnaround_time_days,
+            "logs": format_row_log("Updated via Excel" if existing_row else "Uploaded via Excel"),
         }
 
         if existing_row:
@@ -564,6 +579,7 @@ def process_com_visit_compliance_excel(file_url):
         else:
             doc.append("com_visit_compliance", row_data)
 
+        doc.flags.from_excel_upload = True
         doc.save(ignore_permissions=True)
 
     frappe.db.commit()

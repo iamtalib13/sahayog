@@ -378,6 +378,11 @@ doc_events = {
         "before_validate": "sahayog.doc_events.purchase_receipt.set_gst_amounts",
         "validate": "sahayog.doc_events.purchase_receipt.set_gst_amounts",
     },
+    "Stock Entry": {
+        "after_insert": "sahayog.doc_events.stock_entry.update_emr_status_on_stock_entry",
+        "before_save": "sahayog.doc_events.stock_entry.set_emr_item_rates",
+        "on_submit": "sahayog.doc_events.stock_entry.update_emr_status_on_stock_entry_submit",
+    },
     "Department": {"autoname": "sahayog.doc_events.department.department_name"},
     "Lead": {
         "before_insert": [

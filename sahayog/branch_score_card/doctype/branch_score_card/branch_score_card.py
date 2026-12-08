@@ -246,10 +246,17 @@ class BranchScoreCard(Document):
         iad_audit_risk = None
         iad_closure_days = None
         com_visit_rating = None
+        com_visit_score_obtain = None
         com_visit_closure_days = None
 
         if clean_month and sol_id:
-            audit_doc_name = frappe.db.get_value("Audit and Compliance", {"sol_id": sol_id}, "name")
+            audit_doc_name = None
+            if year_val:
+                audit_doc_name = frappe.db.get_value(
+                    "Audit and Compliance", {"sol_id": sol_id, "year": year_val}, "name"
+                )
+            if not audit_doc_name:
+                audit_doc_name = frappe.db.get_value("Audit and Compliance", {"sol_id": sol_id}, "name")
             
             if audit_doc_name:
                 audit_doc = frappe.get_doc("Audit and Compliance", audit_doc_name)
@@ -270,6 +277,9 @@ class BranchScoreCard(Document):
                 for row in getattr(audit_doc, "com_visit", []) or []:
                     if str(row.month).strip().capitalize() == clean_month:
                         com_visit_rating = row.performance_rating
+                        raw_score = row.get("score_obtain")
+                        if raw_score is not None and str(raw_score).strip() != "":
+                            com_visit_score_obtain = raw_score
                         break
 
                 # 4. COM Visit Compliance Table
@@ -346,6 +356,7 @@ class BranchScoreCard(Document):
                     "iad_audit_risk": iad_audit_risk,
                     "iad_closure_days": iad_closure_days,
                     "com_visit_rating": com_visit_rating,
+                    "com_visit_score_obtain": com_visit_score_obtain,
                     "com_visit_closure_days": com_visit_closure_days,
                     "kyc_deviation_days": kyc_deviation_days,
                     "deviation_days": kyc_deviation_days,

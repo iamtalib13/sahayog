@@ -19,7 +19,7 @@ withDefaults(
   <component
     :is="to ? RouterLink : 'div'"
     :to="to || undefined"
-    class="relative block rounded-[9px] border border-[#E5EAF1] bg-white px-5 py-[17px] shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
+    class="relative block rounded-[9px] border border-[#E5EAF1] bg-white px-4 py-3 shadow-[0_2px_5px_rgba(23,41,71,0.025)] sm:px-5 sm:py-[17px]"
     :class="
       to
         ? 'transition hover:border-[#C7D5E8] hover:shadow-[0_4px_12px_rgba(23,41,71,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]'

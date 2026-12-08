@@ -250,7 +250,7 @@ def execute(filters=None):
                     "district": emp_district,
                     "region": lead.custom_region or "-",
                     "zone": lead.custom_zone or "-",
-                    "creation": format_datetime(lead.creation, "MMM dd, yyyy hh:mm a")
+                    "creation": format_datetime(lead.creation, "MMM dd, yyyy")
                 })
                 row_idx += 1
         else:
@@ -272,7 +272,7 @@ def execute(filters=None):
                 "district": emp_district,
                 "region": lead.custom_region or "-",
                 "zone": lead.custom_zone or "-",
-                "creation": format_datetime(lead.creation, "MMM dd, yyyy hh:mm a")
+                "creation": format_datetime(lead.creation, "MMM dd, yyyy")
             })
             row_idx += 1
 

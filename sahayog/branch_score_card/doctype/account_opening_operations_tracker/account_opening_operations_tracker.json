@@ -8,7 +8,8 @@
  "field_order": [
   "date",
   "ftnr",
-  "ftr"
+  "ftr",
+  "logs"
  ],
  "fields": [
   {
@@ -28,6 +29,12 @@
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "FTR"
+  },
+  {
+   "fieldname": "logs",
+   "fieldtype": "Small Text",
+   "label": "Logs",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,

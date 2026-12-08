@@ -1,16 +1,23 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Button, Dialog } from 'frappe-ui'
+import { Badge, Button, TabButtons, toast } from 'frappe-ui'
 import EmptyState from '../components/EmptyState.vue'
+import FilterSheet from '../components/FilterSheet.vue'
+import MobileRequestRow from '../components/MobileRequestRow.vue'
+import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
-import TravelDetailsPanel from '../components/TravelDetailsPanel.vue'
 import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
+  applyTravelWorkflow,
   countForTab,
+  errorMessage,
+  getAvailableTravelActions,
   loadTravel,
   matchesTab,
+  PENDING_STATES,
+  refreshTravel,
   REQUEST_TABS,
   stateLabel,
   travelStore,
@@ -47,6 +54,13 @@ const dateFilter = ref(
   DATE_FILTERS.has(queryText('date')) ? queryText('date') : 'all',
 )
 const statusFilter = ref('all')
+const customFromDate = ref('')
+const customToDate = ref('')
+const filterSheetOpen = ref(false)
+const scopeTab = ref<'my' | 'team'>(
+  queryText('scope') === 'team' ? 'team' : 'my',
+)
+const actingName = ref('')
 const page = ref(1)
 
 const detailsOpen = ref(false)
@@ -93,6 +107,12 @@ function inDateRange(row: TravelRequestRow): boolean {
   if (dateFilter.value === 'this-year') {
     return departure.getFullYear() === now.getFullYear()
   }
+  if (dateFilter.value === 'custom') {
+    const depISO = toISODate(departure)
+    if (customFromDate.value && depISO < customFromDate.value) return false
+    if (customToDate.value && depISO > customToDate.value) return false
+    return true
+  }
   return true
 }
 
@@ -108,12 +128,18 @@ const filtered = computed(() => {
     .filter(inDateRange)
     .filter((row) => {
       if (!query) return true
+      const legCities = (row.itinerary || []).flatMap((leg) => [
+        leg.travel_from,
+        leg.travel_to,
+        leg.preferred_area_for_lodging,
+      ])
       const haystack = [
         row.name,
         row.employee_name,
         row.from_city,
         row.to_city,
         row.purpose_of_travel,
+        ...legCities,
       ]
         .filter(Boolean)
         .join(' ')
@@ -167,6 +193,13 @@ watch(
   },
 )
 
+watch(
+  () => route.query.scope,
+  (value) => {
+    scopeTab.value = value === 'team' ? 'team' : 'my'
+  },
+)
+
 watch(pageCount, () => {
   if (page.value > pageCount.value) page.value = pageCount.value
 })
@@ -174,6 +207,85 @@ watch(pageCount, () => {
 function openDetails(row: TravelRequestRow) {
   selectedRequest.value = row
   detailsOpen.value = true
+}
+
+const scopeOptions = [
+  { value: 'my', label: 'My Request' },
+  { value: 'team', label: 'Team Request' },
+]
+
+function isOwnRow(row: TravelRequestRow): boolean {
+  const empId = travelStore.employee?.name
+  const userId = travelStore.user
+  return empId ? row.employee === empId : row.owner === userId
+}
+
+const mobileFilteredRows = computed(() =>
+  filtered.value.filter((row) =>
+    scopeTab.value === 'my' ? isOwnRow(row) : !isOwnRow(row),
+  ),
+)
+
+const teamPendingCount = computed(
+  () =>
+    rows.value.filter(
+      (row) => !isOwnRow(row) && PENDING_STATES.includes(row.workflow_state || ''),
+    ).length,
+)
+
+const activeFilterLabel = computed(() =>
+  statusFilter.value === 'all' ? 'All statuses' : stateLabel(statusFilter.value),
+)
+
+function applySheetFilters(payload: {
+  statusFilter: string
+  dateFilter: string
+  fromDate: string
+  toDate: string
+}) {
+  statusFilter.value = payload.statusFilter
+  dateFilter.value = payload.dateFilter
+  customFromDate.value = payload.fromDate
+  customToDate.value = payload.toDate
+}
+
+function rowActions(row: TravelRequestRow) {
+  return getAvailableTravelActions(
+    row,
+    travelStore.user,
+    travelStore.employee?.name || '',
+    travelStore.roles,
+  )
+}
+
+function approveActionFor(row: TravelRequestRow) {
+  return rowActions(row).find((item) => !item.action.toLowerCase().includes('reject'))
+}
+
+function rejectActionFor(row: TravelRequestRow) {
+  return rowActions(row).find((item) => item.action.toLowerCase().includes('reject'))
+}
+
+async function handleQuickApprove(row: TravelRequestRow) {
+  const actionObj = approveActionFor(row)
+  if (!actionObj || actingName.value) return
+  actingName.value = row.name
+  try {
+    await applyTravelWorkflow(row.name, actionObj.action)
+    await refreshTravel()
+    toast.success('Request approved', { description: row.name })
+  } catch (exception) {
+    toast.error('Could not approve request', {
+      description: errorMessage(exception),
+    })
+  } finally {
+    actingName.value = ''
+  }
+}
+
+function handleQuickReject(row: TravelRequestRow) {
+  // Open details sheet so approver enters mandatory rejection remarks.
+  openDetails(row)
 }
 
 function nextPage() {
@@ -186,13 +298,143 @@ function previousPage() {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-7 sm:px-6 lg:px-8">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+  <!-- Mobile: flat frappe-ui list -->
+  <div class="flex flex-col bg-white pb-24 md:hidden">
+    <!-- Scope Tabs (My Request | Team Request) -->
+    <div class="px-5 pt-1">
+      <TabButtons v-model="scopeTab" fluid :options="scopeOptions" />
+    </div>
+
+    <!-- Search + Filter Row -->
+    <div class="mt-3 flex items-center gap-2 px-5">
+      <div class="relative flex-1">
+        <svg
+          viewBox="0 0 20 20"
+          class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-gray-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+        >
+          <circle cx="8.5" cy="8.5" r="5.5" />
+          <path d="m13 13 4 4" />
+        </svg>
+        <input
+          v-model="search"
+          type="search"
+          :placeholder="scopeTab === 'team' ? 'Search team requests' : 'Search requests'"
+          class="h-10 w-full rounded-4 bg-surface-gray-2 pl-9 pr-3 text-base text-ink-gray-8 placeholder:text-ink-gray-4 focus:bg-surface-base focus:outline-none focus:ring-2 focus:ring-outline-gray-3"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-4 bg-surface-gray-2 px-3 text-sm font-medium text-ink-gray-7 active:bg-surface-gray-3"
+        @click="filterSheetOpen = true"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="size-4 shrink-0 text-ink-gray-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <line x1="21" y1="4" x2="14" y2="4" />
+          <line x1="10" y1="4" x2="3" y2="4" />
+          <line x1="21" y1="12" x2="12" y2="12" />
+          <line x1="8" y1="12" x2="3" y2="12" />
+          <line x1="21" y1="20" x2="16" y2="20" />
+          <line x1="12" y1="20" x2="3" y2="20" />
+          <line x1="14" y1="2" x2="14" y2="6" />
+          <line x1="8" y1="10" x2="8" y2="14" />
+          <line x1="16" y1="18" x2="16" y2="22" />
+        </svg>
+        <span class="max-w-[84px] truncate">{{ activeFilterLabel }}</span>
+        <svg
+          viewBox="0 0 16 16"
+          class="size-4 shrink-0 text-ink-gray-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- List summary + primary action -->
+    <div class="mt-4 flex items-center justify-between gap-2 px-5">
+      <p class="text-sm text-ink-gray-5">
+        {{ mobileFilteredRows.length }}
+        {{ mobileFilteredRows.length === 1 ? 'request' : 'requests' }}
+      </p>
+
+      <div class="flex items-center gap-2">
+        <Badge
+          v-if="scopeTab === 'team' && teamPendingCount"
+          variant="subtle"
+          theme="amber"
+          :label="`${teamPendingCount} pending`"
+        />
+        <Button
+          v-if="scopeTab === 'my'"
+          variant="ghost"
+          size="sm"
+          icon-left="lucide-plus"
+          label="New"
+          route="/requests/new"
+        />
+      </div>
+    </div>
+
+    <!-- Request rows -->
+    <div v-if="mobileFilteredRows.length" class="mt-1">
+      <MobileRequestRow
+        v-for="row in mobileFilteredRows"
+        :key="row.name"
+        :row="row"
+        :show-employee="scopeTab === 'team'"
+        :can-approve="scopeTab === 'team' && !!approveActionFor(row)"
+        :can-reject="scopeTab === 'team' && !!rejectActionFor(row)"
+        :acting="actingName === row.name"
+        @select="openDetails"
+        @approve="handleQuickApprove"
+        @reject="handleQuickReject"
+      />
+    </div>
+
+    <p v-else class="px-5 py-10 text-center text-md text-ink-gray-5">
+      {{
+        search
+          ? 'No requests match your search.'
+          : scopeTab === 'team'
+            ? 'No team requests to review.'
+            : 'No travel requests yet.'
+      }}
+    </p>
+
+    <FilterSheet
+      v-model:open="filterSheetOpen"
+      :status-filter="statusFilter"
+      :date-filter="dateFilter"
+      :from-date="customFromDate"
+      :to-date="customToDate"
+      @apply="applySheetFilters"
+    />
+  </div>
+
+  <!-- Desktop / Tablet: existing requests view (compact low-scroll spacing) -->
+  <div class="mx-auto hidden w-full max-w-[1220px] px-4 pb-6 pt-5 md:block sm:px-6 lg:px-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="min-w-0">
-        <h1 class="text-[27px] font-semibold leading-[33px] text-[#172B4D]">
+        <h1 class="text-[22px] font-semibold leading-7 text-[#172B4D]">
           My travel requests
         </h1>
-        <p class="mt-1 text-[13px] leading-4 text-[#68778D]">
+        <p class="mt-0.5 text-[12px] leading-4 text-[#68778D]">
           Manage and track all your travel requests in one place.
         </p>
       </div>
@@ -200,7 +442,7 @@ function previousPage() {
       <Button
         theme="blue"
         variant="solid"
-        size="lg"
+        size="md"
         icon-left="lucide-plus"
         label="Create travel request"
         route="/requests/new"
@@ -208,9 +450,9 @@ function previousPage() {
     </div>
 
     <section
-      class="mt-8 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
+      class="mt-5 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
     >
-      <div class="relative overflow-x-auto border-b border-[#E5EAF1]">
+      <div class="scrollbar-hide relative overflow-x-auto border-b border-[#E5EAF1]">
         <div class="flex min-w-max items-center gap-7 px-[22px]">
           <button
             v-for="tab in REQUEST_TABS"
@@ -266,14 +508,14 @@ function previousPage() {
             v-model="search"
             type="search"
             placeholder="Search by request ID, employee or route"
-            class="h-[38px] w-full rounded-[6px] border border-[#E5EAF1] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#172B4D] placeholder:text-[#68778D] focus:border-[#2563EB] focus:outline-none"
+            class="h-11 w-full rounded-[6px] border border-[#E5EAF1] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#172B4D] placeholder:text-[#68778D] focus:border-[#2563EB] focus:outline-none sm:h-[38px]"
           />
         </div>
 
         <div class="relative w-full sm:w-auto sm:ml-auto">
           <select
             v-model="dateFilter"
-            class="h-[38px] w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+            class="h-11 w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB] sm:h-[38px]"
             aria-label="Filter by date"
           >
             <option value="all">All dates</option>
@@ -290,7 +532,7 @@ function previousPage() {
         <div class="relative w-full sm:w-auto">
           <select
             v-model="statusFilter"
-            class="h-[38px] w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+            class="h-11 w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB] sm:h-[38px]"
             aria-label="Filter by status"
           >
             <option value="all">All statuses</option>
@@ -310,12 +552,6 @@ function previousPage() {
         show-employee
         @select="openDetails"
       />
-      <p
-        v-if="pageRows.length"
-        class="px-[22px] pb-2 pt-1 text-[10px] leading-[12px] text-[#68778D] sm:hidden"
-      >
-        Swipe horizontally to view all columns.
-      </p>
       <EmptyState
         v-else
         title="No requests found"
@@ -333,7 +569,7 @@ function previousPage() {
         <div class="ml-auto flex items-center gap-2">
           <button
             type="button"
-            class="h-[38px] rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
+            class="h-10 rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="page === 1"
             @click="previousPage"
           >
@@ -344,7 +580,7 @@ function previousPage() {
             v-for="number in pageNumbers"
             :key="number"
             type="button"
-            class="h-[38px] w-[34px] rounded-[6px] text-[12px]"
+            class="h-10 w-10 rounded-[6px] text-[12px]"
             :class="
               number === page
                 ? 'bg-[#EFF5FF] font-semibold text-[#2563EB]'
@@ -357,7 +593,7 @@ function previousPage() {
 
           <button
             type="button"
-            class="h-[38px] rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
+            class="h-10 rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="page === pageCount"
             @click="nextPage"
           >
@@ -377,12 +613,7 @@ function previousPage() {
       </p>
     </div>
 
-    <Dialog
-      v-model:open="detailsOpen"
-      :title="selectedRequest?.name || 'Travel details'"
-      size="sm"
-    >
-      <TravelDetailsPanel :request="selectedRequest" plain />
-    </Dialog>
   </div>
+
+  <RequestDetailsModal v-model:open="detailsOpen" :request="selectedRequest" />
 </template>

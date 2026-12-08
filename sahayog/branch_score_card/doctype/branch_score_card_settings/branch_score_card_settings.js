@@ -9,10 +9,19 @@ frappe.ui.form.on("Branch Score Card Settings", {
 		// Re-apply colors whenever grid re-renders (pagination, scroll)
 		const grid = frm.fields_dict.score_card_settings && frm.fields_dict.score_card_settings.grid;
 		if (grid) {
-			grid.grid_pagination && grid.grid_pagination.on("change", () => frm.trigger("apply_row_colors"));
-			// Hook grid refresh
-			const origRefresh = grid.refresh.bind(grid);
-			grid.refresh = function(...a) { origRefresh(...a); frm.trigger("apply_row_colors"); };
+			if (grid.grid_pagination && typeof grid.grid_pagination.on === "function") {
+				grid.grid_pagination.on("change", () => frm.trigger("apply_row_colors"));
+			}
+			// Hook grid refresh (wrap once)
+			if (!grid._bsc_color_hooked) {
+				const origRefresh = grid.refresh.bind(grid);
+				grid.refresh = function (...a) {
+					const r = origRefresh(...a);
+					frm.trigger("apply_row_colors");
+					return r;
+				};
+				grid._bsc_color_hooked = true;
+			}
 		}
 	},
 	after_save(frm) {

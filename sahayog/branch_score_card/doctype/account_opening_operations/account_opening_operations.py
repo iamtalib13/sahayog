@@ -7,6 +7,7 @@ import json
 from collections import defaultdict
 from frappe.model.document import Document
 from frappe.utils import flt, cint, getdate
+from sahayog.branch_score_card.row_logs import format_row_log, stamp_manual_row_logs
 
 
 class AccountOpeningOperations(Document):
@@ -20,6 +21,7 @@ class AccountOpeningOperations(Document):
         self.group_and_merge_zero_ip_funding()
         self.sort_child_tables_by_date()
         self.calculate_totals_and_percentages()
+        stamp_manual_row_logs(self, ["table_dllf", "table_zero_ip_funding"])
 
     # ------------------------------------------------------------------
     # ZERO IP FUNDING MERGE & SCHEME COUNT FORMATTING
@@ -470,6 +472,7 @@ def process_consolidated_excel(file_url=None, confirm=False):
                         if confirm:
                             row_obj.ftr = counts["ftr"]
                             row_obj.ftnr = counts["ftnr"]
+                            row_obj.logs = format_row_log("Updated via Excel")
                 else:
                     doc_changes.append(
                         f"• Date <b>{date_val}</b> [NEW ROW]: FTR ="
@@ -482,6 +485,7 @@ def process_consolidated_excel(file_url=None, confirm=False):
                                 "date": date_val,
                                 "ftr": counts["ftr"],
                                 "ftnr": counts["ftnr"],
+                                "logs": format_row_log("Uploaded via Excel"),
                             },
                         )
 
@@ -497,6 +501,7 @@ def process_consolidated_excel(file_url=None, confirm=False):
                 )
 
             if confirm and (is_new or doc_changes):
+                doc.flags.from_excel_upload = True
                 doc.save()
                 created_or_updated_docs.append(doc.name)
 
@@ -754,6 +759,7 @@ def process_zero_ip_excel(file_url=None, confirm=False):
                                 row_obj.scheme_code = top_scheme
                             row_obj.scheme_code_options = options_json
                             row_obj.zero_ip_funding = total_date_count
+                            row_obj.logs = format_row_log("Updated via Excel")
                 else:
                     doc_changes.append(
                         f"• Date <b>{ac_date}</b> [NEW ROW]: Total Count ="
@@ -768,6 +774,7 @@ def process_zero_ip_excel(file_url=None, confirm=False):
                                 "scheme_code": top_scheme,
                                 "scheme_code_options": options_json,
                                 "zero_ip_funding": total_date_count,
+                                "logs": format_row_log("Uploaded via Excel"),
                             },
                         )
 
@@ -783,6 +790,7 @@ def process_zero_ip_excel(file_url=None, confirm=False):
                 )
 
             if confirm and (is_new or doc_changes):
+                doc.flags.from_excel_upload = True
                 doc.save()
                 created_or_updated_docs.append(doc.name)
 

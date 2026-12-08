@@ -22,6 +22,8 @@ class DomesticEnquiry(Document):
                     ("Cannot create Domestic Enquiry when 'Status of Response' is 'Satisfactory'."),
                     title=("Action Restricted")
                 )
+        from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import populate_stage_emails
+        populate_stage_emails(self)
 
 # ✅ ONLY ADDITION
     def on_submit(self):

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Button, Dialog } from 'frappe-ui'
+import { Button } from 'frappe-ui'
 import EmptyState from '../components/EmptyState.vue'
 import KpiCard from '../components/KpiCard.vue'
+import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
-import TravelDetailsPanel from '../components/TravelDetailsPanel.vue'
 import {
   formatDateLong,
   formatDayPadded,
@@ -18,6 +18,7 @@ import {
   tripDays,
 } from '../lib/format'
 import {
+  formatRouteChain,
   loadTravel,
   PENDING_STATES,
   STATES,
@@ -46,6 +47,7 @@ const upcomingIn30 = computed(() =>
 const upcomingPreview = computed(() =>
   upcomingRows(rows.value, toISODate(todayDate), 365).slice(0, 5),
 )
+const nextTrip = computed(() => upcomingPreview.value[0] || null)
 const recentRows = computed(() => rows.value.slice(0, 5))
 
 const greetingName = computed(() => firstName(travelStore.employee?.employee_name))
@@ -54,6 +56,37 @@ const totalLabel = computed(() => String(rows.value.length).padStart(2, '0'))
 
 const detailsOpen = ref(false)
 const selectedRequest = ref<TravelRequestRow | null>(null)
+
+const mobileQuickLinks = computed(() => [
+  {
+    key: 'all',
+    title: 'My Travel Requests',
+    to: '/requests',
+    icon: 'list',
+    count: rows.value.length,
+  },
+  {
+    key: 'pending',
+    title: 'Pending Approval',
+    to: '/requests?tab=pending',
+    icon: 'clock',
+    count: pendingCount.value,
+  },
+  {
+    key: 'upcoming',
+    title: 'Upcoming Trips (30d)',
+    to: '/requests?date=upcoming',
+    icon: 'plane',
+    count: upcomingIn30.value.length,
+  },
+  {
+    key: 'calendar',
+    title: 'Travel Calendar',
+    to: '/calendar',
+    icon: 'calendar',
+    count: null as number | null,
+  },
+])
 
 function openDetails(row: TravelRequestRow) {
   selectedRequest.value = row
@@ -66,31 +99,229 @@ function departureDate(row: TravelRequestRow): Date | null {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-7 sm:px-6 lg:px-8">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+  <!-- Mobile: Figma Teal/Mint + Frappe HR Home layout -->
+  <div class="flex flex-col gap-6 bg-white px-5 pb-6 pt-2 md:hidden">
+    <!-- Greeting & primary action -->
+    <section
+      class="flex w-full items-center justify-between gap-3 rounded-[16px] bg-[#F5F8F7] px-4 py-4"
+    >
+      <div class="min-w-0">
+        <h2 class="truncate text-[18px] font-semibold text-[#1D2C2C]">
+          Hey, {{ greetingName || 'there' }} 👋
+        </h2>
+        <p class="mt-1 text-[13px] font-medium text-[#6C7B7B]">
+          {{ pendingCount }} pending · {{ upcomingIn30.length }} upcoming
+        </p>
+      </div>
+
+      <RouterLink
+        to="/requests/new"
+        class="flex h-10 shrink-0 items-center gap-1.5 rounded-[10px] bg-[#3B7374] px-3.5 text-[13px] font-semibold text-white transition active:scale-[0.98]"
+        aria-label="New request"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          class="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M10 4.5v11M4.5 10h11" />
+        </svg>
+        <span>New</span>
+      </RouterLink>
+    </section>
+
+    <!-- Quick Links Grouped List -->
+    <section class="flex w-full flex-col gap-2.5">
+      <h2 class="text-[16px] font-semibold text-[#1D2C2C]">
+        Quick Links
+      </h2>
+      <div class="flex flex-col divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] bg-[#F5F8F7]">
+        <RouterLink
+          v-for="link in mobileQuickLinks"
+          :key="link.key"
+          :to="link.to"
+          class="flex items-center justify-between p-4 transition active:bg-[#EAF2F1]"
+        >
+          <div class="flex items-center gap-3">
+            <svg
+              v-if="link.icon === 'list'"
+              viewBox="0 0 20 20"
+              class="h-5 w-5 text-[#478384]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M5 2.8h10a1 1 0 0 1 1 1v12.4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3.8a1 1 0 0 1 1-1Z" />
+              <path d="M7.2 7h5.6M7.2 10h5.6M7.2 13h3.4" />
+            </svg>
+            <svg
+              v-else-if="link.icon === 'clock'"
+              viewBox="0 0 20 20"
+              class="h-5 w-5 text-[#478384]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="10" cy="10" r="7.2" />
+              <path d="M10 6v4l2.6 1.6" />
+            </svg>
+            <svg
+              v-else-if="link.icon === 'plane'"
+              viewBox="0 0 20 20"
+              class="h-5 w-5 text-[#478384]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M17.2 2.8 9.6 10.4" />
+              <path d="m17.2 2.8-4.8 14.4-2.8-6.4-6.4-2.8 14-5.2Z" />
+            </svg>
+            <svg
+              v-else
+              viewBox="0 0 20 20"
+              class="h-5 w-5 text-[#478384]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="4.2" width="14" height="12.8" rx="1.6" />
+              <path d="M3 8.2h14M6.8 2.5v3.2M13.2 2.5v3.2" />
+            </svg>
+            <span class="text-[15px] font-medium text-[#1D2C2C]">
+              {{ link.title }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span
+              v-if="link.count !== null"
+              class="rounded-full bg-[#EAF2F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#356C6D]"
+            >
+              {{ link.count }}
+            </span>
+            <svg
+              viewBox="0 0 20 20"
+              class="h-4 w-4 text-[#6C7B7B]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m7.5 5 5 5-5 5" />
+            </svg>
+          </div>
+        </RouterLink>
+      </div>
+    </section>
+
+    <!-- Next upcoming trip -->
+    <section class="w-full">
+      <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Next trip</h2>
+
+      <button
+        v-if="nextTrip"
+        type="button"
+        class="mt-2.5 flex w-full items-center gap-3 rounded-[16px] bg-[#F5F8F7] p-4 text-left transition active:bg-[#EAF2F1]"
+        @click="openDetails(nextTrip)"
+      >
+        <div
+          v-if="parseDate(nextTrip.departure_date)"
+          class="w-[46px] shrink-0 rounded-[10px] bg-white py-1.5 text-center"
+        >
+          <p class="text-[18px] font-semibold leading-[20px] text-[#1D2C2C]">
+            {{ formatDayPadded(parseDate(nextTrip.departure_date) as Date) }}
+          </p>
+          <p
+            class="text-[10px] font-semibold uppercase leading-[12px] text-[#6C7B7B]"
+          >
+            {{ formatMonthShort(parseDate(nextTrip.departure_date) as Date) }}
+          </p>
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-[15px] font-semibold text-[#1D2C2C]">
+            {{ formatRouteChain(nextTrip) }}
+          </p>
+          <p class="mt-0.5 truncate text-[12px] font-medium text-[#6C7B7B]">
+            {{ formatRange(nextTrip.departure_date, nextTrip.return_date) }}
+            <span v-if="nextTrip.purpose_of_travel">
+              · {{ nextTrip.purpose_of_travel }}
+            </span>
+          </p>
+          <p class="mt-0.5 truncate text-[11px] text-[#6C7B7B]">
+            {{ toTitleCase(nextTrip.employee_name) || '—' }}
+          </p>
+        </div>
+
+        <span
+          class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold"
+          :class="{
+            'bg-[#E4F4EC] text-[#227453]':
+              nextTrip.workflow_state === STATES.approved,
+            'bg-[#FFF2DC] text-[#936416]':
+              nextTrip.workflow_state !== STATES.approved &&
+              nextTrip.workflow_state !== STATES.draft,
+            'bg-[#EEF1F5] text-[#677489]':
+              nextTrip.workflow_state === STATES.draft,
+          }"
+        >
+          {{
+            nextTrip.workflow_state === STATES.approved
+              ? 'Approved'
+              : nextTrip.workflow_state === STATES.draft
+                ? 'Draft'
+                : 'Pending'
+          }}
+        </span>
+      </button>
+
+      <div
+        v-else
+        class="mt-2.5 rounded-[16px] bg-[#F5F8F7] p-4 text-[13px] font-medium text-[#6C7B7B]"
+      >
+        No upcoming trips.
+        <RouterLink to="/requests/new" class="font-semibold text-[#356C6D]">
+          Create one →
+        </RouterLink>
+      </div>
+    </section>
+  </div>
+
+  <!-- Desktop / Tablet: existing wide dashboard (compact low-scroll rhythm) -->
+  <div class="mx-auto hidden w-full max-w-[1220px] px-4 pb-6 pt-5 md:block sm:px-6 lg:px-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="min-w-0">
         <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.06em] text-[#68778D]">
           {{ longDate }}
         </p>
-        <h1 class="mt-2 text-[27px] font-semibold leading-[33px] text-[#172B4D]">
+        <h1 class="mt-1 text-[22px] font-semibold leading-7 text-[#172B4D]">
           Welcome back, {{ greetingName }}
         </h1>
-        <p class="mt-1 text-[13px] leading-4 text-[#68778D]">
-          Here's an overview of your business travel.
-        </p>
       </div>
 
       <Button
         theme="blue"
         variant="solid"
-        size="lg"
+        size="md"
         icon-left="lucide-plus"
         label="Create travel request"
         route="/requests/new"
       />
     </div>
 
-    <div class="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4 xl:gap-6">
+    <div class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <KpiCard
         label="Total requests"
         :value="totalLabel"
@@ -119,40 +350,40 @@ function departureDate(row: TravelRequestRow): Date | null {
     </div>
 
     <section
-      class="mt-8 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
+      class="mt-5 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
     >
-      <div class="flex flex-wrap items-start justify-between gap-3 px-[22px] pt-5">
-        <div>
-          <h2 class="text-[16px] font-semibold leading-[19px] text-[#172B4D]">
+      <div class="flex flex-wrap items-center justify-between gap-3 px-[22px] py-3.5">
+        <div class="flex items-baseline gap-2.5">
+          <h2 class="text-[15px] font-semibold leading-[19px] text-[#172B4D]">
             Upcoming travel
           </h2>
-          <p class="mt-1.5 text-[12px] leading-[15px] text-[#68778D]">
-            Your next business trips at a glance
+          <p class="text-[11px] text-[#68778D]">
+            Next business trips at a glance
           </p>
         </div>
         <RouterLink
           to="/calendar"
-          class="text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
+          class="inline-flex items-center text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
         >
           View calendar →
         </RouterLink>
       </div>
 
-      <div class="mt-5 h-px bg-[#E5EAF1]" />
+      <div class="h-px bg-[#E5EAF1]" />
 
       <div v-if="upcomingPreview.length" class="grid sm:grid-cols-3">
         <div
           v-for="(trip, index) in upcomingPreview"
           :key="trip.name"
-          class="px-[22px] py-5 sm:border-l sm:border-[#E5EAF1] sm:first:border-l-0"
+          class="px-[22px] py-3.5 sm:border-l sm:border-[#E5EAF1] sm:first:border-l-0"
           :class="index > 0 ? 'border-t border-[#E5EAF1] sm:border-t-0' : ''"
         >
-          <div class="flex items-start gap-4">
+          <div class="flex items-start gap-3">
             <div
               v-if="departureDate(trip)"
-              class="w-[48px] shrink-0 rounded-[7px] bg-[#F2F6FC] py-1.5 text-center"
+              class="w-[44px] shrink-0 rounded-[7px] bg-[#F2F6FC] py-1 text-center"
             >
-              <p class="text-[20px] font-semibold leading-[24px] text-[#172B4D]">
+              <p class="text-[18px] font-semibold leading-[22px] text-[#172B4D]">
                 {{ formatDayPadded(departureDate(trip) as Date) }}
               </p>
               <p class="text-[9px] font-semibold leading-[11px] text-[#68778D]">
@@ -160,25 +391,22 @@ function departureDate(row: TravelRequestRow): Date | null {
               </p>
             </div>
             <div class="min-w-0 flex-1">
-              <p class="truncate text-[14px] font-semibold leading-[17px] text-[#172B4D]">
+              <p class="truncate text-[13px] font-semibold leading-[17px] text-[#172B4D]">
                 {{ toTitleCase(trip.employee_name) || '—' }}
               </p>
-              <p class="mt-1 truncate text-[11px] leading-[13px] text-[#172B4D]">
-                {{ trip.from_city || '—' }} → {{ trip.to_city || '—' }}
+              <p class="mt-0.5 truncate text-[11px] leading-[14px] text-[#172B4D]">
+                {{ formatRouteChain(trip) }}
               </p>
-              <p class="mt-1 truncate text-[11px] leading-[13px] text-[#68778D]">
-                {{ trip.purpose_of_travel || 'Business travel' }}
-              </p>
-              <p class="mt-1 text-[11px] leading-[13px] text-[#68778D]">
+              <p class="mt-0.5 truncate text-[11px] leading-[13px] text-[#68778D]">
+                {{ trip.purpose_of_travel || 'Business travel' }} ·
                 {{ formatRange(trip.departure_date, trip.return_date) }}
-                · {{ tripDays(trip.departure_date, trip.return_date) }} days
               </p>
             </div>
           </div>
 
-          <div class="mt-4">
+          <div class="mt-2.5 flex items-center justify-between gap-2">
             <span
-              class="inline-flex items-center gap-1.5 rounded-[5px] px-[10px] py-[6px] text-[11px] font-medium leading-[13px]"
+              class="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 text-[10px] font-medium leading-[12px]"
               :class="{
                 'bg-[#EDF8F3] text-[#227453]': trip.workflow_state === STATES.approved,
                 'bg-[#FFF7E8] text-[#936416]':
@@ -197,10 +425,10 @@ function departureDate(row: TravelRequestRow): Date | null {
             </span>
             <button
               type="button"
-              class="mt-2 block text-[10px] leading-[12px] text-[#68778D] hover:text-[#2563EB]"
+              class="text-[11px] font-medium text-[#2563EB] hover:underline"
               @click="openDetails(trip)"
             >
-              {{ trip.name }}
+              {{ trip.name }} →
             </button>
           </div>
         </div>
@@ -222,7 +450,7 @@ function departureDate(row: TravelRequestRow): Date | null {
         </h2>
         <RouterLink
           to="/requests"
-          class="text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
+          class="inline-flex min-h-[40px] items-center text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
         >
           View all requests →
         </RouterLink>
@@ -250,8 +478,7 @@ function departureDate(row: TravelRequestRow): Date | null {
       approval policy.
     </p>
 
-    <Dialog v-model:open="detailsOpen" :title="selectedRequest?.name || 'Travel details'" size="sm">
-      <TravelDetailsPanel :request="selectedRequest" plain />
-    </Dialog>
   </div>
+
+  <RequestDetailsModal v-model:open="detailsOpen" :request="selectedRequest" />
 </template>

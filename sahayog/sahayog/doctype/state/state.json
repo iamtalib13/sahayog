@@ -6,7 +6,8 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "state"
+  "state",
+  "input_gst_gl"
  ],
  "fields": [
   {
@@ -14,12 +15,18 @@
    "fieldtype": "Data",
    "label": "State",
    "unique": 1
+  },
+  {
+   "fieldname": "input_gst_gl",
+   "fieldtype": "Link",
+   "label": "Input GST GL",
+   "options": "Account"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-12-10 12:43:25.837012",
+ "modified": "2026-12-02 15:25:50.330071",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "State",

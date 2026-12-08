@@ -10,6 +10,7 @@ class EmployeeMaterialRequest(Document):
         self.validate_items()
         self.set_requested_by()
         self.set_request_datetime_once()
+        self.set_warehouse_states()
 
         # Detect resubmission from Rejected -> Pending Reporting Person
         is_resubmission = (self.get_db_value("status") == "Rejected" and 
@@ -541,6 +542,26 @@ class EmployeeMaterialRequest(Document):
         if self.status == "Pending Reporting Person" and not self.request_datetime:
             if self.is_new() or self.docstatus == 0:
                 self.request_datetime = now()
+
+    def set_warehouse_states(self):
+        """Set source/target warehouse states from Sahayog Branch."""
+        def _get_state(warehouse):
+            if not warehouse:
+                return ""
+            wh_name = str(warehouse).split(" - ")[0].strip()
+            if not wh_name:
+                return ""
+            return frappe.db.get_value("Sahayog Branch", wh_name, "state") or ""
+
+        if self.source_warehouse:
+            self.custom_source_warehouse_state = _get_state(self.source_warehouse)
+        else:
+            self.custom_source_warehouse_state = ""
+
+        if self.target_warehouse:
+            self.custom_target_warehouse_state = _get_state(self.target_warehouse)
+        else:
+            self.custom_target_warehouse_state = ""
 
     def before_submit(self):
         """Validate before document submission"""

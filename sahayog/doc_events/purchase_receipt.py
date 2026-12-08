@@ -44,17 +44,19 @@ def set_gst_amounts(doc, method=None):
         gst = float(gst)
         half_gst_amount = rate * qty * ((gst * 0.5) / 100)
         full_gst_amount = rate * qty * (gst / 100)
-        calc = (rate * qty) + half_gst_amount
-        item.custom_calculated_amount = calc
-        item.amount = calc
+        base_amount = rate * qty
+        calc = base_amount + half_gst_amount
+        full_amount = base_amount + full_gst_amount
+        item.custom_calculated_amount = full_amount
+        item.amount = full_amount
         item.net_amount = calc
-        item.base_amount = calc * (doc.conversion_rate or 1)
+        item.base_amount = full_amount * (doc.conversion_rate or 1)
         item.base_net_amount = calc * (doc.conversion_rate or 1)
         input_gst_total += half_gst_amount
         vendor_control_total += (rate * qty) + full_gst_amount
 
     if has_gst:
-        stock_total = sum((item.get("amount") or 0) for item in doc.get("items", []))  # amount + 1/2 GST
+        stock_total = sum((item.get("net_amount") or 0) for item in doc.get("items", []))  # amount + 1/2 GST
         grand_with_gst = vendor_control_total  # complete amount + full GST
         doc.total = grand_with_gst
         doc.net_total = grand_with_gst

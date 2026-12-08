@@ -7,9 +7,13 @@ from frappe.utils import formatdate
 class ReminderOfUnauthorizedAbsence(Document):
     def before_insert(self):
         self._validate_ua_response()
+        from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import populate_stage_emails
+        populate_stage_emails(self)
 
     def validate(self):
         self._validate_ua_response()
+        from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import populate_stage_emails
+        populate_stage_emails(self)
 
     def _latest_ua_response(self):
         if not self.case_id:
@@ -79,10 +83,10 @@ class ReminderOfUnauthorizedAbsence(Document):
             )
 
 @frappe.whitelist()
-def check_employee_email(employee):
+def check_employee_email(employee=None, case_id=None):
     """Return employee email if exists, else None."""
-    emp = frappe.get_doc("Employee", employee)
-    return emp.company_email if emp.company_email else None
+    from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import get_employee_email
+    return get_employee_email(employee, case_id=case_id)
 
 @frappe.whitelist()
 def send_reminder_unauthorized_absence_email(docname):

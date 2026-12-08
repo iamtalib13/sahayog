@@ -148,7 +148,7 @@
       }
 
       .icon-grid {
-        grid-template-columns: repeat(4, 1fr) !important;
+        grid-template-columns: repeat(3, 1fr) !important;
         gap: 0.75rem 0.35rem !important;
       }
 
@@ -536,23 +536,27 @@
       .tab-bar {
         gap: 0.35rem !important;
         margin-bottom: 0.65rem !important;
-        overflow-x: auto !important;
-        flex-wrap: nowrap !important;
-        -webkit-overflow-scrolling: touch !important;
-        scrollbar-width: none !important;
-        padding-bottom: 4px !important;
+        flex-wrap: wrap !important;
+        overflow-x: visible !important;
+        padding-bottom: 0 !important;
       }
 
-      .tab-bar::-webkit-scrollbar {
-        display: none !important;
+      .search-inline-wrapper {
+        width: 100% !important;
       }
 
       .search-inline-input {
-        width: 160px !important;
+        width: 100% !important;
+        font-size: 16px !important;
       }
 
       .search-inline-input:focus {
-        width: 190px !important;
+        width: 100% !important;
+      }
+
+      .tab-btn {
+        min-height: 38px !important;
+        padding: 0.4rem 0.85rem !important;
       }
     }
 
@@ -695,6 +699,7 @@
         <button class="tab-btn" data-tab="l&d">L&D</button>
         <button class="tab-btn" data-tab="loan">Loan</button>
         <button class="tab-btn" data-tab="hr">HR</button>
+        <button class="tab-btn" data-tab="travel">Travel</button>
       </div>
       <div class="icon-grid">
         <!-- Tickets -->
@@ -907,6 +912,13 @@
             <i class="fas fa-fingerprint"></i>
           </div>
           <span class="icon-label">Attendance Portal</span>
+        </a>
+        <!-- Travel Request -->
+        <a class="icon-item" data-tab="travel" href="/travel" role="link" tabindex="0">
+          <div class="icon-circle bg-[#dbeafe] text-[#1d4ed8]">
+            <i class="fas fa-plane"></i>
+          </div>
+          <span class="icon-label">Travel Request</span>
         </a>
         <!-- Audit management System -->
         <a class="icon-item" href="/app/audit-management" role="link" tabindex="0">

@@ -5,6 +5,10 @@ from frappe import _
 
 class ResponsetoSCN(Document):
 
+    def validate(self):
+        from sahayog.hrms.doctype.disciplinary_case.disciplinary_case import populate_stage_emails
+        populate_stage_emails(self)
+
     def autoname(self):
         if self.case_id:
             count = frappe.db.count("Response to SCN", {"case_id": self.case_id}) + 1

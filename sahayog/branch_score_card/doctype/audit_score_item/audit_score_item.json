@@ -12,7 +12,8 @@
   "audit_completed_date",
   "branch_score",
   "risk_level",
-  "score_obtain"
+  "score_obtain",
+  "logs"
  ],
  "fields": [
   {
@@ -55,6 +56,12 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Score Obtain"
+  },
+  {
+   "fieldname": "logs",
+   "fieldtype": "Small Text",
+   "label": "Logs",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,

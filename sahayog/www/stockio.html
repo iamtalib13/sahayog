@@ -2146,26 +2146,11 @@
 
         <button
           class="btn-create-inline"
-          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch'].includes(getRequestStatus(detailRecord))"
-          @click="toggleDispatchHistory()"
-          title="Dispatch History"
-          style="
-            margin-left: 12px;
-            height: 44px;
-            border-radius: 40px;
-            padding: 0 20px;
-          "
-          :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed;' : ''"
-        >
-          [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
-        </button>
-        <button
-          class="btn-create-inline"
-          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch'].includes(getRequestStatus(detailRecord))"
+          v-if="activeItem === 'Requests' && showDetailView && detailRecord && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
           style="
             background: var(--green-600);
             border-color: var(--green-600);
-            margin-left: 0;
+            margin-left: 12px;
             height: 44px;
             border-radius: 40px;
             padding: 0 20px;
@@ -3460,7 +3445,7 @@
                         />
                       </td>
                       <td style="padding: 10px; text-align: center; font-size: 0.9rem; color: var(--text-main); font-weight: 600;">
-                        [[ formatCurrency(((item.rate || 0) + ((item.rate || 0) * (((item.gst ?? 18) * 0.5) / 100))) * (item.qty || 0)) ]]
+                        [[ formatCurrency(((item.rate || 0) + ((item.rate || 0) * (((item.gst ?? 18)) / 100))) * (item.qty || 0)) ]]
                       </td>
                       <td style="padding: 10px; text-align: center;">
                         <button class="btn-action" @click="removeInwardItem(index)" title="Remove">
@@ -4756,7 +4741,7 @@
           class="detail-view-container"
           style="flex: 0 0 450px; max-width: 450px; padding: 0 0 24px 0"
         >
-          <div class="detail-card" style="padding: 24px">
+          <div class="detail-card" style="">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
               <h4 class="section-subtitle" style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-main);">
                 Stock History (3 Months)
@@ -4786,7 +4771,7 @@
           class="detail-view-container"
           style="flex: 0 0 450px; max-width: 450px; padding: 0 0 24px 0"
         >
-          <div class="detail-card" style="padding: 24px">
+          <div class="detail-card" style="">
             <div
               style="
                 display: flex;
@@ -4884,7 +4869,7 @@
           <div
             class="detail-card"
             v-if="detailRecord"
-            :style="activeItem === 'Requests' ? 'padding: 24px;' : ''"
+            :style="activeItem === 'Requests' ? '' : ''"
           >
             <div
               v-if="activeItem === 'Movements'"
@@ -5321,9 +5306,21 @@
                   class="flow-card detail-col-3"
                   style="padding: 20px"
                 >
-                  <h4 class="section-subtitle" style="margin-bottom: 16px">
-                    Dispatch History
-                  </h4>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+                    <h4 class="section-subtitle" style="margin-bottom: 0">Dispatch History</h4>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                      <button
+                        class="btn-create-inline"
+                        v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
+                        @click="toggleDispatchHistory()"
+                        title="Dispatch History"
+                        style="height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;"
+                        :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed; height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;' : 'height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;'"
+                      >
+                        [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
+                      </button>
+                    </div>
+                  </div>
                   <div
                     v-if="dispatchHistory.length === 0"
                     class="text-muted"
@@ -5345,14 +5342,19 @@
                       "
                     >
                       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                        <div style="font-weight: 700; color: var(--text-main); font-size: 0.95rem;">
+                        <div
+                          style="font-weight: 700; font-size: 0.95rem;"
+                          :style="entry.stock_entry_type ? 'color: var(--primary-color); cursor: pointer; text-decoration: underline;' : 'color: var(--text-main);'"
+                          @click="entry.stock_entry_type && openSEHistory(entry.name)"
+                          :title="entry.stock_entry_type ? 'Open Stock Entry details' : ''"
+                        >
                           [[ entry.name ]]
                         </div>
                         <span 
                           :class="'status-badge status-' + (entry.docstatus === 1 ? 'submitted' : 'draft') "
                           style="font-size: 0.7rem; padding: 2px 8px;"
                         >
-                          [[ entry.docstatus === 1 ? 'Submitted' : 'Draft' ]]
+                          [[ entry.stock_entry_type ? (entry.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (entry.stock_entry_type === 'Material Transfer' ? 'Received' : entry.stock_entry_type)) : (entry.docstatus === 1 ? 'Submitted' : 'Draft') ]]
                         </span>
                       </div>
                       
@@ -5372,9 +5374,21 @@
                   </div>
                 </div>
                 <div v-else class="flow-card detail-col-3">
-                  <h4 class="section-subtitle" style="margin-bottom: 16px">
-                    Comments
-                  </h4>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+                    <h4 class="section-subtitle" style="margin-bottom: 0">Comments</h4>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                      <button
+                        class="btn-create-inline"
+                        v-if="activeItem === 'Requests' && ['Approved', 'Partially Dispatched', 'Dispatch', 'Received', 'Completed'].includes(getRequestStatus(detailRecord))"
+                        @click="toggleDispatchHistory()"
+                        title="Dispatch History"
+                        style="height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;"
+                        :style="!hasWarehouseAccess ? 'opacity: 0.5; cursor: not-allowed; height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;' : 'height:32px; border-radius: 20px; padding: 0 14px; font-size:12px; text-transform: none;'"
+                      >
+                        [[ showDispatchHistory ? 'Comments Box' : 'Dispatch History' ]]
+                      </button>
+                    </div>
+                  </div>
                   <div class="comments-list">
                     <div
                       v-if="comments.length === 0"
@@ -5525,7 +5539,7 @@
                         background: var(--bg-card);
                         color: var(--text-main);
                       "
-                      placeholder="Write a comment..."
+                      placeholder="Comment something..."
                     ></div>
                     <div
                       style="
@@ -5818,6 +5832,18 @@
                           >
                             Approved Qty
                           </th>
+                          <th
+                            v-if="getRequestStatus(detailRecord) === 'Received' && Object.keys(receiveLossByItemCode || {}).length"
+                            style="text-align: right; width: 100px"
+                          >
+                            Received Qty
+                          </th>
+                          <th
+                            v-if="getRequestStatus(detailRecord) === 'Received' && Object.keys(receiveLossByItemCode || {}).length"
+                            style="text-align: right; width: 100px"
+                          >
+                            Loss Qty
+                          </th>
                           <th>Status</th>
                           <th
                             style="width: 80px; text-align: center"
@@ -5979,6 +6005,18 @@
                               >[[ item.approved_quantity || 0 ]] [[ item.uom
                               ]]</span
                             >
+                          </td>
+                          <td
+                            v-if="getRequestStatus(detailRecord) === 'Received' && Object.keys(receiveLossByItemCode || {}).length"
+                            style="text-align: right; font-weight: 700; color: #16a34a;"
+                          >
+                            [[ (receiveLossByItemCode[item.item_code] && receiveLossByItemCode[item.item_code].received) || 0 ]] [[ item.uom ]]
+                          </td>
+                          <td
+                            v-if="getRequestStatus(detailRecord) === 'Received' && Object.keys(receiveLossByItemCode || {}).length"
+                            style="text-align: right; font-weight: 700; color: #dc2626;"
+                          >
+                            [[ (receiveLossByItemCode[item.item_code] && receiveLossByItemCode[item.item_code].loss) || 0 ]] [[ item.uom ]]
                           </td>
                           <td>
                             <span
@@ -8672,7 +8710,7 @@
                   <tr v-for="b in filteredBranchExpenseRows()" :key="b.sol_id" style="cursor: pointer;" @click="openBranchDetail(b.sol_id)" title="Click for breakdown">
                     <td style="padding: 10px 12px; font-weight: 700;">[[ b.branch ]]</td>
                     <td style="padding: 10px 12px;">[[ b.sol_id ]]</td>
-                    <td style="padding: 10px 12px; text-align: right;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ fmtBranchExpense(b, m) ]]</td>
+                    <td style="padding: 10px 12px; text-align: right; white-space: nowrap;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ fmtBranchOpeningClosing(b, m) ]]</td>
                     <td style="padding: 10px 12px; text-align: right; font-weight: 700;">[[ fmtBranchUsedTotal(b) ]]</td>
                     <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'transfer'">[[ fmtBranchPurchasedTotal(b) ]]</td>
                     <td style="padding: 10px 12px; text-align: center;">[[ b.unused_requested ]]</td>
@@ -9346,7 +9384,7 @@
                         margin: 0 4px;
                       "
                       @click.stop="handleProforma(row)"
-                      v-if="activeItem === 'Requests' && row.items && row.items.length > 0 && row.items.every(i => i.status === 'Dispatch')"
+                      v-if="activeItem === 'Requests' && ['Received', 'Completed'].includes(getRequestStatus(row))"
                     >
                       Proforma
                     </button>
@@ -10686,6 +10724,110 @@
     </div>
   </div>
 
+  <!-- Stock Entry History Modal -->
+  <div
+    v-if="showSEHistoryModal"
+    @click.self="showSEHistoryModal = false"
+    style="position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 12000; display: flex; align-items: center; justify-content: center; padding: 20px;"
+  >
+    <div style="background: var(--bg-card, #fff); width: min(1100px, 96vw); max-height: 90vh; overflow: auto; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 20px 60px rgba(0,0,0,0.25);">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding: 16px 20px; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; background: var(--bg-card, #fff); z-index: 1;">
+        <div>
+          <div style="font-size: 1rem; font-weight: 800; color: var(--text-main);">Stock Entry Details</div>
+          <div v-if="seHistoryDoc" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+            [[ seHistoryDoc.name ]] · [[ seHistoryDoc.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (seHistoryDoc.stock_entry_type || '') ]]
+          </div>
+        </div>
+        <div v-if="seHistoryDoc && seHistoryDoc.custom_loss_in_transit_stock_entry" style="padding: 10px 12px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; font-size: 0.85rem; color: var(--text-main);">
+          <strong>Loss in Transit Record:</strong>
+          <span
+            style="color: var(--primary-color); cursor:pointer; text-decoration: underline; margin-left: 6px;"
+            @click="openSEHistory(seHistoryDoc.custom_loss_in_transit_stock_entry)"
+          >
+            [[ seHistoryDoc.custom_loss_in_transit_stock_entry ]]
+          </span>
+        </div>
+        <button class="profile-close" @click="showSEHistoryModal = false" style="width:32px; height:32px; border-radius:8px;">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div style="padding: 20px;">
+        <div v-if="seHistoryLoading" style="padding: 30px; text-align:center; color: var(--text-muted);">Loading...</div>
+        <div v-else-if="seHistoryDoc">
+
+          <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px;">
+            <div v-if="seHistoryDoc.custom_target_warehouse_expense_gl">
+              <label class="form-label" style="margin-bottom:4px;">Target Warehouse Expense GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ seHistoryDoc.custom_target_warehouse_expense_gl ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_target_warehouse_expense_gl || seHistoryDoc.custom_target_warehouse_expense_amount">
+              <label class="form-label" style="margin-bottom:4px;">Target Warehouse Expense Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center; color:#dc2626 !important; font-weight:700;">- [[ formatCurrency(Math.abs(seHistoryDoc.custom_target_warehouse_expense_amount || 0)) ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_source_warehouse_expense_gl">
+              <label class="form-label" style="margin-bottom:4px;">Source Warehouse Expense GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ seHistoryDoc.custom_source_warehouse_expense_gl ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_source_warehouse_expense_gl || seHistoryDoc.custom_source_warehouse_expense_amount">
+              <label class="form-label" style="margin-bottom:4px;">Source Warehouse Expense Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center; color:#16a34a !important; font-weight:700;">+ [[ formatCurrency(Math.abs(seHistoryDoc.custom_source_warehouse_expense_amount || 0)) ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_input_gst_state_gl">
+              <label class="form-label" style="margin-bottom:4px;">Input GST State GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ seHistoryDoc.custom_input_gst_state_gl ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_input_gst_state_gl || seHistoryDoc.custom_input_gst_state_amount">
+              <label class="form-label" style="margin-bottom:4px;">Input GST State Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center; color:#dc2626 !important; font-weight:700;">- [[ formatCurrency(Math.abs(seHistoryDoc.custom_input_gst_state_amount || 0)) ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_input_gst_mh_gl">
+              <label class="form-label" style="margin-bottom:4px;">Input GST MH GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center;">[[ seHistoryDoc.custom_input_gst_mh_gl ]]</div>
+            </div>
+            <div v-if="seHistoryDoc.custom_input_gst_mh_gl || seHistoryDoc.custom_input_gst_mh_amount">
+              <label class="form-label" style="margin-bottom:4px;">Input GST MH Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height:38px; display:flex; align-items:center; color:#16a34a !important; font-weight:700;">+ [[ formatCurrency(Math.abs(seHistoryDoc.custom_input_gst_mh_amount || 0)) ]]</div>
+            </div>
+          </div>
+
+          <h4 class="section-subtitle" style="margin-bottom: 12px;">Items</h4>
+          <div style="overflow:auto; border:1px solid var(--border-color); border-radius: 10px;">
+            <table class="items-table" style="margin:0; width:100%; min-width: 900px;">
+              <thead>
+                <tr>
+                  <th style="padding:10px;">Item</th>
+                  <th style="padding:10px;">Qty</th>
+                  <th style="padding:10px;">Rate</th>
+                  <th style="padding:10px;">GST %</th>
+                  <th style="padding:10px;">Amount</th>
+                  <th style="padding:10px;">Source</th>
+                  <th style="padding:10px;">Target</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in (seHistoryDoc.items || [])" :key="row.name || row.idx">
+                  <td style="padding:10px;">[[ row.item_code ]]<div v-if="row.item_name" style="font-size:11px; color:var(--text-muted);">[[ row.item_name ]]</div></td>
+                  <td style="padding:10px;">[[ row.qty ]]</td>
+                  <td style="padding:10px;">[[ formatCurrency((row.basic_rate || 0) - (((row.additional_cost || 0) / (row.qty || 1)))) ]]</td>
+                  <td style="padding:10px;">[[ row.custom_gst ?? 9 ]]</td>
+                  <td style="padding:10px;">
+                    <span v-if="(row.additional_cost || 0) > 0">
+                      [[ formatCurrency(row.amount || 0) ]] ([[ formatCurrency(((row.basic_rate || 0) * (row.qty || 0)) - (row.additional_cost || 0)) ]] + [[ formatCurrency(row.additional_cost || 0) ]] GST)
+                    </span>
+                    <span v-else>[[ formatCurrency((row.basic_rate || 0) * (row.qty || 0)) ]]</span>
+                  </td>
+                  <td style="padding:10px;">[[ formatWarehouseWithBranch(row.s_warehouse) ]]</td>
+                  <td style="padding:10px;">[[ formatWarehouseWithBranch(row.t_warehouse) ]]</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Dispatch Modal -->
   <div
     class="profile-modal-overlay"
@@ -11467,6 +11609,30 @@
                       ? 'Movement Qty' : 'Dispatch Qty' ]]
                     </th>
                     <th
+                      v-if="dispatchForm.mode === 'receive' && dispatchForm.loss_in_transit"
+                      style="
+                        font-size: 10px;
+                        text-transform: uppercase;
+                        padding: 8px 12px;
+                        text-align: right;
+                        color: var(--text-muted);
+                      "
+                    >
+                      Loss Qty
+                    </th>
+                    <th
+                      v-if="dispatchForm.mode === 'receive' && dispatchForm.loss_in_transit"
+                      style="
+                        font-size: 10px;
+                        text-transform: uppercase;
+                        padding: 8px 12px;
+                        text-align: right;
+                        color: var(--text-muted);
+                      "
+                    >
+                      Received Qty
+                    </th>
+                    <th
                       style="
                         font-size: 10px;
                         text-transform: uppercase;
@@ -11565,6 +11731,40 @@
                       />
                     </td>
                     <td
+                      v-if="dispatchForm.mode === 'receive' && dispatchForm.loss_in_transit"
+                      style="
+                        font-size: 12px;
+                        padding: 8px 12px;
+                        text-align: right;
+                      "
+                    >
+                      <input
+                        type="number"
+                        v-model.number="item.loss_qty"
+                        :min="0"
+                        :max="item.dispatch_qty || 0"
+                        style="
+                          width: 60px;
+                          text-align: right;
+                          border: 1px solid var(--border-color);
+                          border-radius: 4px;
+                          padding: 4px 6px;
+                          font-size: 12px;
+                        "
+                      />
+                    </td>
+                    <td
+                      v-if="dispatchForm.mode === 'receive' && dispatchForm.loss_in_transit"
+                      style="
+                        font-size: 12px;
+                        padding: 8px 12px;
+                        text-align: right;
+                        font-weight: 700;
+                      "
+                    >
+                      [[ Math.max(0, (item.dispatch_qty || 0) - (item.loss_qty || 0)) ]]
+                    </td>
+                    <td
                       style="
                         font-size: 12px;
                         padding: 8px 12px;
@@ -11625,6 +11825,47 @@
               />
               Transfer old stock first (FIFO rate)
             </label>
+          </div>
+        </div>
+
+        <div v-if="dispatchForm.mode === 'receive'" style="padding: 16px 24px; border-top: 1px solid var(--border-color);">
+          <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-main); cursor: pointer; font-weight: 600; margin-bottom: 16px;">
+            <input type="checkbox" v-model="dispatchForm.loss_in_transit" />
+            Loss in Transit
+          </label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+              <label class="form-label" style="margin-bottom: 4px;">Target Warehouse Expense GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_target_warehouse_expense_gl || '-' ]]</div>
+            </div>
+            <div>
+              <label class="form-label" style="margin-bottom: 4px;">Target Warehouse Expense Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center; color: #dc2626 !important; font-weight: 700;">- [[ formatCurrency(Math.abs(dispatchForm.custom_target_warehouse_expense_amount || 0)) ]]</div>
+            </div>
+            <div>
+              <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_source_warehouse_expense_gl || '-' ]]</div>
+            </div>
+            <div>
+              <label class="form-label" style="margin-bottom: 4px;">Source Warehouse Expense Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center; color: #16a34a !important; font-weight: 700;">+ [[ formatCurrency(Math.abs(dispatchForm.custom_source_warehouse_expense_amount || 0)) ]]</div>
+            </div>
+            <div v-if="dispatchForm.custom_input_gst_state_gl">
+              <label class="form-label" style="margin-bottom: 4px;">Input GST State GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_input_gst_state_gl ]]</div>
+            </div>
+            <div v-if="dispatchForm.custom_input_gst_state_gl || dispatchForm.custom_input_gst_state_amount">
+              <label class="form-label" style="margin-bottom: 4px;">Input GST State Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center; color: #dc2626 !important; font-weight: 700;">- [[ formatCurrency(Math.abs(dispatchForm.custom_input_gst_state_amount || 0)) ]]</div>
+            </div>
+            <div v-if="dispatchForm.custom_input_gst_mh_gl">
+              <label class="form-label" style="margin-bottom: 4px;">Input GST MH GL</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center;">[[ dispatchForm.custom_input_gst_mh_gl ]]</div>
+            </div>
+            <div v-if="dispatchForm.custom_input_gst_mh_gl || dispatchForm.custom_input_gst_mh_amount">
+              <label class="form-label" style="margin-bottom: 4px;">Input GST MH Amount</label>
+              <div class="form-input" style="background: var(--bg-surface); min-height: 38px; display: flex; align-items: center; color: #16a34a !important; font-weight: 700;">+ [[ formatCurrency(Math.abs(dispatchForm.custom_input_gst_mh_amount || 0)) ]]</div>
+            </div>
           </div>
         </div>
       </div>
@@ -13210,7 +13451,7 @@
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     /* border-radius: var(--radius-lg); */
-    padding: 24px;
+    /* padding: 24px; */
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     height: 100%;
     width: 100%;
@@ -13290,6 +13531,7 @@
     width: 100%;
     border-collapse: collapse;
     font-size: 13px;
+    table-layout: fixed;
   }
 
   .items-table th {
@@ -13899,6 +14141,13 @@
     padding-right: 8px;
   }
 
+  [contenteditable][placeholder]:empty:before {
+    content: attr(placeholder);
+    color: var(--text-muted);
+    pointer-events: none;
+    display: block;
+  }
+
   /* Approval Flow Components */
   .flow-card {
     background: var(--bg-card);
@@ -14066,6 +14315,10 @@
       restrictInward: false,
       showDispatchHistory: false,
       dispatchHistory: [],
+      showSEHistoryModal: false,
+      seHistoryLoading: false,
+      seHistoryDoc: null,
+      receiveLossByItemCode: {},
       showEmailPopup: false,
       emailPopupData: {
         title: '',
@@ -14263,6 +14516,7 @@
                 // Shorten statuses for list view
                 if (row.status === "Pending HO Approval") return "HO Pending";
                 if (row.status === "Pending Reporting Person") return "Reporting Pending";
+                if (row.status === "Received" || row.status === "Completed") return row.status;
 
                 // We only apply this custom logic for requests that are already approved in the workflow
                 const postApprovalStates = [
@@ -14603,6 +14857,15 @@
         transfer_old_stock_first: true,
         mode: "dispatch",
         stock_entry: "",
+        custom_target_warehouse_expense_gl: "",
+        custom_source_warehouse_expense_gl: "",
+        custom_input_gst_mh_gl: "",
+        custom_input_gst_state_gl: "",
+        custom_target_warehouse_expense_amount: 0,
+        custom_source_warehouse_expense_amount: 0,
+        custom_input_gst_mh_amount: 0,
+        custom_input_gst_state_amount: 0,
+        loss_in_transit: false,
       },
 
       showBranchStockUseView: false,
@@ -15239,7 +15502,8 @@
             });
           }
           
-          this.assetAvailability = Object.values(summaryMap).filter(item => this.isAdmin || item.unmatched < item.count);
+          // this.assetAvailability = Object.values(summaryMap).filter(item => this.isAdmin || item.unmatched < item.count);
+          this.assetAvailability = Object.values(summaryMap);
           
           // If Available filter has no data, auto-switch to Assigned
           if (this.assetStatusFilter === 'Available' && this.assetAvailability.length === 0) {
@@ -18144,9 +18408,20 @@
         let src = isQty ? row.monthly_expense_qty : row.monthly_expense;
         if (this.branchExpenseMode === "purchased") src = isQty ? row.monthly_purchased_qty : row.monthly_purchased;
         if (this.branchExpenseMode === "transfer") src = isQty ? row.monthly_transfers_out_qty : row.monthly_transfers_out;
+        if (this.branchExpenseMode === "opening") src = isQty ? row.monthly_opening_qty : row.monthly_opening;
+        if (this.branchExpenseMode === "closing") src = isQty ? row.monthly_closing_qty : row.monthly_closing;
         const val = Number((src && src[month]) || 0);
         if (!val) return "-";
         return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(val);
+      },
+      fmtBranchOpeningClosing(row, month) {
+        const isQty = this.branchExpenseValueMode === "qty";
+        const oSrc = isQty ? row.monthly_opening_qty : row.monthly_opening;
+        const cSrc = isQty ? row.monthly_closing_qty : row.monthly_closing;
+        const o = Number((oSrc && oSrc[month]) || 0);
+        const c = Number((cSrc && cSrc[month]) || 0);
+        const fmt = (n) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n);
+        return `(${fmt(o)}, ${fmt(c)})`;
       },
       filteredBranchExpenseRows() {
         const report = this.branchExpenseReport;
@@ -18182,6 +18457,18 @@
             return this.fmtNumber((isQty ? row.monthly_transfers_out_qty : row.monthly_transfers_out || {})[this.branchExpenseMonth]);
           }
           return this.fmtNumber(isQty ? row.transfers_out_total_qty : row.transfers_out_total);
+        }
+        if (this.branchExpenseMode === "opening") {
+          if (this.branchExpenseMonth) {
+            return this.fmtNumber((isQty ? row.monthly_opening_qty : row.monthly_opening || {})[this.branchExpenseMonth]);
+          }
+          return this.fmtNumber(isQty ? row.opening_total_qty : row.opening_total);
+        }
+        if (this.branchExpenseMode === "closing") {
+          if (this.branchExpenseMonth) {
+            return this.fmtNumber((isQty ? row.monthly_closing_qty : row.monthly_closing || {})[this.branchExpenseMonth]);
+          }
+          return this.fmtNumber(isQty ? row.closing_total_qty : row.closing_total);
         }
         if (this.branchExpenseMonth) {
           return this.fmtNumber((isQty ? row.monthly_expense_qty : row.monthly_expense || {})[this.branchExpenseMonth]);
@@ -19675,7 +19962,8 @@
         return new Intl.NumberFormat("en-IN", {
           style: "currency",
           currency: "INR",
-          maximumFractionDigits: 0,
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
         }).format(amount);
       },
       handleDispatch(row, isFromList = false) {
@@ -19816,6 +20104,15 @@
         this.dispatchForm.transfer_old_stock_first = true;
         this.dispatchForm.mode = "dispatch";
         this.dispatchForm.stock_entry = "";
+        this.dispatchForm.custom_target_warehouse_expense_gl = "";
+        this.dispatchForm.custom_source_warehouse_expense_gl = "";
+        this.dispatchForm.custom_input_gst_mh_gl = "";
+        this.dispatchForm.custom_input_gst_state_gl = "";
+        this.dispatchForm.custom_target_warehouse_expense_amount = 0;
+        this.dispatchForm.custom_source_warehouse_expense_amount = 0;
+        this.dispatchForm.custom_input_gst_mh_amount = 0;
+        this.dispatchForm.custom_input_gst_state_amount = 0;
+        this.dispatchForm.loss_in_transit = false;
         this.showDispatchItems = false;
         this.dispatchForm.dispatchStep = 1;
         this.showDispatchModal = true;
@@ -20188,6 +20485,15 @@
         this.dispatchForm.dispatchStep = 1;
         this.dispatchForm.items = [];
         this.dispatchForm.stock_entry = "";
+        this.dispatchForm.custom_target_warehouse_expense_gl = "";
+        this.dispatchForm.custom_source_warehouse_expense_gl = "";
+        this.dispatchForm.custom_input_gst_mh_gl = "";
+        this.dispatchForm.custom_input_gst_state_gl = "";
+        this.dispatchForm.custom_target_warehouse_expense_amount = 0;
+        this.dispatchForm.custom_source_warehouse_expense_amount = 0;
+        this.dispatchForm.custom_input_gst_mh_amount = 0;
+        this.dispatchForm.custom_input_gst_state_amount = 0;
+        this.dispatchForm.loss_in_transit = false;
         this.showDispatchModal = true;
         try {
           const seRes = await frappe.call({
@@ -20219,12 +20525,21 @@
             uom: it.uom || it.stock_uom,
             approved_quantity: it.qty,
             dispatch_qty: it.qty,
+            loss_qty: 0,
             rate: it.basic_rate || it.valuation_rate || 0,
             available_rates: [it.basic_rate || it.valuation_rate || 0],
             available_batches: [],
             selected: true,
             showAllBatches: false,
           }));
+          this.dispatchForm.custom_target_warehouse_expense_gl = seDoc.custom_target_warehouse_expense_gl || "";
+          this.dispatchForm.custom_source_warehouse_expense_gl = seDoc.custom_source_warehouse_expense_gl || "";
+          this.dispatchForm.custom_input_gst_mh_gl = seDoc.custom_input_gst_mh_gl || "";
+          this.dispatchForm.custom_input_gst_state_gl = seDoc.custom_input_gst_state_gl || "";
+          this.dispatchForm.custom_target_warehouse_expense_amount = seDoc.custom_target_warehouse_expense_amount || 0;
+          this.dispatchForm.custom_source_warehouse_expense_amount = seDoc.custom_source_warehouse_expense_amount || 0;
+          this.dispatchForm.custom_input_gst_mh_amount = seDoc.custom_input_gst_mh_amount || 0;
+          this.dispatchForm.custom_input_gst_state_amount = seDoc.custom_input_gst_state_amount || 0;
         } catch (e) {
           console.error("openReceivePopup error", e);
           frappe.msgprint(e.message || "Error loading Stock Entry details");
@@ -20240,10 +20555,135 @@
             method: "frappe.client.get",
             args: { doctype: "Stock Entry", name: this.dispatchForm.stock_entry },
           });
-          await frappe.call({
-            method: "frappe.client.submit",
-            args: { doc: seRes.message },
-          });
+          const seDoc = seRes.message;
+
+          const hasLoss = !!this.dispatchForm.loss_in_transit && (this.dispatchForm.items || []).some((i) => (i.loss_qty || 0) > 0);
+
+          if (!hasLoss) {
+            await frappe.call({ method: "frappe.client.submit", args: { doc: seDoc } });
+            await frappe.call({
+              method: "frappe.client.set_value",
+              args: {
+                doctype: "Employee Material Request",
+                name: this.dispatchForm.name,
+                fieldname: "status",
+                value: "Received",
+              },
+            });
+            frappe.show_alert({ message: "Stock Entry submitted and EMR marked as Received", indicator: "green" });
+            this.showDispatchModal = false;
+            await this.fetchData(this.currentView.doctype);
+            return;
+          }
+
+          // Loss in Transit: split into Received (Transfer) and Loss (Material Issue)
+          const lossItems = [];
+          const receivedItems = [];
+
+          for (const formItem of (this.dispatchForm.items || [])) {
+            const seItem = (seDoc.items || []).find((r) => r.item_code === formItem.item_code && r.name === formItem.name) || (seDoc.items || []).find((r) => r.item_code === formItem.item_code);
+            if (!seItem) continue;
+
+            const dispatchQty = parseFloat(formItem.dispatch_qty || seItem.qty || 0);
+            const lossQty = Math.max(0, Math.min(parseFloat(formItem.loss_qty || 0), dispatchQty));
+            const receivedQty = Math.max(0, dispatchQty - lossQty);
+            let baseRate = parseFloat(seItem.basic_rate || 0);
+            let halfGstPerUnit = dispatchQty ? (parseFloat(seItem.additional_cost || 0) / dispatchQty) : 0;
+            let gst = parseFloat(seItem.custom_gst ?? formItem.custom_gst ?? formItem.gst ?? 9) || 0;
+            if (!halfGstPerUnit && baseRate) {
+              gst = parseFloat(formItem.custom_gst ?? formItem.gst ?? seItem.custom_gst ?? 9) || 0;
+              halfGstPerUnit = baseRate * (gst / 100);
+              baseRate = baseRate + halfGstPerUnit;
+            }
+
+            if (receivedQty > 0) {
+              receivedItems.push({
+                ...seItem,
+                qty: receivedQty,
+                transfer_qty: receivedQty,
+                basic_rate: baseRate,
+                custom_gst: gst,
+                additional_cost: halfGstPerUnit * receivedQty,
+                amount: baseRate * receivedQty,
+                basic_amount: baseRate * receivedQty,
+                valuation_rate: baseRate,
+              });
+            }
+
+            if (lossQty > 0) {
+              lossItems.push({
+                item_code: seItem.item_code,
+                item_name: seItem.item_name,
+                uom: seItem.uom,
+                stock_uom: seItem.stock_uom,
+                conversion_factor: seItem.conversion_factor || 1,
+                qty: lossQty,
+                transfer_qty: lossQty,
+                basic_rate: baseRate,
+                custom_gst: gst,
+                additional_cost: halfGstPerUnit * lossQty,
+                amount: baseRate * lossQty,
+                basic_amount: baseRate * lossQty,
+                valuation_rate: baseRate,
+                s_warehouse: seItem.s_warehouse || seDoc.from_warehouse,
+              });
+            }
+          }
+
+          if (!lossItems.length) {
+            await frappe.call({ method: "frappe.client.submit", args: { doc: seDoc } });
+          } else {
+            if (receivedItems.length === 0) {
+              frappe.msgprint("Received quantity is 0 for all items. Cannot submit received Stock Entry.");
+              return;
+            }
+
+            // 1) Create loss SE (Material Issue) first
+            const lossHalfGstTotal = lossItems.reduce((sum, it) => sum + parseFloat(it.additional_cost || 0), 0);
+            const lossBasePlusHalfGstTotal = lossItems.reduce((sum, it) => sum + (parseFloat(it.basic_rate || 0) * parseFloat(it.qty || 0)), 0);
+            const lossSE = {
+              doctype: "Stock Entry",
+              stock_entry_type: "Material Issue",
+              company: seDoc.company,
+              from_warehouse: seDoc.from_warehouse,
+              custom_material_request_doctype: seDoc.custom_material_request_doctype || "Employee Material Request",
+              custom_material_request: seDoc.custom_material_request || this.dispatchForm.name,
+              custom_target_warehouse_expense_gl: seDoc.custom_target_warehouse_expense_gl || "",
+              custom_source_warehouse_expense_gl: seDoc.custom_source_warehouse_expense_gl || "",
+              custom_input_gst_mh_gl: seDoc.custom_input_gst_mh_gl || "",
+              custom_input_gst_state_gl: seDoc.custom_input_gst_state_gl || "",
+              custom_target_warehouse_expense_amount: lossBasePlusHalfGstTotal,
+              custom_source_warehouse_expense_amount: lossBasePlusHalfGstTotal,
+              custom_input_gst_mh_amount: lossHalfGstTotal,
+              custom_input_gst_state_amount: lossHalfGstTotal,
+              items: lossItems,
+            };
+            const lossRes = await frappe.call({ method: "frappe.client.insert", args: { doc: lossSE } });
+            const lossDoc = lossRes.message;
+
+            // 2) Update received SE with received qty and link loss SE
+            const receivedHalfGstTotal = receivedItems.reduce((sum, it) => sum + parseFloat(it.additional_cost || 0), 0);
+            const receivedBasePlusHalfGstTotal = receivedItems.reduce((sum, it) => sum + (parseFloat(it.basic_rate || 0) * parseFloat(it.qty || 0)), 0);
+            seDoc.items = receivedItems;
+            seDoc.custom_loss_in_transit_stock_entry = lossDoc.name;
+            if (seDoc.custom_input_gst_mh_gl || seDoc.custom_input_gst_state_gl || seDoc.custom_target_warehouse_expense_gl || seDoc.custom_source_warehouse_expense_gl) {
+              seDoc.custom_target_warehouse_expense_amount = receivedBasePlusHalfGstTotal;
+              seDoc.custom_source_warehouse_expense_amount = receivedBasePlusHalfGstTotal;
+              seDoc.custom_input_gst_mh_amount = receivedHalfGstTotal;
+              seDoc.custom_input_gst_state_amount = receivedHalfGstTotal;
+            }
+            const savedReceived = await frappe.call({ method: "frappe.client.save", args: { doc: seDoc } });
+            const receivedDoc = savedReceived.message;
+
+            // 3) Submit both
+            const freshReceived = await frappe.call({ method: "frappe.client.get", args: { doctype: "Stock Entry", name: receivedDoc.name } });
+            await frappe.call({ method: "frappe.client.submit", args: { doc: freshReceived.message } });
+            const freshLoss = await frappe.call({ method: "frappe.client.get", args: { doctype: "Stock Entry", name: lossDoc.name } });
+            await frappe.call({ method: "frappe.client.submit", args: { doc: freshLoss.message } });
+
+            frappe.show_alert({ message: `Received SE ${receivedDoc.name} and Loss SE ${lossDoc.name} submitted`, indicator: "green" });
+          }
+
           await frappe.call({
             method: "frappe.client.set_value",
             args: {
@@ -20253,7 +20693,6 @@
               value: "Received",
             },
           });
-          frappe.show_alert({ message: "Stock Entry submitted and EMR marked as Received", indicator: "green" });
           this.showDispatchModal = false;
           await this.fetchData(this.currentView.doctype);
         } catch (e) {
@@ -20343,6 +20782,123 @@
           console.warn("Failed to fetch warehouse company", e);
         }
 
+        // Resolve Target Warehouse Expense GL from Sahayog Branch (matched by from_warehouse)
+        let customTargetWarehouseExpenseGl = "";
+        const fromWh = this.dispatchForm.source_warehouse || "";
+        if (fromWh) {
+          const whName = fromWh.split(" - ")[0].trim();
+          const brRes = await frappe.call({
+            method: "frappe.client.get_value",
+            args: {
+              doctype: "Sahayog Branch",
+              filters: { name: whName },
+              fieldname: "input_gst_gl",
+            },
+          });
+          if (brRes.message && brRes.message.input_gst_gl) {
+            customTargetWarehouseExpenseGl = brRes.message.input_gst_gl;
+          } else if (whName) {
+            const accRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: [["name", "like", `${whName}0139003%`], ["company", "=", company]],
+                fieldname: "name",
+              },
+            });
+            if (accRes.message && accRes.message.name) {
+              customTargetWarehouseExpenseGl = accRes.message.name;
+            }
+          }
+        }
+
+        // Resolve Source Warehouse Expense GL from Sahayog Branch (matched by to_warehouse)
+        let customSourceWarehouseExpenseGl = "";
+        const toWh = this.dispatchForm.target_warehouse || "";
+        if (toWh) {
+          const whName = toWh.split(" - ")[0].trim();
+          const brRes = await frappe.call({
+            method: "frappe.client.get_value",
+            args: {
+              doctype: "Sahayog Branch",
+              filters: { name: whName },
+              fieldname: "input_gst_gl",
+            },
+          });
+          if (brRes.message && brRes.message.input_gst_gl) {
+            customSourceWarehouseExpenseGl = brRes.message.input_gst_gl;
+          } else if (whName) {
+            const accRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: [["name", "like", `${whName}0139003%`], ["company", "=", company]],
+                fieldname: "name",
+              },
+            });
+            if (accRes.message && accRes.message.name) {
+              customSourceWarehouseExpenseGl = accRes.message.name;
+            }
+          }
+        }
+
+        // Inter-state: set Input GST GLs from State doctype when source/target states differ
+        let customInputGstMhGl = "";
+        let customInputGstStateGl = "";
+        let customTargetWarehouseExpenseAmount = 0;
+        let customSourceWarehouseExpenseAmount = 0;
+        let customInputGstMhAmount = 0;
+        let customInputGstStateAmount = 0;
+
+        // Calculate amounts (total amount + 1/2 GST / 1/2 GST)
+        let halfGstTotal = 0;
+        let basePlusHalfGstTotal = 0;
+        (this.dispatchForm.items || [])
+          .filter((item) => item.selected && (item.dispatch_qty || 0) > 0)
+          .forEach((item) => {
+            const baseRate =
+              (this.dispatchForm.transfer_old_stock_first &&
+              item.available_rates &&
+              item.available_rates.length
+                ? item.available_rates[0]
+                : item.rate) || 0;
+            const gst = parseFloat(item.custom_gst ?? item.gst ?? 9) || 0;
+            const qty = parseFloat(item.dispatch_qty || 0);
+            const halfGstPerUnit = baseRate * (gst / 100);
+            halfGstTotal += halfGstPerUnit * qty;
+            basePlusHalfGstTotal += (baseRate + halfGstPerUnit) * qty;
+          });
+
+        if (fromWh && toWh) {
+          const fromWhName = fromWh.split(" - ")[0].trim();
+          const toWhName = toWh.split(" - ")[0].trim();
+          const [fromBr, toBr] = await Promise.all([
+            frappe.call({ method: "frappe.client.get_value", args: { doctype: "Sahayog Branch", filters: { name: fromWhName }, fieldname: "state" } }),
+            frappe.call({ method: "frappe.client.get_value", args: { doctype: "Sahayog Branch", filters: { name: toWhName }, fieldname: "state" } }),
+          ]);
+          const fromState = (fromBr.message && fromBr.message.state) || "";
+          const toState = (toBr.message && toBr.message.state) || "";
+          if (fromState && toState && fromState !== toState) {
+            const resolveStateGl = async (stateName) => {
+              const tryNames = [stateName, stateName.replace(" AND ", " & "), stateName.replace(" & ", " AND ")];
+              for (const name of tryNames) {
+                const r = await frappe.call({ method: "frappe.client.get_value", args: { doctype: "State", filters: { name }, fieldname: "input_gst_gl" } });
+                if (r.message && r.message.input_gst_gl) return r.message.input_gst_gl;
+              }
+              return "";
+            };
+            const [mhGl, otherGl] = await Promise.all([resolveStateGl("MAHARASHTRA"), resolveStateGl(toState)]);
+            customInputGstMhGl = mhGl || "";
+            customInputGstStateGl = otherGl || "";
+            customInputGstMhAmount = halfGstTotal;
+            customInputGstStateAmount = halfGstTotal;
+          }
+        }
+
+        // Set warehouse expense amounts (all EMR dispatch stock entries)
+        customTargetWarehouseExpenseAmount = basePlusHalfGstTotal;
+        customSourceWarehouseExpenseAmount = basePlusHalfGstTotal;
+
         const stockEntry = {
           doctype: "Stock Entry",
           stock_entry_type: this.dispatchForm.stock_entry_type,
@@ -20351,15 +20907,37 @@
           to_warehouse: this.dispatchForm.target_warehouse,
           custom_material_request_doctype: "Employee Material Request",
           custom_material_request: this.dispatchForm.name,
+          custom_target_warehouse_expense_gl: customSourceWarehouseExpenseGl,
+          custom_source_warehouse_expense_gl: customTargetWarehouseExpenseGl,
+          custom_input_gst_mh_gl: customInputGstMhGl,
+          custom_input_gst_state_gl: customInputGstStateGl,
+          custom_target_warehouse_expense_amount: customTargetWarehouseExpenseAmount,
+          custom_source_warehouse_expense_amount: customSourceWarehouseExpenseAmount,
+          custom_input_gst_mh_amount: customInputGstMhAmount,
+          custom_input_gst_state_amount: customInputGstStateAmount,
           items: this.dispatchForm.items
             .filter((item) => item.selected && (item.dispatch_qty || 0) > 0)
-            .map((item) => ({
-              item_code: item.item_code,
-              qty: item.dispatch_qty,
-              uom: item.uom,
-              s_warehouse: this.dispatchForm.source_warehouse,
-              t_warehouse: this.dispatchForm.target_warehouse,
-            })),
+            .map((item) => {
+              const baseRate =
+                (this.dispatchForm.transfer_old_stock_first &&
+                item.available_rates &&
+                item.available_rates.length
+                  ? item.available_rates[0]
+                  : item.rate) || 0;
+              const gst = parseFloat(item.custom_gst ?? item.gst ?? 9) || 0;
+              const halfGstPerUnit = baseRate * (gst / 100);
+              const basicRate = baseRate + halfGstPerUnit;
+              return {
+                item_code: item.item_code,
+                qty: item.dispatch_qty,
+                uom: item.uom,
+                basic_rate: basicRate,
+                custom_gst: gst,
+                additional_cost: halfGstPerUnit * (item.dispatch_qty || 0),
+                s_warehouse: this.dispatchForm.source_warehouse,
+                t_warehouse: this.dispatchForm.target_warehouse,
+              };
+            }),
         };
 
         // Create Stock Entry
@@ -20536,6 +21114,16 @@
         if (dept === "it" || dept === "Purchase") {
           this.emrForm.source_warehouse = "";
           this.emrForm.source_warehouse_display = "";
+          return;
+        }
+
+        // Stationery requests default to 1000 SOL warehouse
+        if (dept === "Stationery") {
+          this.emrForm.source_warehouse = "1000";
+          this.emrForm.source_warehouse_display = this.getBranchDisplayText
+            ? this.getBranchDisplayText("1000")
+            : "1000";
+          console.log("Auto-filled Stationery Provider Warehouse with: 1000");
           return;
         }
         
@@ -20931,12 +21519,78 @@
             }
           }
 
+          // Resolve Stationery Stock GL from Sahayog Branch (matched by target/set warehouse)
+          let customStationeryStockGl = "";
+          const targetWh = this.inwardForm.set_warehouse || "";
+          if (targetWh) {
+            const whName = targetWh.split(" - ")[0].trim();
+            const brRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Sahayog Branch",
+                filters: { name: whName },
+                fieldname: "input_gst_gl",
+              },
+            });
+            if (brRes.message && brRes.message.input_gst_gl) {
+              customStationeryStockGl = brRes.message.input_gst_gl;
+            } else if (whName) {
+              // Fallback: resolve by Input GST GL pattern (SOL + 01390030001)
+              const accRes = await frappe.call({
+                method: "frappe.client.get_value",
+                args: {
+                  doctype: "Account",
+                  filters: [["name", "like", `${whName}0139003%`], ["company", "=", company]],
+                  fieldname: "name",
+                },
+              });
+              if (accRes.message && accRes.message.name) {
+                customStationeryStockGl = accRes.message.name;
+              }
+            }
+          }
+
+          // Resolve Vendor Control GL from Account (account_name = "Vendor Control GL")
+          let customVendorControlGl = "";
+          if (company) {
+            const accRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: { account_name: "Vendor Control GL", company: company },
+                fieldname: "name",
+              },
+            });
+            if (accRes.message && accRes.message.name) {
+              customVendorControlGl = accRes.message.name;
+            }
+          }
+
+          // Resolve Input GST MH GL from Account (account_name = "Stationary-GL-1000-MAIN BRANCH")
+          let customInputGstMhGl = "";
+          if (company) {
+            const gstAccRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: { account_name: "Stationary-GL-1000-MAIN BRANCH", company: company },
+                fieldname: "name",
+              },
+            });
+            if (gstAccRes.message && gstAccRes.message.name) {
+              customInputGstMhGl = gstAccRes.message.name;
+            }
+          }
+
           const doc = {
             doctype: "Purchase Receipt",
             company: company,
             supplier: this.inwardForm.supplier,
             custom_invoice_number: this.inwardForm.custom_invoice_number,
             custom_invoice_date: this.inwardForm.custom_invoice_date,
+            custom_stationery_stock_gl: customStationeryStockGl,
+            custom_vendor_control_gl: customVendorControlGl,
+            custom_input_gst_mh_gl: customInputGstMhGl,
             posting_date: this.inwardForm.posting_date,
             set_warehouse: this.inwardForm.set_warehouse,
             custom_po_wo: this.inwardForm.custom_po_wo,
@@ -20949,7 +21603,7 @@
                 const rate = i.rate || 0;
                 const qty = i.qty || 1;
                 const gst = i.gst ?? 18;
-                const calculatedAmount = (rate + (rate * ((gst * 0.5) / 100))) * qty;
+                const calculatedAmount = (rate + (rate * (gst / 100))) * qty;
                 return {
                   item_code: i.item_code,
                   description: i.description,
@@ -21073,6 +21727,8 @@
         this.showEMRCreateView = false;
         this.showEMRMoreDetails = false;
         this.showDispatchHistory = false;
+        this.dispatchHistory = [];
+        this.receiveLossByItemCode = {};
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
         this.isAddingSerialInline = false;
@@ -21117,6 +21773,11 @@
                 this.loadLinkedSerialRecord(this.detailRecord.serial_no, false);
               }
               */
+
+              if (this.activeItem === "Requests" && ["Received", "Completed"].includes(this.getRequestStatus(this.detailRecord))) {
+                this.showDispatchHistory = true;
+                this.fetchDispatchHistory();
+              }
 
               this.fetchComments(row.name);
             } else {
@@ -21792,6 +22453,17 @@
         );
         return branch ? branch.branch : location;
       },
+      formatWarehouseWithBranch(wh) {
+        if (!wh) return "";
+        const val = String(wh);
+        const match = val.match(/\b\d{4}\b/);
+        const solId = match ? match[0] : null;
+        const branch = (this.sahayog_branches || []).find(
+          (b) => b.name === val || b.branch === val || (solId && b.name === solId)
+        );
+        if (branch) return `${branch.branch} (${branch.name})`;
+        return val;
+      },
       getBadgeText(row, key) {
         if (key === "docstatus") {
           const status = row.docstatus;
@@ -21829,6 +22501,7 @@
           "Partially Received",
         ];
         if (!postApprovalStates.includes(row.status)) return row.status;
+        if (row.status === "Received" || row.status === "Completed") return row.status;
         if (!row.items || row.items.length === 0) return row.status;
         const itemStatuses = row.items.map((i) => i.status);
         if (itemStatuses.every((s) => s === "Received")) return "Received";
@@ -21866,13 +22539,54 @@
                   : { custom_material_request: this.detailRecord.name },
                 fields: isAsset 
                   ? ["name", "owner", "creation", "modified_by", "modified", "docstatus"]
-                  : ["name", "posting_date", "owner", "creation", "modified_by", "modified", "docstatus"],
+                  : ["name", "posting_date", "stock_entry_type", "custom_loss_in_transit_stock_entry", "owner", "creation", "modified_by", "modified", "docstatus"],
               },
             });
             this.dispatchHistory = res.message || [];
+
+            // Build received/loss qty map for Received requests with loss-in-transit
+            this.receiveLossByItemCode = {};
+            const lossEntry = (this.dispatchHistory || []).find((e) => e.stock_entry_type === "Material Issue");
+            const receivedEntry = (this.dispatchHistory || []).find((e) => e.stock_entry_type === "Material Transfer" && e.custom_loss_in_transit_stock_entry);
+            if (lossEntry && receivedEntry) {
+              const [lossDocRes, recDocRes] = await Promise.all([
+                frappe.call({ method: "frappe.client.get", args: { doctype: "Stock Entry", name: lossEntry.name } }),
+                frappe.call({ method: "frappe.client.get", args: { doctype: "Stock Entry", name: receivedEntry.name } }),
+              ]);
+              const lossDoc = lossDocRes.message;
+              const recDoc = recDocRes.message;
+              const map = {};
+              (recDoc.items || []).forEach((it) => {
+                map[it.item_code] = map[it.item_code] || { received: 0, loss: 0 };
+                map[it.item_code].received += parseFloat(it.qty || 0);
+              });
+              (lossDoc.items || []).forEach((it) => {
+                map[it.item_code] = map[it.item_code] || { received: 0, loss: 0 };
+                map[it.item_code].loss += parseFloat(it.qty || 0);
+              });
+              this.receiveLossByItemCode = map;
+            }
           } catch (e) {
             console.error("Error fetching dispatch history:", e);
           }
+        }
+      },
+      async openSEHistory(entryName) {
+        if (!entryName) return;
+        this.showSEHistoryModal = true;
+        this.seHistoryLoading = true;
+        this.seHistoryDoc = null;
+        try {
+          const res = await frappe.call({
+            method: "frappe.client.get",
+            args: { doctype: "Stock Entry", name: entryName },
+          });
+          this.seHistoryDoc = res.message || null;
+        } catch (e) {
+          console.error("Error fetching Stock Entry:", e);
+          frappe.msgprint(e.message || "Error fetching Stock Entry");
+        } finally {
+          this.seHistoryLoading = false;
         }
       },
       async downloadCSV(format = 'csv') {

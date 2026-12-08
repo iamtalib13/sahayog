@@ -9436,6 +9436,7 @@
                     <div id="payrollEmpSearchInfo" style="font-size:10px; color:var(--muted); font-weight:500; text-transform:none; margin-top:3px;"></div>
                   </th>
                   <th style="padding:12px;">Branch</th>
+                  <th style="padding:12px; text-align:right;">Total Days</th>
                   <th style="padding:12px; text-align:right;">Present</th>
                   <th style="padding:12px; text-align:right;">LOP</th>
                   <th style="padding:12px; text-align:right;">Arrears</th>
@@ -9458,6 +9459,7 @@
                       <div style="font-size:10px; color:var(--muted);">${row.employee}</div>
                     </td>
                     <td style="padding:12px;">${row.branch || "-"}</td>
+                    <td style="padding:12px; text-align:right;">${data.total_days ?? "-"}</td>
                     <td style="padding:12px; text-align:right;">${row.present_days ?? "-"}</td>
                     <td style="padding:12px; text-align:right;">${row.lop_days ?? "-"}</td>
                     <td style="padding:12px; text-align:right;">${row.arrears_days ?? "-"}</td>
