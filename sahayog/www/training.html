@@ -10738,7 +10738,7 @@
           { name: "Retail Asset Master Class/ License to Operate", div: "jll" },
         ];
         /* Program list is a master (Training Program DocType). The built-in
-           list above stays as a fallback so the dialog always has options. */
+           list above stays as a fallback when no master records are available. */
         var _programsPromise = null;
         function loadTrainingPrograms() {
           if (_programsPromise) return _programsPromise;
@@ -10747,14 +10747,20 @@
             .then(function (rows) {
               if (!rows || !rows.length) return;
               var seen = {}, merged = [];
-              TRAINING_PROGRAMS.concat(rows).forEach(function (p) {
+              rows.forEach(function (p) {
                 var n = (p.name || "").trim();
                 var key = n.toLowerCase();
                 if (!n || seen[key]) return;
                 seen[key] = 1;
-                merged.push({ name: n, div: p.div || "other" });
+                merged.push({
+                  name: n,
+                  div: p.div || "other",
+                  category: p.category || "Other",
+                  aliases: p.aliases || [],
+                  division: p.division || p.div || "",
+                });
               });
-              TRAINING_PROGRAMS = merged;
+              if (merged.length) TRAINING_PROGRAMS = merged;
             })
             .catch(function () {
               _programsPromise = null; // keep defaults, allow a later retry
@@ -13263,6 +13269,8 @@
               /* Structured summary: headline + count pills + readable error list. */
               var created = res.created || 0, skipped = res.skipped || 0;
               var errList = (res.errors && res.errors.length) ? res.errors : [];
+              var warningList = (res.warnings && res.warnings.length) ? res.warnings : [];
+              var correctedList = (res.corrected_programs && res.corrected_programs.length) ? res.corrected_programs : [];
               var headColor = res.success ? "#15803d" : "#b91c1c";
               var headBg = res.success ? "var(--green-soft)" : "#fef2f2";
               var html =
@@ -13276,10 +13284,31 @@
                 '<span class="tr-status-pill" style="background:var(--green-soft);color:#15803d;">Created · ' + created + "</span>" +
                 '<span class="tr-status-pill" style="background:var(--orange-soft);color:#b45309;">Skipped duplicates · ' + skipped + "</span>" +
                 '<span class="tr-status-pill" style="background:' + (errList.length ? "#fef2f2;color:#b91c1c;" : "var(--gray-soft);color:var(--ink-3);") + '">Errors · ' + errList.length + "</span>" +
+                '<span class="tr-status-pill" style="background:' + (warningList.length ? "#fff7ed;color:#b45309;" : "var(--gray-soft);color:var(--ink-3);") + '">Program warnings · ' + warningList.length + "</span>" +
+                '<span class="tr-status-pill" style="background:' + (correctedList.length ? "#e6f6ee;color:#15803d;" : "var(--gray-soft);color:var(--ink-3);") + '">Names corrected · ' + correctedList.length + "</span>" +
                 "</div>";
+              if (correctedList.length) {
+                html +=
+                  '<div style="font-size:11px;font-weight:700;color:#15803d;margin-bottom:4px;margin-top:6px;">Program names corrected (' + correctedList.length + "):</div>" +
+                  correctedList.slice(0, 8).map(function (item) {
+                    return '<div style="font-size:11px;padding:3px 8px;color:var(--ink-2);">Row ' + item.row + ": " + esc(item.original || "") + " → " + esc(item.program || "") + "</div>";
+                  }).join("");
+                if (correctedList.length > 8) html += '<div style="font-size:11px;color:var(--ink-3);padding:3px 8px;">…and ' + (correctedList.length - 8) + ' more</div>';
+              }
+              if (warningList.length) {
+                html +=
+                  '<div style="font-size:11px;font-weight:700;color:#b45309;margin-bottom:4px;margin-top:8px;">Program checks / unknown names (' + warningList.length + "):</div>" +
+                  '<div style="max-height:150px;overflow-y:auto;border:1px solid #fed7aa;border-radius:6px;background:#fff;">' +
+                  warningList.map(function (msg, idx) {
+                    return '<div style="display:flex;gap:8px;padding:5px 9px;font-size:12px;border-bottom:1px solid var(--border);">' +
+                      '<span style="font-weight:700;color:#b45309;flex-shrink:0;">' + (idx + 1) + ".</span>" +
+                      "<span>" + esc(msg) + "</span></div>";
+                  }).join("") +
+                  "</div>";
+              }
               if (errList.length) {
                 html +=
-                  '<div style="font-size:11px;font-weight:700;color:#b91c1c;margin-bottom:4px;">What needs fixing (' + errList.length + "):</div>" +
+                  '<div style="font-size:11px;font-weight:700;color:#b91c1c;margin-bottom:4px;margin-top:8px;">What needs fixing (' + errList.length + "):</div>" +
                   '<div style="max-height:150px;overflow-y:auto;border:1px solid #fecaca;border-radius:6px;background:#fff;">' +
                   errList.map(function (msg, idx) {
                     return '<div style="display:flex;gap:8px;padding:5px 9px;font-size:12px;border-bottom:1px solid var(--border);">' +
@@ -13287,7 +13316,7 @@
                       "<span>" + esc(msg) + "</span></div>";
                   }).join("") +
                   "</div>";
-              } else if (res.success && created) {
+              } else if (res.success && created && !warningList.length && !correctedList.length) {
                 html += '<div style="font-size:12px;color:var(--ink-2);">All rows imported — find the new trainings in the Trainings tab.</div>';
               }
               el.innerHTML = html;
