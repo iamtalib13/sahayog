@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, toast } from 'frappe-ui'
 import JourneyEditorSheet, { type JourneyDraft } from '../components/JourneyEditorSheet.vue'
+import AppDatePicker from '../components/AppDatePicker.vue'
 import AppSelect from '../components/AppSelect.vue'
 import { formatCurrency, formatDate, toTitleCase } from '../lib/format'
 import {
@@ -817,16 +818,12 @@ function cancel() {
                   placeholder="Nagpur"
                   :class="compactInput"
                 />
-                <input
+                <AppDatePicker
                   v-model="leg.departure_date"
-                  type="date"
-                  :class="compactInput"
                 />
-                <input
+                <AppDatePicker
                   v-model="leg.arrival_date"
-                  type="date"
                   :min="leg.departure_date || undefined"
-                  :class="compactInput"
                 />
                 <AppSelect
                   v-model="leg.mode_of_travel"
@@ -902,23 +899,21 @@ function cancel() {
                     <label class="text-[10px] font-medium text-[#68778D]">
                       Check-in date
                     </label>
-                    <input
+                    <AppDatePicker
                       v-model="leg.check_in_date"
-                      type="date"
-                      :class="compactInput"
                       class="mt-1"
+                      placeholder="Check-in"
                     />
                   </div>
                   <div>
                     <label class="text-[10px] font-medium text-[#68778D]">
                       Check-out date
                     </label>
-                    <input
+                    <AppDatePicker
                       v-model="leg.check_out_date"
-                      type="date"
-                      :min="leg.check_in_date || undefined"
-                      :class="compactInput"
                       class="mt-1"
+                      :min="leg.check_in_date || undefined"
+                      placeholder="Check-out"
                     />
                   </div>
                 </template>
@@ -982,21 +977,19 @@ function cancel() {
                 </div>
                 <div>
                   <label class="text-[11px] font-medium text-gray-700">Departure *</label>
-                  <input
+                  <AppDatePicker
                     v-model="leg.departure_date"
-                    type="date"
-                    :class="compactInput"
                     class="mt-1"
+                    placeholder="Departure"
                   />
                 </div>
                 <div>
                   <label class="text-[11px] font-medium text-gray-700">Arrival</label>
-                  <input
+                  <AppDatePicker
                     v-model="leg.arrival_date"
-                    type="date"
-                    :min="leg.departure_date || undefined"
-                    :class="compactInput"
                     class="mt-1"
+                    :min="leg.departure_date || undefined"
+                    placeholder="Arrival"
                   />
                 </div>
                 <div>
@@ -1047,21 +1040,19 @@ function cancel() {
                 </div>
                 <div>
                   <label class="text-[11px] font-medium text-gray-700">Check-in</label>
-                  <input
+                  <AppDatePicker
                     v-model="leg.check_in_date"
-                    type="date"
-                    :class="compactInput"
                     class="mt-1"
+                    placeholder="Check-in"
                   />
                 </div>
                 <div>
                   <label class="text-[11px] font-medium text-gray-700">Check-out</label>
-                  <input
+                  <AppDatePicker
                     v-model="leg.check_out_date"
-                    type="date"
-                    :min="leg.check_in_date || undefined"
-                    :class="compactInput"
                     class="mt-1"
+                    :min="leg.check_in_date || undefined"
+                    placeholder="Check-out"
                   />
                 </div>
               </div>
