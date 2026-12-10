@@ -8017,7 +8017,7 @@
         /* Completion checks need participants; agent trainings additionally
            need every swayamsevika's attendance marked. Returns "" or a reason. */
         function checksLockedReason(ev) {
-          var endD = ev.to_date || ev.from_date;
+          var endD = evLastDate(ev);
           if (state.role !== "ld_admin" && endD && todayIso() < endD) {
             return (
               "Training status can be marked only on or after Training End Date (" +
@@ -8168,6 +8168,87 @@
         function evEnd(ev) {
           return ev.to_date || ev.from_date || ev.date || "";
         }
+        /* Actual scheduled dates (new multi-day trainings). Legacy records have
+           no scheduled_dates and keep the old inclusive range behaviour. */
+        function parseScheduledList(raw) {
+          if (!raw) return [];
+          var values = raw;
+          if (!Array.isArray(values)) {
+            try {
+              values = JSON.parse(raw);
+            } catch (e) {
+              values = null;
+            }
+          }
+          if (!Array.isArray(values)) return [];
+          return values
+            .map(function (d) {
+              return String(d || "").slice(0, 10);
+            })
+            .filter(Boolean);
+        }
+        function evScheduledDates(ev) {
+          return parseScheduledList(ev && ev.scheduled_dates);
+        }
+        function evRangeDates(ev) {
+          var out = [];
+          var s = evStart(ev);
+          var e = evEnd(ev);
+          if (!s) return out;
+          if (!e || e < s) e = s;
+          var cur = new Date(s + "T00:00:00");
+          var end = new Date(e + "T00:00:00");
+          if (isNaN(cur.getTime()) || isNaN(end.getTime())) return out;
+          while (cur <= end) {
+            out.push(isoOf(cur));
+            cur.setDate(cur.getDate() + 1);
+          }
+          return out;
+        }
+        function evDates(ev) {
+          var scheduled = evScheduledDates(ev);
+          return scheduled.length ? scheduled : evRangeDates(ev);
+        }
+        function evIsMultiDay(ev) {
+          return evDates(ev).length > 1;
+        }
+        function evHasDate(ev, iso) {
+          if (!iso) return false;
+          var scheduled = evScheduledDates(ev);
+          if (scheduled.length) return scheduled.indexOf(iso) !== -1;
+          return evStart(ev) <= iso && evEnd(ev) >= iso;
+        }
+        function evDayPosition(ev, iso) {
+          if (!evIsMultiDay(ev)) return "";
+          var dates = evDates(ev);
+          var idx = dates.indexOf(iso);
+          if (idx < 0) return "";
+          return " · Day " + (idx + 1) + "/" + dates.length;
+        }
+        function evLastDate(ev) {
+          var dates = evScheduledDates(ev);
+          if (dates.length) {
+            var sorted = dates.slice().sort();
+            return sorted[sorted.length - 1];
+          }
+          return evEnd(ev);
+        }
+        function evDatesLabel(ev) {
+          var dates = evScheduledDates(ev);
+          if (dates.length) {
+            return dates
+              .map(function (d) {
+                return fmtDMY(d);
+              })
+              .join(", ");
+          }
+          return (
+            fmtDMY(evStart(ev)) +
+            (evEnd(ev) && evEnd(ev) !== evStart(ev)
+              ? " → " + fmtDMY(evEnd(ev))
+              : "")
+          );
+        }
         function daysBetween(a, b) {
           if (!a || !b) return 0;
           var da = new Date(
@@ -8190,7 +8271,7 @@
           if (ms === "cancelled") return "cancelled";
           if (ms === "postponed") return "postponed";
           if (ms === "rescheduled") return "rescheduled";
-          var end = evEnd(ev);
+          var end = evLastDate(ev);
           if (!end) return "draft";
           return end >= todayIso() ? "upcoming" : "pending";
         }
@@ -8814,11 +8895,7 @@
         function eventsOn(dateIso) {
           return filteredEvents()
             .filter(function (ev) {
-              return (
-                evStart(ev) <= dateIso &&
-                evEnd(ev) >= dateIso &&
-                statusAllowed(ev)
-              );
+              return evHasDate(ev, dateIso) && statusAllowed(ev);
             })
             .sort(function (a, b) {
               return a.time.localeCompare(b.time);
@@ -8938,7 +9015,7 @@
               var dateIso = isoOf(cellDate);
               var dayEvents = eventsOn(dateIso);
               var singleEvents = dayEvents.filter(function (ev) {
-                return evStart(ev) === evEnd(ev);
+                return !evIsMultiDay(ev);
               });
               var hiddenBands = bands.hiddenByCol
                 ? bands.hiddenByCol[j] || 0
@@ -9086,30 +9163,44 @@
         function layoutWeekBands(weekStartIso, weekEndIso, maxBands) {
           var MAX_BANDS =
             typeof maxBands === "number" ? maxBands : 2;
-          var items = filteredEvents()
-            .filter(function (ev) {
-              return (
-                statusAllowed(ev) &&
-                evStart(ev) !== evEnd(ev) &&
-                evStart(ev) <= weekEndIso &&
-                evEnd(ev) >= weekStartIso
-              );
-            })
-            .map(function (ev) {
-              var s = evStart(ev) < weekStartIso ? weekStartIso : evStart(ev);
-              var e = evEnd(ev) > weekEndIso ? weekEndIso : evEnd(ev);
-              return {
-                ev: ev,
-                startCol: Math.max(0, daysBetween(weekStartIso, s)),
-                endCol: Math.min(6, daysBetween(weekStartIso, e)),
-                clippedStart: evStart(ev) < weekStartIso,
-                clippedEnd: evEnd(ev) > weekEndIso,
-              };
-            })
-            .sort(function (a, b) {
-              if (a.startCol !== b.startCol) return a.startCol - b.startCol;
-              return b.endCol - a.endCol;
+          var items = [];
+          filteredEvents().forEach(function (ev) {
+            if (!statusAllowed(ev) || !evIsMultiDay(ev)) return;
+            var allDates = evDates(ev);
+            if (!allDates.length) return;
+            var inWeek = allDates.filter(function (d) {
+              return d >= weekStartIso && d <= weekEndIso;
             });
+            if (!inWeek.length) return;
+            /* Split actual dates into contiguous runs so an excluded Sunday/
+               holiday leaves a visible gap instead of one continuous band. */
+            var runs = [];
+            inWeek.forEach(function (d) {
+              var last = runs[runs.length - 1];
+              if (last && daysBetween(last.end, d) === 1) last.end = d;
+              else runs.push({ start: d, end: d });
+            });
+            runs.forEach(function (run) {
+              var startIdx = allDates.indexOf(run.start);
+              var endIdx = allDates.indexOf(run.end);
+              var prev = startIdx > 0 ? allDates[startIdx - 1] : "";
+              var next =
+                endIdx >= 0 && endIdx < allDates.length - 1
+                  ? allDates[endIdx + 1]
+                  : "";
+              items.push({
+                ev: ev,
+                startCol: Math.max(0, daysBetween(weekStartIso, run.start)),
+                endCol: Math.min(6, daysBetween(weekStartIso, run.end)),
+                clippedStart: !!prev && daysBetween(prev, run.start) === 1,
+                clippedEnd: !!next && daysBetween(run.end, next) === 1,
+              });
+            });
+          });
+          items.sort(function (a, b) {
+            if (a.startCol !== b.startCol) return a.startCol - b.startCol;
+            return b.endCol - a.endCol;
+          });
           var laneEnds = [];
           items.forEach(function (it) {
             var lane = 0;
@@ -9152,9 +9243,7 @@
             "\nStatus: " +
             (STATUS_META[pal.st] ? STATUS_META[pal.st].label : pal.st) +
             "\nDates: " +
-            fmtDMY(evStart(ev)) +
-            " → " +
-            fmtDMY(evEnd(ev)) +
+            evDatesLabel(ev) +
             (ev.trainer_name ? "\nTrainer: " + ev.trainer_name : "");
           bar.innerHTML =
             (it.clippedStart ? '<span class="week-band-edge">◂</span>' : "") +
@@ -9185,8 +9274,6 @@
           chip.style.borderLeftColor = pal.stripe;
           chip.style.position = "relative";
 
-          var start = evStart(ev);
-          var end = evEnd(ev);
           var loc = ev.training_location || ev.location || "";
           var titleText = programName(ev) + (loc ? " · " + loc : "");
 
@@ -9195,7 +9282,7 @@
             "\nStatus: " + (STATUS_META[st] ? STATUS_META[st].label : st) +
             (ev.trainer_name ? "\nTrainer: " + ev.trainer_name : "") +
             (loc ? "\nLocation: " + loc : "") +
-            "\nDates: " + fmtDMY(start) + (end && end !== start ? " → " + fmtDMY(end) : "") +
+            "\nDates: " + evDatesLabel(ev) +
             (ev.time ? "\nTime: " + ev.time : "") +
             (ev.program_duration_hours ? "\nDuration: " + ev.program_duration_hours + " hrs" : "") +
             (typeof ev.number_of_participants_attended !== "undefined"
@@ -9295,14 +9382,8 @@
               if (brs.length > 2) brLabels.push("+" + (brs.length - 2));
               if (brLabels.length) subBits.push(brLabels.join(", "));
               var progName = ev.training_program || ev.topic || "Training";
+              progName = progName + evDayPosition(ev, dateIso);
               var s = evStart(ev), e = evEnd(ev);
-              if (s && e && s !== e) {
-                var di = daysBetween(s, dateIso) + 1;
-                var tot = daysBetween(s, e) + 1;
-                if (di < 1) di = 1;
-                if (di > tot) di = tot;
-                progName = progName + " · Day " + di + "/" + tot;
-              }
               var scheduleBits = [];
               if (s) {
                 scheduleBits.push(
@@ -9469,17 +9550,7 @@
                   statusBadgeHTML(st, false) +
                   '<span><span class="week-event-title">' +
                   esc(programName(ev)) +
-                  (function () {
-                    var s = evStart(ev), e = evEnd(ev);
-                    if (s && e && s !== e) {
-                      var di = daysBetween(s, dateIso) + 1;
-                      var tot = daysBetween(s, e) + 1;
-                      if (di < 1) di = 1;
-                      if (di > tot) di = tot;
-                      return " · Day " + di + "/" + tot;
-                    }
-                    return "";
-                  })() +
+                  evDayPosition(ev, dateIso) +
                   "</span>" +
                   '<br><span class="week-event-time">' +
                   (function () {
@@ -9570,17 +9641,7 @@
                 "<div>" +
                 '<div class="day-view-title">' +
                 esc(ev.training_program || ev.topic || "Training") +
-                (function () {
-                  var s = evStart(ev), e = evEnd(ev);
-                  if (s && e && s !== e && isoOf(d) >= s && isoOf(d) <= e) {
-                    var di = daysBetween(s, isoOf(d)) + 1;
-                    var tot = daysBetween(s, e) + 1;
-                    if (di < 1) di = 1;
-                    if (di > tot) di = tot;
-                    return " · Day " + di + "/" + tot;
-                  }
-                  return "";
-                })() +
+                evDayPosition(ev, isoOf(d)) +
                 "</div>" +
                 '<div class="day-view-meta">' +
                 esc(STATUS_META[st].label) +
@@ -10842,7 +10903,7 @@
                 return (ev[f.key] || 0) && !(base.checks[f.key] || 0);
               });
               if (hasNewChecksD) {
-                var endD3 = ev.to_date || ev.from_date;
+                var endD3 = evLastDate(ev);
                 if (endD3 && todayIso() < endD3) {
                   showToast(
                     "Training status can be marked only on or after Training End Date (" +
@@ -12031,7 +12092,7 @@
             .then(function () { showToast("Training cancelled"); closeModal("addModal"); loadData(true); })
             .catch(function (e) { showToast("Could not cancel: " + (e && e.message ? e.message : e)); });
         }
-        function saveTrainingChanges() {
+        async function saveTrainingChanges() {
           var ev = state.currentEvent;
           if (!ev) {
             closeModal("addModal");
@@ -12060,7 +12121,7 @@
               return (ev[f.key] || 0) && !(state.editBase && state.editBase.checks[f.key]);
             });
             if (hasNewChecks) {
-              var endD2 = ev.to_date || ev.from_date;
+              var endD2 = evLastDate(ev);
               if (endD2 && todayIso() < endD2) {
                 showToast(
                   "Training status can be marked only on or after Training End Date (" +
@@ -12184,7 +12245,33 @@
               }
               return false;
             };
-            if (_chk(fromDate, toDate)) return;
+            if (toDate > fromDate) {
+              var _offDaysEdit;
+              try {
+                _offDaysEdit = await previewExcludedDates(
+                  fromDate,
+                  toDate,
+                  ev.trainer,
+                  state.selectedGeographies,
+                );
+              } catch (e) {
+                showToast(
+                  "Could not validate schedule: " +
+                    (e && e.message ? e.message : e),
+                );
+                return;
+              }
+              if (state.savingTraining) return;
+              if (
+                _offDaysEdit.length &&
+                !confirm(
+                  "Selected date range contains Sunday/holiday(s), which will be excluded from the actual training schedule. Do you want to continue?",
+                )
+              )
+                return;
+            } else if (_chk(fromDate, toDate)) {
+              return;
+            }
             if ((startTime && !endTime) || (!startTime && endTime)) {
               showToast("Provide both Start and End Time or leave both blank");
               return;
@@ -12515,7 +12602,27 @@
           return h * 60 + mi;
         }
 
-        function saveTraining() {
+        /* Backend pre-check: reuse the server's scheduled-date rule so the
+           confirmation also covers trainer/selected-branch holidays. */
+        function previewExcludedDates(fromDate, toDate, trainer, geographies) {
+          var branches = (geographies || [])
+            .map(function (g) {
+              if (!g) return "";
+              if (typeof g === "string") return g;
+              return g.branch || g.name || "";
+            })
+            .filter(Boolean);
+          return api("preview_scheduled_dates", {
+            from_date: fromDate,
+            to_date: toDate,
+            trainer: trainer || null,
+            branches: JSON.stringify(branches),
+          }).then(function (res) {
+            return (res && res.excluded_dates) || [];
+          });
+        }
+
+        async function saveTraining() {
           // Parse flexible time input into minutes-since-midnight (returns -1 if invalid)
           function parseTime(t) {
             if (!t) return -1;
@@ -12603,7 +12710,32 @@
             }
             return null;
           };
-          if (_checkRange(date, toDate)) return;
+          if (toDate > date) {
+            var _offDays;
+            try {
+              _offDays = await previewExcludedDates(
+                date,
+                toDate,
+                trainerReq,
+                state.selectedGeographies,
+              );
+            } catch (e) {
+              showToast(
+                "Could not validate schedule: " +
+                  (e && e.message ? e.message : e),
+              );
+              return;
+            }
+            if (
+              _offDays.length &&
+              !confirm(
+                "Selected date range contains Sunday/holiday(s), which will be excluded from the actual training schedule. Do you want to continue?",
+              )
+            )
+              return;
+          } else if (_checkRange(date, toDate)) {
+            return;
+          }
 
           var startTime = document.getElementById("new-time").value.trim();
           var endTime = document.getElementById("new-end-time").value.trim();
@@ -12701,6 +12833,15 @@
               var _msg = isAdhoc ? "Ad-hoc training scheduled" : "Training scheduled";
               if (res && res.holiday_warnings && res.holiday_warnings.length) {
                 _msg += " — ⚠ " + res.holiday_warnings.join(" ");
+              }
+              if (res && res.scheduled_dates && res.scheduled_dates.length) {
+                var _fullDays = daysBetween(date, toDate) + 1;
+                if (res.scheduled_dates.length < _fullDays) {
+                  _msg +=
+                    " · " +
+                    res.scheduled_dates.length +
+                    " actual day(s); Sunday/holiday excluded.";
+                }
               }
               showToast(_msg);
             })
@@ -15892,7 +16033,7 @@
           // hint: count + overlap warning
           if (hintEl) {
             var onDate = (state.calEvents || []).filter(function (ev) {
-              return f && evStart(ev) <= f && evEnd(ev) >= f;
+              return evHasDate(ev, f);
             });
             var count = onDate.length;
 
