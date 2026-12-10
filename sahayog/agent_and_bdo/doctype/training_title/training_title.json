@@ -6,8 +6,10 @@
  "engine": "InnoDB",
  "field_order": [
   "training_title",
+  "category",
   "column_break_main",
   "division",
+  "aliases",
   "enabled"
  ],
  "fields": [
@@ -25,11 +27,24 @@
    "fieldtype": "Column Break"
   },
   {
-   "default": "retail branch banking",
-   "fieldname": "division",
+   "fieldname": "aliases",
+   "fieldtype": "Small Text",
+   "label": "Aliases",
+   "description": "One alternate or misspelled programme name per line"
+  },
+  {
+   "fieldname": "category",
    "fieldtype": "Select",
+   "label": "Category",
+   "default": "Other",
+   "options": "Functional Training\nRetail Asset Training\nSS Training\nOther",
+   "reqd": 1
+  },
+  {
+   "fieldname": "division",
+   "fieldtype": "Link",
    "label": "Division",
-   "options": "retail branch banking\njll\nother"
+   "options": "Division"
   },
   {
    "default": "1",
@@ -41,7 +56,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-21 12:00:00.000000",
+ "modified": "2026-12-07 16:30:00.000000",
  "modified_by": "Administrator",
  "module": "Agent and BDO",
  "name": "Training Title",

@@ -278,6 +278,71 @@ def evaluate_training_holidays(trainer=None, from_date=None, to_date=None, branc
     return None, warnings
 
 
+def parse_scheduled_dates(raw):
+    """Return a clean ordered list of ISO date strings from a JSON/text/list."""
+    if not raw:
+        return []
+    if isinstance(raw, (list, tuple)):
+        values = raw
+    else:
+        try:
+            values = frappe.parse_json(raw)
+        except Exception:
+            values = None
+        if not isinstance(values, (list, tuple)):
+            return []
+    out = []
+    for value in values:
+        day = str(value or "")[:10]
+        if day:
+            out.append(day)
+    return out
+
+
+def compute_scheduled_dates(trainer=None, from_date=None, to_date=None, branches=None):
+    """Actual conducted dates in an inclusive range.
+
+    Sundays and days blocked by the existing holiday rule (trainer on holiday,
+    or *all* selected branch states on holiday) are excluded. Partial-state
+    holidays stay scheduled, matching ``evaluate_training_holidays``.
+    """
+    if not from_date:
+        return []
+    start = getdate(from_date)
+    end = getdate(to_date or from_date)
+    if end < start:
+        start, end = end, start
+
+    dates = []
+    day = start
+    while day <= end:
+        block, _warnings = evaluate_training_holidays(
+            trainer=trainer,
+            from_date=day,
+            to_date=day,
+            branches=branches,
+        )
+        if not block:
+            dates.append(str(day))
+        day = add_days(day, 1)
+    return dates
+
+
+def count_training_days(scheduled_dates, from_date=None, to_date=None):
+    """Actual day count, falling back to the inclusive range for legacy rows."""
+    dates = parse_scheduled_dates(scheduled_dates)
+    if dates:
+        return len(dates)
+    try:
+        start = getdate(from_date)
+        end = getdate(to_date or from_date)
+        if end < start:
+            start, end = end, start
+        return max(1, (end - start).days + 1)
+    except Exception:
+        return 1
+
+
 def warnings_for_training(doc):
     """Convenience wrapper for a Training document (non-blocking warnings)."""
     branches = [row.branch for row in (doc.get("geographies") or []) if row.branch]

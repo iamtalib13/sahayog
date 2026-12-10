@@ -925,6 +925,95 @@
         margin: 0 4px;
       }
 
+      /* Calendar color-mode toggle (sits at the right edge of the status bar) */
+      .status-summary .legend-toggle {
+        margin-left: auto;
+      }
+      .legend-toggle {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .legend-toggle button {
+        padding: 2px 8px;
+        font-size: 11px;
+        background: transparent;
+        color: var(--ink-2);
+        line-height: 1.4;
+      }
+      .legend-toggle button.active {
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+        font-weight: 600;
+      }
+      /* Button that opens the program-colour legend dialog */
+      .status-summary .prog-legend-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-left: 6px;
+        padding: 2px 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink-2);
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1.4;
+        white-space: nowrap;
+      }
+      .status-summary .prog-legend-btn:hover {
+        background: var(--surface-2);
+      }
+      .prog-legend-btn svg {
+        width: 12px;
+        height: 12px;
+      }
+      .prog-legend-list {
+        padding: 4px 12px 12px;
+        max-height: 62vh;
+        overflow-y: auto;
+      }
+      .prog-legend-row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 8px;
+        border-radius: 6px;
+        font-size: 12.5px;
+      }
+      .prog-legend-row:hover {
+        background: var(--surface-2);
+      }
+      .prog-legend-swatch {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        flex-shrink: 0;
+        box-shadow: inset 0 0 0 1px rgba(16, 24, 40, 0.12);
+      }
+      .prog-legend-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ink-1);
+        font-weight: 500;
+      }
+      .prog-legend-count {
+        flex-shrink: 0;
+        color: var(--ink-3);
+        font-size: 11.5px;
+      }
+      .prog-legend-hint {
+        padding: 2px 8px 8px;
+        color: var(--ink-3);
+        font-size: 11px;
+        line-height: 1.45;
+      }
+
       /* Calendar body */
       .cal-body {
         flex: 1;
@@ -975,14 +1064,15 @@
         color: #fff;
       }
 
-      /* Pixel-perfect grid: 1px gutters drawn by the shared background.
-         Rows size to content (min 96px) and the body scrolls — dense months
-         never get cut off at the bottom; sparse months stretch as before. */
+      /* Rows share the available calendar height, so dense months never
+         create a scrollbar. Extra trainings are folded into the per-day
+         "+N more" control. */
       .month-grid {
-        flex: 1 0 auto;
+        flex: 1 1 auto;
+        min-height: 0;
         display: grid;
         grid-template-columns: repeat(7, 1fr);
-        grid-auto-rows: minmax(96px, auto);
+        grid-auto-rows: minmax(0, 1fr);
         gap: 1px;
         background: var(--border);
         border-bottom: 1px solid var(--border);
@@ -1131,8 +1221,9 @@
       .month-grid .event-chip {
         flex-direction: row;
         align-items: center;
-        gap: 5px;
-        padding: 2px 5px;
+        gap: 4px;
+        padding: 1px 5px;
+        font-size: 10.5px;
       }
       .month-grid .event-chip-top {
         flex: 1 1 auto;
@@ -1144,8 +1235,103 @@
         max-width: 45%;
       }
       .month-grid .day-cell {
-        padding: 6px;
+        min-height: 0;
+        position: relative;
+        padding: 4px 5px;
+        gap: 2px;
+      }
+      .month-grid .week-row {
+        min-height: 0;
+      }
+      /* Holiday / Sunday badges sit in the corner instead of consuming a
+         whole row, so more trainings fit inside the fixed cell height. */
+      .month-grid .holiday-label,
+      .month-grid .sunday-label {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+        margin-left: 0;
+        max-width: calc(100% - 34px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .month-grid .event-more {
+        font-size: 10px;
+        line-height: 1.4;
+        padding: 1px 7px;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* On very narrow cells "+16 more" would clip, so show just "+16". */
+      @media (max-width: 520px) {
+        .month-grid .more-word {
+          display: none;
+        }
+      }
+      /* One row per week so multi-day trainings can render as a single
+         continuous band instead of repeated per-day chips. */
+      .week-row {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 1px;
+        position: relative;
+        min-height: 96px;
+      }
+      .week-bands {
+        position: absolute;
+        left: 0;
+        right: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .week-band {
+        position: absolute;
+        height: 16px;
+        display: flex;
+        align-items: center;
         gap: 4px;
+        padding: 0 3px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        cursor: pointer;
+        pointer-events: auto;
+        border-left: 3px solid transparent;
+        box-sizing: border-box;
+      }
+      .week-band-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 1;
+        min-width: 0;
+      }
+      .week-band-edge {
+        flex-shrink: 0;
+        font-size: 9px;
+        opacity: 0.8;
+      }
+      .day-span-space {
+        flex: 0 0 auto;
+      }
+      .event-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 12px;
+        height: 12px;
+        padding: 0 2px;
+        border-radius: 3px;
+        font-size: 9px;
+        font-weight: 800;
+        color: #fff;
+        flex-shrink: 0;
+        line-height: 1;
       }
       .event-more {
         font-size: 11px;
@@ -1221,17 +1407,24 @@
         margin-top: 4px;
         flex-shrink: 0;
       }
+      .week-event > span {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: 100%;
+      }
       .week-event-title {
         display: block;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
         font-weight: 600;
         color: var(--ink-1);
       }
       .week-event-time {
         color: var(--ink-3);
         font-size: 10.5px;
+        overflow-wrap: anywhere;
       }
       .week-day-empty {
         font-size: 11px;
@@ -4286,20 +4479,19 @@
         color: var(--ink-1);
       }
       .more-modal {
-        width: 420px;
-        max-width: 92vw;
+        width: min(560px, 94vw);
       }
       .more-body {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
       }
       .more-row {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 8px;
         width: 100%;
-        padding: 8px 10px;
+        padding: 9px 10px;
         border: 1px solid var(--border);
         border-radius: var(--radius-sm);
         background: var(--surface);
@@ -4315,33 +4507,32 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 1px;
+        gap: 4px;
       }
       .more-row .more-title {
         min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
         font-size: 13px;
         font-weight: 500;
+        line-height: 1.35;
       }
       .more-row .more-sub {
         min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 11px;
-        color: var(--ink-3);
-      }
-      .more-row .more-time {
+        white-space: normal;
+        overflow-wrap: anywhere;
         font-size: 11.5px;
-        color: var(--ink-3);
-        white-space: nowrap;
+        line-height: 1.5;
+        color: var(--ink-2);
       }
-      .more-row .more-status {
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
+      .more-row .more-schedule {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: 11.5px;
+        line-height: 1.5;
+        color: var(--ink-2);
+        padding-top: 3px;
       }
       .form-row {
         display: grid;
@@ -4610,6 +4801,9 @@
         .day-cell {
           min-height: 64px;
           padding: 4px;
+        }
+        .week-row {
+          min-height: 64px;
         }
         .event-chip-time,
         .event-chip .status-dot {
@@ -5327,6 +5521,12 @@
           padding: 3px;
           gap: 3px;
         }
+        .week-row {
+          min-height: 58px;
+        }
+        .month-grid .event-more {
+          padding: 1px 5px;
+        }
         .day-num {
           width: 20px;
           height: 20px;
@@ -5807,6 +6007,14 @@
                 autocomplete="off"
               />
             </div>
+            <div class="filter-group">
+              <input
+                class="field-input"
+                id="fil-program"
+                placeholder="Program..."
+                autocomplete="off"
+              />
+            </div>
             <button
               class="btn-reset"
               id="btn-reset"
@@ -6057,7 +6265,8 @@
                 <div class="report-card-body">
                   <div class="report-card-title">MIS Monthly Report</div>
                   <div class="report-card-desc">
-                    Monthly consolidated training data for MIS/HO reporting.
+                    Completed trainings only. Monthly or custom date range for
+                    MIS/HO reporting.
                   </div>
                   <span class="report-card-link">View Report →</span>
                 </div>
@@ -6181,6 +6390,21 @@
                 Month
                 <input type="month" id="mis-month" />
               </label>
+              <input
+                type="date"
+                class="report-input"
+                id="mis-from"
+                title="From date"
+                style="display: none"
+              />
+              <span class="report-dash" id="mis-range-dash" style="display: none">–</span>
+              <input
+                type="date"
+                class="report-input"
+                id="mis-to"
+                title="To date"
+                style="display: none"
+              />
               <span class="report-spacer"></span>
               <span class="report-count" id="mis-count"></span>
               <button class="btn btn-primary" id="mis-export" type="button">
@@ -6527,6 +6751,31 @@
           </button>
         </div>
         <div id="progOthersBody"></div>
+      </div>
+    </div>
+
+    <!-- Modal: program colour legend (which program uses which colour) -->
+    <div class="modal-wrap" id="programLegendModal">
+      <div class="modal" style="width:min(460px, 94vw)">
+        <div class="modal-head">
+          <h3 id="programLegendTitle">Programs</h3>
+          <button class="modal-close" id="programLegendClose" title="Close">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              width="16"
+              height="16"
+            >
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="prog-legend-hint" id="programLegendHint"></div>
+        <div class="prog-legend-list" id="programLegendBody"></div>
       </div>
     </div>
 
@@ -7220,35 +7469,191 @@
     </div>
 
     <!-- Bulk Upload Modal: one row = one training (no participant rows) -->
+    <style>
+      #bulkUploadModal .modal.bulk-upload-dialog {
+        width: min(560px, 94vw);
+        max-width: 94vw;
+        padding: 18px;
+      }
+      #bulkUploadModal .modal-head {
+        margin-bottom: 14px;
+        align-items: flex-start;
+      }
+      #bulkUploadModal .modal-head h3 {
+        font-size: 17px;
+        line-height: 1.3;
+      }
+      #bulkUploadModal .bulk-upload-subtitle {
+        margin: 4px 0 0;
+        color: var(--ink-3);
+        font-size: 12px;
+      }
+      #bulkUploadModal .bulk-form-stack {
+        display: grid;
+        gap: 12px;
+      }
+      #bulkUploadModal .bulk-field {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+      }
+      #bulkUploadModal .bulk-hint {
+        font-size: 12px;
+        color: var(--ink-2);
+        border-radius: 9px;
+        padding: 9px 10px;
+      }
+      #bulkUploadModal .bulk-historical-help {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+      }
+      #bulkUploadModal .bulk-template-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface-2);
+        padding: 10px;
+      }
+      #bulkUploadModal .bulk-template-copy {
+        min-width: 0;
+        flex: 1 1 240px;
+      }
+      #bulkUploadModal .bulk-template-note {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-1);
+      }
+      #bulkUploadModal .bulk-template-meta {
+        font-size: 11px;
+        color: var(--ink-3);
+        margin-top: 3px;
+      }
+      #bulkUploadModal .bulk-template-card .btn {
+        flex-shrink: 0;
+      }
+      #bulkUploadModal #btn-download-template {
+        background: var(--surface-3);
+        border-color: var(--gray);
+        color: var(--ink-1);
+        font-weight: 600;
+        padding: 7px 12px;
+        box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+      }
+      #bulkUploadModal #btn-download-template:hover {
+        background: #e0e2e6;
+        border-color: var(--ink-3);
+        color: var(--ink-1);
+      }
+      #bulkUploadModal .bulk-month-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #bulkUploadModal .bulk-month-row .field-label {
+        margin: 0;
+      }
+      #bulkUploadModal .bulk-month-row .field-select {
+        width: auto;
+        max-width: 170px;
+      }
+      #bulkUploadModal .bulk-hint-inline {
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+      #bulkUploadModal .bulk-file-box {
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        padding: 12px;
+      }
+      #bulkUploadModal .bulk-file-box input[type="file"] {
+        width: 100%;
+        font-size: 12px;
+      }
+      #bulkUploadModal .bulk-file-box input::file-selector-button {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--ink-1);
+        border-radius: 7px;
+        padding: 5px 9px;
+        margin-right: 8px;
+        cursor: pointer;
+      }
+      #bulkUploadModal .bulk-result {
+        font-size: 12px;
+        max-height: 240px;
+        overflow: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px;
+        background: var(--surface);
+      }
+      #bulkUploadModal .bulk-lock-note {
+        font-size: 12px;
+        color: var(--ink-2);
+        background: var(--surface-2);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      #bulkUploadModal .form-actions {
+        margin-top: 0;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+    </style>
     <div class="modal-wrap" id="bulkUploadModal">
-      <div class="modal" style="width:min(640px,96vw);max-height:90vh;overflow:auto;">
+      <div class="modal bulk-upload-dialog">
         <div class="modal-head">
-          <h3>Bulk Upload Trainings</h3>
-          <button class="modal-close" data-close="bulkUploadModal" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M18 6L6 18M6 6l12 12" /></svg></button>
+          <div>
+            <h3>Bulk Upload Trainings</h3>
+            <p class="bulk-upload-subtitle">Download template → fill it → upload. One row per training.</p>
+          </div>
+          <button class="modal-close" data-close="bulkUploadModal" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M18 6L6 18M6 6l12 12" /></svg></button>
         </div>
-         <div style="font-size:13px;color:var(--ink-2);margin-bottom:12px;">Upload CSV/XLSX — one row per training. Required: <b>Training Date, Program Name, Trainer ID (Employee ID)</b>. Optional: <b>Branch Code (SOL ID), Zone, Region, Training Type (Classroom/Virtual), Training Location, Training Days, Program Duration in Hours (numbers only), Number of Participants</b>. To Date is auto-set from days; rows with the same Program + Date are skipped as duplicates. Zone/Region are matched to masters (spellings tolerated) and cross-checked with the branch. Day / Attended columns are ignored. <b>Only rows whose Training Date falls in the selected upload month are accepted — other months show as errors.</b></div>
-        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-          <button class="btn" id="btn-download-template" type="button">Download Sample Template</button>
-          <span style="font-size:11px;color:var(--ink-3);align-self:center;">Columns: S.No, Training Date, Program Name, Branch Code, Zone, Region, Trainer ID, Training Type, Training Location, Training Days, Program Duration in Hours, Number of Participants</span>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
-          <span style="font-size:12px;font-weight:600;white-space:nowrap;">Uploading for:</span>
-          <input type="month" id="bulkMonth" class="field-select" title="Lock applies to this month" style="max-width:150px;" />
-          <span style="font-size:11px;color:var(--ink-3);">Lock applies to the selected month.</span>
-        </div>
-        <div style="border:1px dashed var(--border);border-radius:8px;padding:16px;text-align:center;margin-bottom:12px;">
-          <input type="file" id="bulkFile" accept=".csv,.xlsx,.xls" style="font-size:13px;" />
-          <div style="font-size:11px;color:var(--ink-3);margin-top:6px;">CSV or XLSX — max 2000 rows</div>
-        </div>
-        <div id="bulkResult" style="font-size:12px;white-space:pre-wrap;max-height:200px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:8px;display:none;"></div>
-        <div id="bulkLockNote" style="display:none;font-size:12px;color:var(--ink-2);background:var(--surface-2);border-radius:6px;padding:7px 10px;margin-top:8px;"></div>
-        <div class="form-actions" style="margin-top:12px;">
-          <button class="btn" data-close="bulkUploadModal">Cancel</button>
-          <button class="btn btn-primary" id="btn-do-bulk-upload" type="button">Upload</button>
+        <div class="bulk-form-stack">
+          <div class="bulk-field">
+            <label class="field-label" for="bulkMode">Upload type</label>
+            <select id="bulkMode" class="field-select">
+              <option value="current">Current / upcoming</option>
+              <option value="historical">Historical (past records)</option>
+            </select>
+          </div>
+
+          <div id="bulkHistoricalHelp" class="bulk-hint bulk-historical-help" style="display:none;">Past trainings only. Sunday/holiday checks are skipped. <b>Completed</b> needs all 5 checks + Budget + Actual.</div>
+
+          <div class="bulk-template-card">
+            <div class="bulk-template-copy">
+              <div id="bulkTemplateNote" class="bulk-template-note">Required: Training Date, Program Name, Trainer ID.</div>
+              <div class="bulk-template-meta">Template already has the right columns.</div>
+            </div>
+            <button class="btn" id="btn-download-template" type="button">Download template</button>
+          </div>
+
+          <div id="bulkMonthRow" class="bulk-field bulk-month-row" style="display:flex;">
+            <label class="field-label" for="bulkMonth">Uploading for</label>
+            <input type="month" id="bulkMonth" class="field-select" title="Only this month accepted" />
+            <span class="bulk-hint-inline">Only this month accepted.</span>
+          </div>
+
+          <div class="bulk-file-box">
+            <input type="file" id="bulkFile" accept=".csv,.xlsx,.xls" />
+          </div>
+
+          <div id="bulkResult" class="bulk-result" style="display:none;"></div>
+          <div id="bulkLockNote" class="bulk-lock-note" style="display:none;"></div>
+
+          <div class="form-actions">
+            <button class="btn" data-close="bulkUploadModal" type="button">Cancel</button>
+            <button class="btn btn-primary" id="btn-do-bulk-upload" type="button">Upload</button>
+          </div>
         </div>
       </div>
     </div>
-
     <div class="toast" id="toast"></div>
 
     <script>
@@ -7297,23 +7702,136 @@
           cancelled: { color: "#b91c1c", soft: "#fef2f2", label: "Cancelled" },
           postponed: { color: "#b45309", soft: "#fff7ed", label: "Postponed" },
         };
+        var STATUS_ICON = {
+          draft: "✎",
+          upcoming: "●",
+          inprogress: "▶",
+          completed: "✓",
+          pending: "○",
+          rescheduled: "↻",
+          cancelled: "✕",
+          postponed: "❙❙",
+        };
         var PROGRAM_COLORS = [
-          { soft: "#e0f2fe", color: "#0284c7" },
-          { soft: "#dcfce7", color: "#16a34a" },
-          { soft: "#fce7f3", color: "#db2777" },
-          { soft: "#ede9fe", color: "#7c3aed" },
-          { soft: "#ffedd5", color: "#ea580c" },
-          { soft: "#ccfbf1", color: "#0d9488" },
-          { soft: "#fee2e2", color: "#dc2626" },
-          { soft: "#e0e7ff", color: "#4f46e5" },
-          { soft: "#f3f4f6", color: "#4b5563" },
+          { soft: "#e0f2fe", color: "#0369a1" }, // sky
+          { soft: "#dbeafe", color: "#1d4ed8" }, // blue
+          { soft: "#e0e7ff", color: "#4338ca" }, // indigo
+          { soft: "#ede9fe", color: "#7c3aed" }, // violet
+          { soft: "#fae8ff", color: "#c026d3" }, // fuchsia
+          { soft: "#fce7f3", color: "#db2777" }, // pink
+          { soft: "#ffe4e6", color: "#e11d48" }, // rose
+          { soft: "#fee2e2", color: "#dc2626" }, // red
+          { soft: "#ffedd5", color: "#ea580c" }, // orange
+          { soft: "#fef3c7", color: "#d97706" }, // amber
+          { soft: "#ecfccb", color: "#65a30d" }, // lime
+          { soft: "#dcfce7", color: "#16a34a" }, // green
+          { soft: "#ccfbf1", color: "#0f766e" }, // teal
+          { soft: "#cffafe", color: "#0891b2" }, // cyan
+          { soft: "#f5efe6", color: "#92400e" }, // brown
+          { soft: "#e2e8f0", color: "#475569" }, // slate
+          { soft: "#fef9c3", color: "#ca8a04" }, // yellow
+          { soft: "#f3e8ff", color: "#a21caf" }, // magenta
+          { soft: "#eef2d6", color: "#4d7c0f" }, // olive
+          { soft: "#f1f5f9", color: "#334155" }, // charcoal
+          { soft: "#e6f4f1", color: "#0e7490" }, // deep cyan
+          { soft: "#e8e9f7", color: "#3730a3" }, // navy indigo
+          { soft: "#f3e8ee", color: "#9d174d" }, // wine
+          { soft: "#f4e3e1", color: "#b4534e" }, // terracotta
         ];
-        function programColor(name) {
-          var h = 0;
-          var s = String(name || "");
+        /* Program colours are assigned per render so that two different
+           programs visible in the same calendar never share a colour
+           (plain hash picks can collide). */
+        var _programColorMap = {};
+        function programColorKey(name) {
+          return String(name || "").trim().toLowerCase();
+        }
+        function programHash(name) {
+          var s = programColorKey(name);
+          var h = 5381;
           for (var i = 0; i < s.length; i++)
-            h = (h * 31 + s.charCodeAt(i)) >>> 0;
-          return PROGRAM_COLORS[h % PROGRAM_COLORS.length];
+            h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+          return h;
+        }
+        function assignProgramColors() {
+          var names = {};
+          (state.calEvents || []).forEach(function (ev) {
+            var key = programColorKey(programName(ev));
+            if (key) names[key] = programName(ev);
+          });
+          var keys = Object.keys(names).sort();
+          var used = {};
+          _programColorMap = {};
+          keys.forEach(function (key) {
+            var idx = programHash(key) % PROGRAM_COLORS.length;
+            var tries = 0;
+            while (used[idx] && tries < PROGRAM_COLORS.length) {
+              idx = (idx + 1) % PROGRAM_COLORS.length;
+              tries++;
+            }
+            used[idx] = true;
+            _programColorMap[key] = PROGRAM_COLORS[idx];
+          });
+        }
+        function programColor(name) {
+          var key = programColorKey(name);
+          return (
+            _programColorMap[key] ||
+            PROGRAM_COLORS[programHash(name) % PROGRAM_COLORS.length]
+          );
+        }
+        function programName(ev) {
+          return ev.training_program || ev.topic || "Training";
+        }
+        function statusIcon(st) {
+          return STATUS_ICON[st] || "•";
+        }
+        function statusAllowed(ev) {
+          return !state.statusFilter || statusOf(ev) === state.statusFilter;
+        }
+        /* Colour strategy:
+           - "status"  -> chip background follows status, program is the stripe
+           - "program" -> chip background follows program, status is the stripe */
+        function chipPalette(ev) {
+          var st = statusOf(ev);
+          var meta = STATUS_META[st] || STATUS_META.pending;
+          var pc = programColor(programName(ev));
+          if (state.colorMode === "program") {
+            return {
+              bg: pc.soft,
+              stripe: meta.color,
+              text: meta.color,
+              meta: meta,
+              st: st,
+              programColor: pc.color,
+            };
+          }
+          return {
+            bg: meta.soft,
+            stripe: pc.color,
+            text: meta.color,
+            meta: meta,
+            st: st,
+            programColor: pc.color,
+          };
+        }
+        function statusBadgeHTML(st, withLabel) {
+          var meta = STATUS_META[st] || STATUS_META.pending;
+          return (
+            '<span class="event-status" style="background:' +
+            meta.color +
+            '" title="' +
+            esc(meta.label) +
+            '">' +
+            statusIcon(st) +
+            "</span>" +
+            (withLabel
+              ? '<span class="event-status-label" style="color:' +
+                meta.color +
+                '">' +
+                esc(meta.label) +
+                "</span>"
+              : "")
+          );
         }
         var FIXED_SINGLE_COLOR = { soft: "#f1f5f9", color: "#64748b" };
         var CHECK_FIELDS = [
@@ -7370,8 +7888,9 @@
           viewDate: null,
           selectedDate: null,
           calEvents: [],
-          calFilters: { zone: "", region: "", district: "", branch: "", trainer: "", trainerId: "" },
+          calFilters: { zone: "", region: "", district: "", branch: "", trainer: "", trainerId: "", program: "" },
           statusFilter: null,
+          colorMode: "program",
           search: "",
           dialogMode: "add",
           currentEvent: null,
@@ -7498,7 +8017,7 @@
         /* Completion checks need participants; agent trainings additionally
            need every swayamsevika's attendance marked. Returns "" or a reason. */
         function checksLockedReason(ev) {
-          var endD = ev.to_date || ev.from_date;
+          var endD = evLastDate(ev);
           if (state.role !== "ld_admin" && endD && todayIso() < endD) {
             return (
               "Training status can be marked only on or after Training End Date (" +
@@ -7649,6 +8168,87 @@
         function evEnd(ev) {
           return ev.to_date || ev.from_date || ev.date || "";
         }
+        /* Actual scheduled dates (new multi-day trainings). Legacy records have
+           no scheduled_dates and keep the old inclusive range behaviour. */
+        function parseScheduledList(raw) {
+          if (!raw) return [];
+          var values = raw;
+          if (!Array.isArray(values)) {
+            try {
+              values = JSON.parse(raw);
+            } catch (e) {
+              values = null;
+            }
+          }
+          if (!Array.isArray(values)) return [];
+          return values
+            .map(function (d) {
+              return String(d || "").slice(0, 10);
+            })
+            .filter(Boolean);
+        }
+        function evScheduledDates(ev) {
+          return parseScheduledList(ev && ev.scheduled_dates);
+        }
+        function evRangeDates(ev) {
+          var out = [];
+          var s = evStart(ev);
+          var e = evEnd(ev);
+          if (!s) return out;
+          if (!e || e < s) e = s;
+          var cur = new Date(s + "T00:00:00");
+          var end = new Date(e + "T00:00:00");
+          if (isNaN(cur.getTime()) || isNaN(end.getTime())) return out;
+          while (cur <= end) {
+            out.push(isoOf(cur));
+            cur.setDate(cur.getDate() + 1);
+          }
+          return out;
+        }
+        function evDates(ev) {
+          var scheduled = evScheduledDates(ev);
+          return scheduled.length ? scheduled : evRangeDates(ev);
+        }
+        function evIsMultiDay(ev) {
+          return evDates(ev).length > 1;
+        }
+        function evHasDate(ev, iso) {
+          if (!iso) return false;
+          var scheduled = evScheduledDates(ev);
+          if (scheduled.length) return scheduled.indexOf(iso) !== -1;
+          return evStart(ev) <= iso && evEnd(ev) >= iso;
+        }
+        function evDayPosition(ev, iso) {
+          if (!evIsMultiDay(ev)) return "";
+          var dates = evDates(ev);
+          var idx = dates.indexOf(iso);
+          if (idx < 0) return "";
+          return " · Day " + (idx + 1) + "/" + dates.length;
+        }
+        function evLastDate(ev) {
+          var dates = evScheduledDates(ev);
+          if (dates.length) {
+            var sorted = dates.slice().sort();
+            return sorted[sorted.length - 1];
+          }
+          return evEnd(ev);
+        }
+        function evDatesLabel(ev) {
+          var dates = evScheduledDates(ev);
+          if (dates.length) {
+            return dates
+              .map(function (d) {
+                return fmtDMY(d);
+              })
+              .join(", ");
+          }
+          return (
+            fmtDMY(evStart(ev)) +
+            (evEnd(ev) && evEnd(ev) !== evStart(ev)
+              ? " → " + fmtDMY(evEnd(ev))
+              : "")
+          );
+        }
         function daysBetween(a, b) {
           if (!a || !b) return 0;
           var da = new Date(
@@ -7671,7 +8271,7 @@
           if (ms === "cancelled") return "cancelled";
           if (ms === "postponed") return "postponed";
           if (ms === "rescheduled") return "rescheduled";
-          var end = evEnd(ev);
+          var end = evLastDate(ev);
           if (!end) return "draft";
           return end >= todayIso() ? "upcoming" : "pending";
         }
@@ -7819,7 +8419,7 @@
         }
         /* Portal build stamp — bump on every release so testers can confirm
            which version they run (kills cached-JS confusion). */
-        var LD_BUILD = "2026-10-10zf";
+        var LD_BUILD = "2026-12-08a";
         function setupRoleUI() {
           var r = role();
           var badge = document.getElementById("roleBadge");
@@ -7938,7 +8538,7 @@
               return Promise.all([
                 api("get_trainer_options", { enabled_only: 1 }),
                 api("get_branch_options"),
-                api("get_agent_options", { enabled_only: 1 }),
+                api("get_agent_options"),
               ]);
             })
             .then(function (res) {
@@ -7987,6 +8587,7 @@
               district: f.district || null,
               branch: f.branch || null,
               trainer_id: f.trainerId || null,
+              program: f.program || null,
             }),
             api("get_holidays", { year: y, month: m }).catch(function () {
               return {};
@@ -8057,6 +8658,16 @@
               loadData(true);
             });
           })();
+          /* Program search (server-side) — reload on change. */
+          (function () {
+            var el = document.getElementById("fil-program");
+            if (!el) return;
+            el.addEventListener("change", function () {
+              state.calFilters.program = el.value.trim();
+              state.selectedDate = pickRelevantDate();
+              loadData(true);
+            });
+          })();
           document.getElementById("btn-reset").onclick = function () {
             state.calFilters = {
               zone: "",
@@ -8065,11 +8676,12 @@
               branch: "",
               trainer: "",
               trainerId: "",
+              program: "",
             };
             state.statusFilter = null;
             state.search = "";
             document.getElementById("searchInput").value = "";
-            ["fil-zone", "fil-region", "fil-district", "fil-branch", "fil-trainer", "fil-trainer-id"].forEach(
+            ["fil-zone", "fil-region", "fil-district", "fil-branch", "fil-trainer", "fil-trainer-id", "fil-program"].forEach(
               function (s) {
                 document.getElementById(s).value = "";
               },
@@ -8270,6 +8882,7 @@
 
         /* ---------- Render ---------- */
         function render() {
+          assignProgramColors();
           updateSidebarCounts();
           renderStatusSummary();
           var el = document.getElementById("calContent");
@@ -8280,18 +8893,9 @@
         }
 
         function eventsOn(dateIso) {
-          var statusOk = state.statusFilter
-            ? function (ev) {
-                return statusOf(ev) === state.statusFilter;
-              }
-            : function () {
-                return true;
-              };
           return filteredEvents()
             .filter(function (ev) {
-              return (
-                evStart(ev) <= dateIso && evEnd(ev) >= dateIso && statusOk(ev)
-              );
+              return evHasDate(ev, dateIso) && statusAllowed(ev);
             })
             .sort(function (a, b) {
               return a.time.localeCompare(b.time);
@@ -8355,83 +8959,304 @@
           var totalCells = need <= 28 ? 28 : need <= 35 ? 35 : 42;
 
           var isFiltered = state.statusFilter !== null;
-          for (var i = 0; i < totalCells; i++) {
-            var cellDate = new Date(start);
-            cellDate.setDate(start.getDate() + i);
-            var dateIso = isoOf(cellDate);
-            var evs = eventsOn(dateIso);
-            var other = cellDate.getMonth() !== monthOf(state.viewDate);
+          var weeks = totalCells / 7;
+          var bandLayers = [];
 
-            var cell = document.createElement("div");
-            cell.className = "day-cell";
-            if (other) cell.classList.add("other-month");
-            if (sameDay(cellDate, today)) cell.classList.add("is-today");
-            if (sameDay(cellDate, state.selectedDate))
-              cell.classList.add("selected");
-            if (isFiltered && evs.length === 0 && !other)
-              cell.classList.add("dimmed");
+          /* Fit everything to the calendar height: rows share the remaining
+             space and each day only renders as many items as physically fit.
+             The rest collapse into "+N more", so no scrollbar ever appears. */
+          var DAY_HEAD_PX = 32;
+          var BAND_SLOT_PX = 18;
+          var CHIP_SLOT_PX = 17;
+          var MORE_SLOT_PX = 16;
+          var availHeight = content.clientHeight - row.offsetHeight;
+          var rowHeight = (availHeight - (weeks - 1)) / weeks;
+          if (!isFinite(rowHeight) || rowHeight <= 0) rowHeight = 120;
 
-            var isSunday = cellDate.getDay() === 0;
-            var holidayDesc = state.holidays && state.holidays[dateIso];
-            var isHoliday = !!holidayDesc;
-            if (isSunday) cell.classList.add("is-sunday");
-            if (isHoliday) cell.classList.add("is-holiday");
-            if (isHoliday && holidayDesc !== "Sunday") cell.title = holidayDesc;
-            else if (isSunday) cell.title = "Sunday";
+          for (var w = 0; w < weeks; w++) {
+            var weekRow = document.createElement("div");
+            weekRow.className = "week-row";
 
-            var num = document.createElement("div");
-            num.className = "day-num";
-            num.textContent = cellDate.getDate();
-            cell.appendChild(num);
-            if (isHoliday && holidayDesc !== "Sunday") {
-              var hol = document.createElement("span");
-              hol.className = "holiday-label";
-              hol.textContent =
-                holidayDesc.length > 14
-                  ? holidayDesc.slice(0, 14) + "…"
-                  : holidayDesc;
-              hol.title = holidayDesc;
-              cell.appendChild(hol);
-            } else if (isSunday) {
-              var sun = document.createElement("span");
-              sun.className = "sunday-label";
-              sun.textContent = "Sunday";
-              cell.appendChild(sun);
-            }
+            var weekStart = new Date(start);
+            weekStart.setDate(start.getDate() + w * 7);
+            var weekStartIso = isoOf(weekStart);
+            var weekEndDate = new Date(weekStart);
+            weekEndDate.setDate(weekStart.getDate() + 6);
+            var weekEndIso = isoOf(weekEndDate);
 
-            evs.slice(0, 2).forEach(function (ev) {
-              cell.appendChild(eventChip(ev, dateIso));
+            /* Multi-day programmes render as one continuous band for the week
+               instead of a repeated chip on every day. The lane cap depends on
+               how tall this row actually is. */
+            var bandRoom = Math.max(0, rowHeight - DAY_HEAD_PX);
+            var weekMaxBands = 2;
+            if (bandRoom - 2 * BAND_SLOT_PX < CHIP_SLOT_PX) weekMaxBands = 1;
+            if (weekMaxBands === 1 && bandRoom - BAND_SLOT_PX < CHIP_SLOT_PX)
+              weekMaxBands = 0;
+            var bands = layoutWeekBands(weekStartIso, weekEndIso, weekMaxBands);
+            var laneCount = bands.lanes;
+            var bandPx = laneCount * 18;
+            var spacers = [];
+
+            /* Per-column band depth. A day with no multi-day training gets no
+               reserved lanes, so its single-day chips can start at the top and
+               use the full height instead of leaving an empty gap. */
+            var colBandPx = [0, 0, 0, 0, 0, 0, 0];
+            bands.items.forEach(function (b) {
+              if (b.lane >= bands.maxLanes) return;
+              for (var c = b.startCol; c <= b.endCol; c++) {
+                var px = (b.lane + 1) * 18;
+                if (px > colBandPx[c]) colBandPx[c] = px;
+              }
             });
-            if (evs.length > 2) {
-              var more = document.createElement("div");
-              more.className = "event-more";
-              more.textContent = "+" + (evs.length - 2) + " more";
-              (function (dIso, evList) {
-                more.onclick = function () {
-                  openMoreModal(dIso, evList);
-                };
-              })(dateIso, evs);
-              cell.appendChild(more);
+
+            for (var j = 0; j < 7; j++) {
+              var cellDate = new Date(weekStart);
+              cellDate.setDate(weekStart.getDate() + j);
+              var dateIso = isoOf(cellDate);
+              var dayEvents = eventsOn(dateIso);
+              var singleEvents = dayEvents.filter(function (ev) {
+                return !evIsMultiDay(ev);
+              });
+              var hiddenBands = bands.hiddenByCol
+                ? bands.hiddenByCol[j] || 0
+                : 0;
+              var other = cellDate.getMonth() !== monthOf(state.viewDate);
+
+              var cell = document.createElement("div");
+              cell.className = "day-cell";
+              if (other) cell.classList.add("other-month");
+              if (sameDay(cellDate, today)) cell.classList.add("is-today");
+              if (sameDay(cellDate, state.selectedDate))
+                cell.classList.add("selected");
+              if (isFiltered && dayEvents.length === 0 && !other)
+                cell.classList.add("dimmed");
+
+              var isSunday = cellDate.getDay() === 0;
+              var holidayDesc = state.holidays && state.holidays[dateIso];
+              var isHoliday = !!holidayDesc;
+              if (isSunday) cell.classList.add("is-sunday");
+              if (isHoliday) cell.classList.add("is-holiday");
+              if (isHoliday && holidayDesc !== "Sunday") cell.title = holidayDesc;
+              else if (isSunday) cell.title = "Sunday";
+
+              var num = document.createElement("div");
+              num.className = "day-num";
+              num.textContent = cellDate.getDate();
+              cell.appendChild(num);
+
+              /* Reserve only the lanes this column actually uses. */
+              var colPx = colBandPx[j] || 0;
+              if (colPx) {
+                var spacer = document.createElement("div");
+                spacer.className = "day-span-space";
+                spacer.style.height = colPx + "px";
+                cell.appendChild(spacer);
+                spacers.push(spacer);
+              }
+
+              if (isHoliday && holidayDesc !== "Sunday") {
+                var hol = document.createElement("span");
+                hol.className = "holiday-label";
+                hol.textContent =
+                  holidayDesc.length > 14
+                    ? holidayDesc.slice(0, 14) + "…"
+                    : holidayDesc;
+                hol.title = holidayDesc;
+                cell.appendChild(hol);
+              } else if (isSunday) {
+                var sun = document.createElement("span");
+                sun.className = "sunday-label";
+                sun.textContent = "Sunday";
+                cell.appendChild(sun);
+              }
+
+              /* Show only the single-day chips that fit under the bands; the
+                 remaining chips (plus any hidden bands) go into "+N more". */
+              var cellRoom = Math.max(
+                0,
+                rowHeight - DAY_HEAD_PX - colPx,
+              );
+              var maxSingle = 0;
+              var maxTry = Math.min(singleEvents.length, 4);
+              for (var n = maxTry; n >= 0; n--) {
+                var hiddenForFit = singleEvents.length - n + hiddenBands;
+                var needPx =
+                  n * CHIP_SLOT_PX +
+                  (hiddenForFit > 0 ? MORE_SLOT_PX : 0);
+                if (needPx <= cellRoom) {
+                  maxSingle = n;
+                  break;
+                }
+              }
+              var visibleSingles = singleEvents.slice(0, maxSingle);
+              var hiddenTotal =
+                singleEvents.length - maxSingle + hiddenBands;
+
+              visibleSingles.forEach(function (ev) {
+                cell.appendChild(eventChip(ev, dateIso));
+              });
+              if (hiddenTotal > 0) {
+                var more = document.createElement("div");
+                more.className = "event-more";
+                more.innerHTML =
+                  "+" +
+                  hiddenTotal +
+                  '<span class="more-word"> more</span>';
+                more.title = hiddenTotal + " more training" + (hiddenTotal === 1 ? "" : "s");
+                (function (dIso, evList) {
+                  more.onclick = function () {
+                    openMoreModal(dIso, evList);
+                  };
+                })(dateIso, dayEvents);
+                cell.appendChild(more);
+              }
+
+              cell.addEventListener(
+                "click",
+                (function (d) {
+                  return function () {
+                    state.selectedDate = d;
+                    if (
+                      state.viewMode === "month" &&
+                      d.getMonth() !== monthOf(state.viewDate)
+                    ) {
+                      state.viewDate = new Date(d.getFullYear(), d.getMonth(), 1);
+                    }
+                    render();
+                  };
+                })(new Date(cellDate)),
+              );
+              weekRow.appendChild(cell);
             }
 
-            cell.addEventListener(
-              "click",
-              (function (d) {
-                return function () {
-                  state.selectedDate = d;
-                  if (
-                    state.viewMode === "month" &&
-                    d.getMonth() !== monthOf(state.viewDate)
-                  ) {
-                    state.viewDate = new Date(d.getFullYear(), d.getMonth(), 1);
-                  }
-                  render();
-                };
-              })(new Date(cellDate)),
-            );
-            grid.appendChild(cell);
+            if (laneCount) {
+              var layer = document.createElement("div");
+              layer.className = "week-bands";
+              layer.style.height = bandPx + "px";
+              bands.items.forEach(function (b) {
+                if (b.lane >= bands.maxLanes) return;
+                layer.appendChild(weekBand(b));
+              });
+              weekRow.appendChild(layer);
+              bandLayers.push({ layer: layer, spacers: spacers });
+            }
+
+            grid.appendChild(weekRow);
           }
           content.appendChild(grid);
+
+          /* All cells are laid out now — align each band layer with the
+             reserved spacer area (day-number header height can vary). */
+          bandLayers.forEach(function (info) {
+            var topPx = 0;
+            info.spacers.forEach(function (sp) {
+              if (sp.offsetTop > topPx) topPx = sp.offsetTop;
+            });
+            info.layer.style.top = (topPx || 32) + "px";
+          });
+        }
+
+        /* Lay out multi-day trainings for one week: clip each to the week and
+           assign a lane so overlapping programmes stack. Only the first two
+           lanes are shown; the rest are counted per day and surfaced through
+           "+N more". */
+        function layoutWeekBands(weekStartIso, weekEndIso, maxBands) {
+          var MAX_BANDS =
+            typeof maxBands === "number" ? maxBands : 2;
+          var items = [];
+          filteredEvents().forEach(function (ev) {
+            if (!statusAllowed(ev) || !evIsMultiDay(ev)) return;
+            var allDates = evDates(ev);
+            if (!allDates.length) return;
+            var inWeek = allDates.filter(function (d) {
+              return d >= weekStartIso && d <= weekEndIso;
+            });
+            if (!inWeek.length) return;
+            /* Split actual dates into contiguous runs so an excluded Sunday/
+               holiday leaves a visible gap instead of one continuous band. */
+            var runs = [];
+            inWeek.forEach(function (d) {
+              var last = runs[runs.length - 1];
+              if (last && daysBetween(last.end, d) === 1) last.end = d;
+              else runs.push({ start: d, end: d });
+            });
+            runs.forEach(function (run) {
+              var startIdx = allDates.indexOf(run.start);
+              var endIdx = allDates.indexOf(run.end);
+              var prev = startIdx > 0 ? allDates[startIdx - 1] : "";
+              var next =
+                endIdx >= 0 && endIdx < allDates.length - 1
+                  ? allDates[endIdx + 1]
+                  : "";
+              items.push({
+                ev: ev,
+                startCol: Math.max(0, daysBetween(weekStartIso, run.start)),
+                endCol: Math.min(6, daysBetween(weekStartIso, run.end)),
+                clippedStart: !!prev && daysBetween(prev, run.start) === 1,
+                clippedEnd: !!next && daysBetween(run.end, next) === 1,
+              });
+            });
+          });
+          items.sort(function (a, b) {
+            if (a.startCol !== b.startCol) return a.startCol - b.startCol;
+            return b.endCol - a.endCol;
+          });
+          var laneEnds = [];
+          items.forEach(function (it) {
+            var lane = 0;
+            while (lane < laneEnds.length && laneEnds[lane] >= it.startCol)
+              lane++;
+            it.lane = lane;
+            laneEnds[lane] = it.endCol;
+          });
+          var hiddenByCol = [0, 0, 0, 0, 0, 0, 0];
+          items.forEach(function (it) {
+            if (it.lane < MAX_BANDS) return;
+            for (var c = it.startCol; c <= it.endCol; c++) {
+              hiddenByCol[c]++;
+            }
+          });
+          return {
+            items: items,
+            lanes: Math.min(laneEnds.length, MAX_BANDS),
+            maxLanes: MAX_BANDS,
+            hiddenByCol: hiddenByCol,
+          };
+        }
+
+        function weekBand(it) {
+          var ev = it.ev;
+          var pal = chipPalette(ev);
+          var bar = document.createElement("div");
+          bar.className = "week-band";
+          bar.style.background = pal.bg;
+          bar.style.borderLeftColor = pal.stripe;
+          bar.style.left =
+            "calc(" + (it.startCol * 100) / 7 + "% + 4px)";
+          bar.style.width =
+            "calc(" + ((it.endCol - it.startCol + 1) * 100) / 7 + "% - 8px)";
+          bar.style.top = it.lane * 18 + "px";
+          var loc = ev.training_location || ev.location || "";
+          var label = programName(ev) + (loc ? " · " + loc : "");
+          bar.title =
+            label +
+            "\nStatus: " +
+            (STATUS_META[pal.st] ? STATUS_META[pal.st].label : pal.st) +
+            "\nDates: " +
+            evDatesLabel(ev) +
+            (ev.trainer_name ? "\nTrainer: " + ev.trainer_name : "");
+          bar.innerHTML =
+            (it.clippedStart ? '<span class="week-band-edge">◂</span>' : "") +
+            statusBadgeHTML(pal.st, false) +
+            '<span class="week-band-title">' +
+            esc(label) +
+            "</span>" +
+            (it.clippedEnd ? '<span class="week-band-edge">▸</span>' : "");
+          bar.addEventListener("click", function (e) {
+            e.stopPropagation();
+            openTrainingDialog(ev);
+          });
+          return bar;
         }
 
         /* "~N" marker when a training has an expected headcount (bulk upload)
@@ -8441,50 +9266,23 @@
           return "~" + ev.number_of_participants;
         }
         function eventChip(ev, dateIso) {
-          var st = statusOf(ev);
-          var meta = STATUS_META[st] || STATUS_META.pending;
-          var _spanDays = daysBetween(evStart(ev), evEnd(ev)) + 1;
-          var _multi = _spanDays >= 2;
-          var pc = _multi ? programColor(ev.training_program || ev.topic || "") : FIXED_SINGLE_COLOR;
+          var pal = chipPalette(ev);
+          var st = pal.st;
           var chip = document.createElement("div");
           chip.className = "event-chip";
-          chip.style.background = pc.soft;
-          chip.style.borderLeftColor = pc.color;
+          chip.style.background = pal.bg;
+          chip.style.borderLeftColor = pal.stripe;
           chip.style.position = "relative";
-          var delX = "";
 
-          // Multi-day handling: show Day X/Y + location so identical titles
-          // (e.g. "BBMC" repeated) stay distinguishable on the calendar.
-          var start = evStart(ev);
-          var end = evEnd(ev);
-          var multi = !!(start && end && start !== end);
-          var dayIdx = 1, totalDays = 1;
-          if (multi && dateIso) {
-            dayIdx = daysBetween(start, dateIso) + 1;
-            totalDays = daysBetween(start, end) + 1;
-            if (dayIdx < 1) dayIdx = 1;
-            if (dayIdx > totalDays) dayIdx = totalDays;
-          }
           var loc = ev.training_location || ev.location || "";
-          var titleText = ev.training_program || ev.topic || "Training";
-          if (multi) {
-            titleText = titleText + " · Day " + dayIdx + "/" + totalDays;
-            if (loc) titleText = titleText + " · " + loc;
-            // continuation days: dashed border + slightly muted to signal "ongoing"
-            if (dateIso && dateIso !== start) {
-              chip.style.borderLeftStyle = "dashed";
-              chip.style.opacity = "0.85";
-            }
-          } else if (loc) {
-            titleText = titleText + " · " + loc;
-          }
+          var titleText = programName(ev) + (loc ? " · " + loc : "");
 
           // Hover tooltip with full context
-          var tip = "Program: " + (ev.training_program || ev.topic || "Training") +
+          var tip = "Program: " + programName(ev) +
             "\nStatus: " + (STATUS_META[st] ? STATUS_META[st].label : st) +
             (ev.trainer_name ? "\nTrainer: " + ev.trainer_name : "") +
             (loc ? "\nLocation: " + loc : "") +
-            "\nDates: " + fmtDMY(start) + (end && end !== start ? " → " + fmtDMY(end) : "") +
+            "\nDates: " + evDatesLabel(ev) +
             (ev.time ? "\nTime: " + ev.time : "") +
             (ev.program_duration_hours ? "\nDuration: " + ev.program_duration_hours + " hrs" : "") +
             (typeof ev.number_of_participants_attended !== "undefined"
@@ -8493,9 +9291,7 @@
           chip.title = tip;
           chip.innerHTML =
             '<span class="event-chip-top">' +
-            '<span class="status-dot" style="background:' +
-            meta.color +
-            '"></span>' +
+            statusBadgeHTML(st, false) +
             '<span class="event-chip-title">' +
             esc(titleText) +
             "</span>" +
@@ -8505,8 +9301,7 @@
               var e = calExp(ev);
               return e ? e : "";
             })() +
-            "</span>" +
-            delX;
+            "</span>";
           chip.addEventListener("mouseenter", function () {
             var b = chip.querySelector(".chip-del-btn");
             if (b) b.style.display = "flex";
@@ -8567,16 +9362,13 @@
               return (a.time || "").localeCompare(b.time || "");
             })
             .forEach(function (ev) {
-              var st = statusOf(ev);
-              var meta = STATUS_META[st] || STATUS_META.pending;
-              var _spanDays = daysBetween(evStart(ev), evEnd(ev)) + 1;
-              var _multi = _spanDays >= 2;
-              var pc = _multi ? programColor(ev.training_program || ev.topic || "") : FIXED_SINGLE_COLOR;
+              var pal = chipPalette(ev);
+              var st = pal.st;
               var row = document.createElement("button");
               row.className = "more-row";
-              /* Status-tinted row like calendar chips: soft bg + color bar */
-              row.style.background = pc.soft;
-              row.style.borderLeft = "3px solid " + pc.color;
+              /* Same colour strategy as calendar chips. */
+              row.style.background = pal.bg;
+              row.style.borderLeft = "3px solid " + pal.stripe;
               /* Sub-line tells repeat program names apart: trainer · branches */
               var subBits = [];
               var trName = ev.trainer || ev.trainer_name || "";
@@ -8590,18 +9382,25 @@
               if (brs.length > 2) brLabels.push("+" + (brs.length - 2));
               if (brLabels.length) subBits.push(brLabels.join(", "));
               var progName = ev.training_program || ev.topic || "Training";
+              progName = progName + evDayPosition(ev, dateIso);
               var s = evStart(ev), e = evEnd(ev);
-              if (s && e && s !== e) {
-                var di = daysBetween(s, dateIso) + 1;
-                var tot = daysBetween(s, e) + 1;
-                if (di < 1) di = 1;
-                if (di > tot) di = tot;
-                progName = progName + " · Day " + di + "/" + tot;
+              var scheduleBits = [];
+              if (s) {
+                scheduleBits.push(
+                  fmtDMY(s) +
+                    (e && e !== s ? " → " + fmtDMY(e) : ""),
+                );
               }
+              if (ev.time) {
+                scheduleBits.push(
+                  ev.time + (ev.end_time ? " – " + ev.end_time : ""),
+                );
+              }
+              if (ev.program_duration_hours)
+                scheduleBits.push(ev.program_duration_hours + " hrs");
+              if (ev.training_type) scheduleBits.push(ev.training_type);
               row.innerHTML =
-                '<span class="status-dot" style="background:' +
-                meta.color +
-                '"></span>' +
+                statusBadgeHTML(st, false) +
                 '<span class="more-main">' +
                 '<span class="more-title">' +
                 esc(progName) +
@@ -8609,14 +9408,11 @@
                 (subBits.length
                   ? '<span class="more-sub">' + esc(subBits.join(" · ")) + "</span>"
                   : "") +
-                "</span>" +
-                '<span class="more-time">' +
-                esc(ev.time || "") +
-                "</span>" +
-                '<span class="more-status" style="color:' +
-                meta.color +
-                '">' +
-                meta.label +
+                (scheduleBits.length
+                  ? '<span class="more-schedule">' +
+                    esc(scheduleBits.join(" · ")) +
+                    "</span>"
+                  : "") +
                 "</span>";
               row.title = progName + " · " + (fmtDMY(evStart(ev)) + (evEnd(ev) && evEnd(ev) !== evStart(ev) ? " → " + fmtDMY(evEnd(ev)) : "")) + (subBits.length ? " — " + subBits.join(" · ") : "");
               row.addEventListener("click", function () {
@@ -8744,32 +9540,17 @@
               col.appendChild(empty);
             } else {
               evs.forEach(function (ev) {
-                var st = statusOf(ev);
-                var meta = STATUS_META[st] || STATUS_META.pending;
-                var _spanDays = daysBetween(evStart(ev), evEnd(ev)) + 1;
-                var _multi = _spanDays >= 2;
-                var pc = _multi ? programColor(ev.training_program || ev.topic || "") : FIXED_SINGLE_COLOR;
+                var pal = chipPalette(ev);
+                var st = pal.st;
                 var item = document.createElement("div");
                 item.className = "week-event";
-                item.style.background = pc.soft;
-                item.style.borderLeft = "2px solid " + meta.color;
+                item.style.background = pal.bg;
+                item.style.borderLeft = "2px solid " + pal.stripe;
                 item.innerHTML =
-                  '<span class="status-dot" style="background:' +
-                  meta.color +
-                  '"></span>' +
+                  statusBadgeHTML(st, false) +
                   '<span><span class="week-event-title">' +
-                  esc(ev.training_program || ev.topic || "Training") +
-                  (function () {
-                    var s = evStart(ev), e = evEnd(ev);
-                    if (s && e && s !== e) {
-                      var di = daysBetween(s, dateIso) + 1;
-                      var tot = daysBetween(s, e) + 1;
-                      if (di < 1) di = 1;
-                      if (di > tot) di = tot;
-                      return " · Day " + di + "/" + tot;
-                    }
-                    return "";
-                  })() +
+                  esc(programName(ev)) +
+                  evDayPosition(ev, dateIso) +
                   "</span>" +
                   '<br><span class="week-event-time">' +
                   (function () {
@@ -8860,17 +9641,7 @@
                 "<div>" +
                 '<div class="day-view-title">' +
                 esc(ev.training_program || ev.topic || "Training") +
-                (function () {
-                  var s = evStart(ev), e = evEnd(ev);
-                  if (s && e && s !== e && isoOf(d) >= s && isoOf(d) <= e) {
-                    var di = daysBetween(s, isoOf(d)) + 1;
-                    var tot = daysBetween(s, e) + 1;
-                    if (di < 1) di = 1;
-                    if (di > tot) di = tot;
-                    return " · Day " + di + "/" + tot;
-                  }
-                  return "";
-                })() +
+                evDayPosition(ev, isoOf(d)) +
                 "</div>" +
                 '<div class="day-view-meta">' +
                 esc(STATUS_META[st].label) +
@@ -8971,6 +9742,102 @@
               el.appendChild(sep);
             }
           });
+
+          /* Color-mode toggle pinned to the right corner. */
+          var toggle = document.createElement("span");
+          toggle.className = "legend-toggle";
+          [
+            ["status", "Status"],
+            ["program", "Program"],
+          ].forEach(function (opt) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = state.colorMode === opt[0] ? "active" : "";
+            b.textContent = opt[1];
+            b.title = "Color by " + opt[1];
+            b.addEventListener("click", function () {
+              state.colorMode = opt[0];
+              render();
+            });
+            toggle.appendChild(b);
+          });
+          el.appendChild(toggle);
+
+          /* Legend button: shows which program owns which colour. */
+          var pbtn = document.createElement("button");
+          pbtn.type = "button";
+          pbtn.className = "prog-legend-btn";
+          pbtn.title = "Show program colour legend";
+          pbtn.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<rect x="3" y="4" width="5" height="5" rx="1"/>' +
+            '<rect x="10" y="4" width="5" height="5" rx="1"/>' +
+            '<rect x="17" y="4" width="4" height="5" rx="1"/>' +
+            '<rect x="3" y="11" width="5" height="5" rx="1"/>' +
+            '<rect x="10" y="11" width="5" height="5" rx="1"/>' +
+            '<rect x="17" y="11" width="4" height="5" rx="1"/>' +
+            "</svg>" +
+            "<span>Programs</span>";
+          pbtn.addEventListener("click", openProgramLegend);
+          el.appendChild(pbtn);
+        }
+
+        /* Dialog listing every program visible this month with its colour
+           and training count, so users can map a chip colour to a program. */
+        function openProgramLegend() {
+          var body = document.getElementById("programLegendBody");
+          var title = document.getElementById("programLegendTitle");
+          var hint = document.getElementById("programLegendHint");
+          var modal = document.getElementById("programLegendModal");
+          if (!body || !modal) return;
+
+          var map = {};
+          currentMonthEvents().forEach(function (ev) {
+            var name = programName(ev);
+            var key = programColorKey(name);
+            if (!key) return;
+            if (!map[key]) map[key] = { name: name, count: 0 };
+            map[key].count++;
+          });
+          var keys = Object.keys(map).sort(function (a, b) {
+            return map[a].name.localeCompare(map[b].name);
+          });
+          var label =
+            MONTHS[monthOf(state.viewDate)] + " " + yearOf(state.viewDate);
+          if (title) title.textContent = "Programs — " + label;
+          if (hint)
+            hint.textContent =
+              keys.length +
+              (keys.length === 1 ? " program" : " programs") +
+              " scheduled. Same program name always shares one colour, even across different trainings.";
+          if (!keys.length) {
+            body.innerHTML =
+              '<div style="padding:12px 8px;color:var(--ink-3);font-size:12px;">No programs scheduled this month.</div>';
+          } else {
+            body.innerHTML = keys
+              .map(function (k) {
+                var it = map[k];
+                var pc = programColor(it.name);
+                return (
+                  '<div class="prog-legend-row" title="' +
+                  esc(it.name) +
+                  '">' +
+                  '<span class="prog-legend-swatch" style="background:' +
+                  pc.color +
+                  ';"></span>' +
+                  '<span class="prog-legend-name">' +
+                  esc(it.name) +
+                  "</span>" +
+                  '<span class="prog-legend-count">' +
+                  it.count +
+                  (it.count === 1 ? " training" : " trainings") +
+                  "</span>" +
+                  "</div>"
+                );
+              })
+              .join("");
+          }
+          modal.classList.add("open");
         }
 
         /* ---------- Drawer (training details) ---------- */
@@ -10036,7 +10903,7 @@
                 return (ev[f.key] || 0) && !(base.checks[f.key] || 0);
               });
               if (hasNewChecksD) {
-                var endD3 = ev.to_date || ev.from_date;
+                var endD3 = evLastDate(ev);
                 if (endD3 && todayIso() < endD3) {
                   showToast(
                     "Training status can be marked only on or after Training End Date (" +
@@ -10200,7 +11067,7 @@
           { name: "Retail Asset Master Class/ License to Operate", div: "jll" },
         ];
         /* Program list is a master (Training Program DocType). The built-in
-           list above stays as a fallback so the dialog always has options. */
+           list above stays as a fallback when no master records are available. */
         var _programsPromise = null;
         function loadTrainingPrograms() {
           if (_programsPromise) return _programsPromise;
@@ -10209,14 +11076,20 @@
             .then(function (rows) {
               if (!rows || !rows.length) return;
               var seen = {}, merged = [];
-              TRAINING_PROGRAMS.concat(rows).forEach(function (p) {
+              rows.forEach(function (p) {
                 var n = (p.name || "").trim();
                 var key = n.toLowerCase();
                 if (!n || seen[key]) return;
                 seen[key] = 1;
-                merged.push({ name: n, div: p.div || "other" });
+                merged.push({
+                  name: n,
+                  div: p.div || "other",
+                  category: p.category || "Other",
+                  aliases: p.aliases || [],
+                  division: p.division || p.div || "",
+                });
               });
-              TRAINING_PROGRAMS = merged;
+              if (merged.length) TRAINING_PROGRAMS = merged;
             })
             .catch(function () {
               _programsPromise = null; // keep defaults, allow a later retry
@@ -11219,7 +12092,7 @@
             .then(function () { showToast("Training cancelled"); closeModal("addModal"); loadData(true); })
             .catch(function (e) { showToast("Could not cancel: " + (e && e.message ? e.message : e)); });
         }
-        function saveTrainingChanges() {
+        async function saveTrainingChanges() {
           var ev = state.currentEvent;
           if (!ev) {
             closeModal("addModal");
@@ -11248,7 +12121,7 @@
               return (ev[f.key] || 0) && !(state.editBase && state.editBase.checks[f.key]);
             });
             if (hasNewChecks) {
-              var endD2 = ev.to_date || ev.from_date;
+              var endD2 = evLastDate(ev);
               if (endD2 && todayIso() < endD2) {
                 showToast(
                   "Training status can be marked only on or after Training End Date (" +
@@ -11372,7 +12245,33 @@
               }
               return false;
             };
-            if (_chk(fromDate, toDate)) return;
+            if (toDate > fromDate) {
+              var _offDaysEdit;
+              try {
+                _offDaysEdit = await previewExcludedDates(
+                  fromDate,
+                  toDate,
+                  ev.trainer,
+                  state.selectedGeographies,
+                );
+              } catch (e) {
+                showToast(
+                  "Could not validate schedule: " +
+                    (e && e.message ? e.message : e),
+                );
+                return;
+              }
+              if (state.savingTraining) return;
+              if (
+                _offDaysEdit.length &&
+                !confirm(
+                  "Selected date range contains Sunday/holiday(s), which will be excluded from the actual training schedule. Do you want to continue?",
+                )
+              )
+                return;
+            } else if (_chk(fromDate, toDate)) {
+              return;
+            }
             if ((startTime && !endTime) || (!startTime && endTime)) {
               showToast("Provide both Start and End Time or leave both blank");
               return;
@@ -11703,7 +12602,27 @@
           return h * 60 + mi;
         }
 
-        function saveTraining() {
+        /* Backend pre-check: reuse the server's scheduled-date rule so the
+           confirmation also covers trainer/selected-branch holidays. */
+        function previewExcludedDates(fromDate, toDate, trainer, geographies) {
+          var branches = (geographies || [])
+            .map(function (g) {
+              if (!g) return "";
+              if (typeof g === "string") return g;
+              return g.branch || g.name || "";
+            })
+            .filter(Boolean);
+          return api("preview_scheduled_dates", {
+            from_date: fromDate,
+            to_date: toDate,
+            trainer: trainer || null,
+            branches: JSON.stringify(branches),
+          }).then(function (res) {
+            return (res && res.excluded_dates) || [];
+          });
+        }
+
+        async function saveTraining() {
           // Parse flexible time input into minutes-since-midnight (returns -1 if invalid)
           function parseTime(t) {
             if (!t) return -1;
@@ -11791,7 +12710,32 @@
             }
             return null;
           };
-          if (_checkRange(date, toDate)) return;
+          if (toDate > date) {
+            var _offDays;
+            try {
+              _offDays = await previewExcludedDates(
+                date,
+                toDate,
+                trainerReq,
+                state.selectedGeographies,
+              );
+            } catch (e) {
+              showToast(
+                "Could not validate schedule: " +
+                  (e && e.message ? e.message : e),
+              );
+              return;
+            }
+            if (
+              _offDays.length &&
+              !confirm(
+                "Selected date range contains Sunday/holiday(s), which will be excluded from the actual training schedule. Do you want to continue?",
+              )
+            )
+              return;
+          } else if (_checkRange(date, toDate)) {
+            return;
+          }
 
           var startTime = document.getElementById("new-time").value.trim();
           var endTime = document.getElementById("new-end-time").value.trim();
@@ -11890,6 +12834,15 @@
               if (res && res.holiday_warnings && res.holiday_warnings.length) {
                 _msg += " — ⚠ " + res.holiday_warnings.join(" ");
               }
+              if (res && res.scheduled_dates && res.scheduled_dates.length) {
+                var _fullDays = daysBetween(date, toDate) + 1;
+                if (res.scheduled_dates.length < _fullDays) {
+                  _msg +=
+                    " · " +
+                    res.scheduled_dates.length +
+                    " actual day(s); Sunday/holiday excluded.";
+                }
+              }
               showToast(_msg);
             })
             .catch(function (e) {
@@ -11904,8 +12857,8 @@
         var REPORT_DEFS = {
           mis: {
             title: "MIS Monthly Training Report",
-            sub: "Monthly consolidated training data for MIS/HO reporting.",
-            empty: "Select a month and click Load.",
+            sub: "Completed trainings only. Monthly or custom date range for MIS/HO reporting.",
+            empty: "Select a month or a date range to view data.",
             api: "get_mis_report",
             file: "L&D_MIS_Report_",
           },
@@ -11918,15 +12871,15 @@
           },
           adh: {
             title: "Training Adherence & Costing Report",
-            sub: "Training-wise adherence, attendance and costing.",
-            empty: "Select a month to view data.",
+            sub: "Training-wise adherence, attendance and costing. Monthly or custom date range.",
+            empty: "Select a month or a date range to view data.",
             api: "get_adherence_report",
             file: "Training_Adherence_Costing_",
           },
           trn: {
             title: "Trainer Performance Report",
-            sub: "Trainer-wise trainings, status split, participants and hours.",
-            empty: "Select a month to view data.",
+            sub: "Trainer-wise trainings, status split, participants and hours. Monthly or custom date range.",
+            empty: "Select a month or a date range to view data.",
             api: "get_trainer_performance_report",
             file: "Trainer_Performance_",
           },
@@ -11956,6 +12909,11 @@
           document.getElementById("empToolbar").style.display = isEmp
             ? "flex"
             : "none";
+          /* Month + From/To range applies to MIS, Adherence and Trainer reports. */
+          ["mis-from", "mis-to", "mis-range-dash"].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.style.display = isEmp ? "none" : "";
+          });
 
           var body = document.getElementById("reportBody");
           body.innerHTML =
@@ -11978,6 +12936,7 @@
                 String(d.getMonth() + 1).padStart(2, "0");
               mEl.value = key;
             }
+            syncMisRangeFromMonth();
             loadReport();
           } else {
             var todayKey = isoOf(today);
@@ -11993,8 +12952,28 @@
           if (activeReport === "emp") return loadEmpReport();
           var mEl = document.getElementById("mis-month");
           var m = mEl ? mEl.value : "";
-          if (!m) {
-            showToast("Select a month first");
+          var fEl = document.getElementById("mis-from");
+          var tEl = document.getElementById("mis-to");
+          var fromV = fEl ? fEl.value : "";
+          var toV = tEl ? tEl.value : "";
+          var params = {
+            month: m,
+            page: rpPage.current,
+            page_size: rpPage.size,
+          };
+          if ((fromV && !toV) || (!fromV && toV)) {
+            showToast("Select both From Date and To Date");
+            return;
+          }
+          if (fromV && toV) {
+            if (fromV > toV) {
+              showToast("From Date cannot be after To Date");
+              return;
+            }
+            params.from_date = fromV;
+            params.to_date = toV;
+          } else if (!m) {
+            showToast("Select a month or a date range first");
             return;
           }
           var body = document.getElementById("reportBody");
@@ -12002,11 +12981,7 @@
             '<div style="padding:20px;color:var(--ink-3)">Loading report…</div>';
           document.getElementById("mis-count").textContent = "";
           var reportApi = (REPORT_DEFS[activeReport] || REPORT_DEFS.mis).api;
-          api(reportApi, {
-            month: m,
-            page: rpPage.current,
-            page_size: rpPage.size,
-          })
+          api(reportApi, params)
             .then(function (res) {
               state.reportData = res;
               renderReport(res);
@@ -12203,12 +13178,26 @@
             tag = e || d;
           } else {
             var m = (document.getElementById("mis-month") || {}).value || "";
-            if (!m) {
-              showToast("Select a month first");
+            params = { month: m };
+            var f = (document.getElementById("mis-from") || {}).value || "";
+            var t = (document.getElementById("mis-to") || {}).value || "";
+            if ((f && !t) || (!f && t)) {
+              showToast("Select both From Date and To Date");
               return;
             }
-            params = { month: m };
-            tag = m;
+            if (f && t) {
+              if (f > t) {
+                showToast("From Date cannot be after To Date");
+                return;
+              }
+              params.from_date = f;
+              params.to_date = t;
+              tag = f + "_to_" + t;
+            } else if (!m) {
+              showToast("Select a month or a date range first");
+              return;
+            }
+            if (!tag) tag = m;
           }
           params.page_size = 0;
           api(def.api, params)
@@ -12275,7 +13264,13 @@
           .addEventListener("click", exportReportCsv);
         document
           .getElementById("mis-month")
-          .addEventListener("change", onMisFilter);
+          .addEventListener("change", function () {
+            syncMisRangeFromMonth();
+            onMisFilter();
+          });
+        ["mis-from", "mis-to"].forEach(function (id) {
+          document.getElementById(id).addEventListener("change", onMisFilter);
+        });
         document
           .getElementById("emp-export")
           .addEventListener("click", exportReportCsv);
@@ -12360,6 +13355,19 @@
             }
           });
 
+        function syncMisRangeFromMonth() {
+          var m = (document.getElementById("mis-month") || {}).value || "";
+          if (!m) return;
+          var parts = m.split("-");
+          var y = parseInt(parts[0], 10);
+          var mo = parseInt(parts[1], 10);
+          if (!y || !mo) return;
+          var last = new Date(y, mo, 0).getDate();
+          var f = document.getElementById("mis-from");
+          var t = document.getElementById("mis-to");
+          if (f) f.value = m + "-01";
+          if (t) t.value = m + "-" + String(last).padStart(2, "0");
+        }
         /* filter changes reset to page 1 before a fresh backend fetch */
         function onMisFilter() {
           rpPage.current = 1;
@@ -12497,6 +13505,16 @@
           progOthersModalEl.addEventListener("click", function (e) {
             if (e.target === this) closeModal("progOthersModal");
           });
+        var programLegendModalEl = document.getElementById("programLegendModal");
+        if (programLegendModalEl)
+          programLegendModalEl.addEventListener("click", function (e) {
+            if (e.target === this) closeModal("programLegendModal");
+          });
+        var programLegendCloseEl = document.getElementById("programLegendClose");
+        if (programLegendCloseEl)
+          programLegendCloseEl.onclick = function () {
+            closeModal("programLegendModal");
+          };
         var trainerDashModalEl = document.getElementById("trainerDashModal");
         if (trainerDashModalEl)
           trainerDashModalEl.addEventListener("click", function (e) {
@@ -12586,11 +13604,40 @@
               return false;
             }
           }
+          function isHistoricalMode() {
+            var el = document.getElementById("bulkMode");
+            return !!(el && el.value === "historical");
+          }
+          function updateBulkModeUI() {
+            var hist = isHistoricalMode();
+            var row = document.getElementById("bulkMonthRow");
+            if (row) row.style.display = hist ? "none" : "flex";
+            var help = document.getElementById("bulkHistoricalHelp");
+            if (help) help.style.display = hist ? "block" : "none";
+            var dl = document.getElementById("btn-download-template");
+            if (dl) dl.textContent = hist ? "Download historical template" : "Download current template";
+            var note = document.getElementById("bulkTemplateNote");
+            if (note)
+              note.textContent = hist
+                ? "Required: Training Date, Program Name, Trainer ID. Past only; other fields optional."
+                : "Required: Training Date, Program Name, Trainer ID. Program Name = Training Title / alias.";
+            paintBulkLock();
+          }
           function paintBulkLock() {
-            var ym = selectedBulkMonth();
             var upBtn = document.getElementById("btn-do-bulk-upload");
             var note = document.getElementById("bulkLockNote");
             if (!upBtn || !note) return;
+            /* Historical uploads are not month-wise; no monthly lock applies. */
+            if (isHistoricalMode()) {
+              if (upBtn.textContent !== "Uploading...") {
+                upBtn.disabled = false;
+                upBtn.textContent = "Upload";
+              }
+              note.style.display = "none";
+              note.innerHTML = "";
+              return;
+            }
+            var ym = selectedBulkMonth();
             if (isBulkLocked(ym)) {
               upBtn.disabled = true;
               upBtn.textContent = "Locked for " + bulkMonthLabel(ym);
@@ -12625,17 +13672,27 @@
               if (prevOpen) prevOpen();
               var mEl = document.getElementById("bulkMonth");
               if (mEl && !mEl.value) mEl.value = wallBulkMonth();
-              paintBulkLock();
+              updateBulkModeUI();
             };
           }
           var bulkMonthEl = document.getElementById("bulkMonth");
           if (bulkMonthEl)
             bulkMonthEl.addEventListener("change", paintBulkLock);
+          var bulkModeEl = document.getElementById("bulkMode");
+          if (bulkModeEl)
+            bulkModeEl.addEventListener("change", function () {
+              var el = document.getElementById("bulkResult");
+              if (el) { el.innerHTML = ""; el.style.display = "none"; }
+              updateBulkModeUI();
+            });
+          updateBulkModeUI();
           var dlBtn = document.getElementById("btn-download-template");
           if (dlBtn) dlBtn.addEventListener("click", function(){
-            api("get_bulk_upload_template", {}).then(function(csv){
+            var hist = isHistoricalMode();
+            api("get_bulk_upload_template", hist ? {historical: 1} : {}).then(function(csv){
               var blob = new Blob(["\uFEFF"+csv], {type:"text/csv;charset=utf-8;"});
-              var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="Training_Bulk_Upload_Template.csv";
+              var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+              a.download = hist ? "Historical_Training_Upload_Template.csv" : "Training_Bulk_Upload_Template.csv";
               document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},100);
             }).catch(function(e){ showToast(e.message||"Could not download template"); });
           });
@@ -12645,8 +13702,12 @@
             var file = fileInput && fileInput.files[0];
             if (!file) { showToast("Select a CSV/XLSX file first"); return; }
             upBtn.disabled=true; upBtn.textContent="Uploading...";
+            var histMode = isHistoricalMode();
             var fd=new FormData(); fd.append("file", file);
-            try { fd.append("month", selectedBulkMonth()); } catch (e) {}
+            try {
+              if (histMode) fd.append("historical", "1");
+              else fd.append("month", selectedBulkMonth());
+            } catch (e) {}
             fetch("/api/method/sahayog.agent_and_bdo.ld_training_api.bulk_upload_training", {
               method:"POST",
               headers: {"X-Frappe-CSRF-Token": csrf},
@@ -12659,7 +13720,14 @@
               el.style.whiteSpace="normal";
               /* Structured summary: headline + count pills + readable error list. */
               var created = res.created || 0, skipped = res.skipped || 0;
-              var errList = (res.errors && res.errors.length) ? res.errors : [];
+              var rawErrList = (res.errors && res.errors.length) ? res.errors : [];
+              var warningList = (res.warnings && res.warnings.length) ? res.warnings : [];
+              var unknownList = (res.unknown_programs && res.unknown_programs.length) ? res.unknown_programs : [];
+              /* Unknown-program rows are shown in their own dedicated section;
+                 keep the remaining validations in the normal error list. */
+              var errList = rawErrList.filter(function (msg) {
+                return String(msg).indexOf("Unknown Program") === -1;
+              });
               var headColor = res.success ? "#15803d" : "#b91c1c";
               var headBg = res.success ? "var(--green-soft)" : "#fef2f2";
               var html =
@@ -12673,10 +13741,43 @@
                 '<span class="tr-status-pill" style="background:var(--green-soft);color:#15803d;">Created · ' + created + "</span>" +
                 '<span class="tr-status-pill" style="background:var(--orange-soft);color:#b45309;">Skipped duplicates · ' + skipped + "</span>" +
                 '<span class="tr-status-pill" style="background:' + (errList.length ? "#fef2f2;color:#b91c1c;" : "var(--gray-soft);color:var(--ink-3);") + '">Errors · ' + errList.length + "</span>" +
+                '<span class="tr-status-pill" style="background:' + (warningList.length ? "#fff7ed;color:#b45309;" : "var(--gray-soft);color:var(--ink-3);") + '">Warnings · ' + warningList.length + "</span>" +
+                '<span class="tr-status-pill" style="background:' + (unknownList.length ? "#fef2f2;color:#b91c1c;" : "var(--gray-soft);color:var(--ink-3);") + '">Unknown programs · ' + unknownList.length + "</span>" +
                 "</div>";
+              if (unknownList.length) {
+                html +=
+                  '<div style="font-size:11px;font-weight:700;color:#b91c1c;margin-bottom:4px;margin-top:6px;">Unknown programs / no match (' + unknownList.length + "):</div>" +
+                  '<div style="max-height:170px;overflow-y:auto;border:1px solid #fecaca;border-radius:6px;background:#fff;">' +
+                  unknownList.map(function (item, idx) {
+                    var suggestions =
+                      (item.suggestions && item.suggestions.length)
+                        ? '<div style="font-size:11px;color:var(--ink-3);margin-top:3px;">Did you mean: ' + esc(item.suggestions.join(", ")) + "</div>"
+                        : '<div style="font-size:11px;color:var(--ink-3);margin-top:3px;">No matching Training Title / alias. Correct spelling or add it first.</div>';
+                    return '<div style="display:flex;gap:8px;padding:5px 9px;font-size:12px;border-bottom:1px solid var(--border);">' +
+                      '<span style="font-weight:700;color:#b91c1c;flex-shrink:0;">' + (idx + 1) + ".</span>" +
+                      '<span style="min-width:0;overflow-wrap:anywhere;">' +
+                        '<span style="font-weight:600;">Row ' + item.row + ":</span> " +
+                        esc(item.program || "") +
+                        suggestions +
+                      "</span>" +
+                      "</div>";
+                  }).join("") +
+                  "</div>";
+              }
+              if (warningList.length) {
+                html +=
+                  '<div style="font-size:11px;font-weight:700;color:#b45309;margin-bottom:4px;margin-top:8px;">Warnings (' + warningList.length + "):</div>" +
+                  '<div style="max-height:150px;overflow-y:auto;border:1px solid #fed7aa;border-radius:6px;background:#fff;">' +
+                  warningList.map(function (msg, idx) {
+                    return '<div style="display:flex;gap:8px;padding:5px 9px;font-size:12px;border-bottom:1px solid var(--border);">' +
+                      '<span style="font-weight:700;color:#b45309;flex-shrink:0;">' + (idx + 1) + ".</span>" +
+                      "<span>" + esc(msg) + "</span></div>";
+                  }).join("") +
+                  "</div>";
+              }
               if (errList.length) {
                 html +=
-                  '<div style="font-size:11px;font-weight:700;color:#b91c1c;margin-bottom:4px;">What needs fixing (' + errList.length + "):</div>" +
+                  '<div style="font-size:11px;font-weight:700;color:#b91c1c;margin-bottom:4px;margin-top:8px;">What needs fixing (' + errList.length + "):</div>" +
                   '<div style="max-height:150px;overflow-y:auto;border:1px solid #fecaca;border-radius:6px;background:#fff;">' +
                   errList.map(function (msg, idx) {
                     return '<div style="display:flex;gap:8px;padding:5px 9px;font-size:12px;border-bottom:1px solid var(--border);">' +
@@ -12684,7 +13785,7 @@
                       "<span>" + esc(msg) + "</span></div>";
                   }).join("") +
                   "</div>";
-              } else if (res.success && created) {
+              } else if (res.success && created && !warningList.length && !unknownList.length && !errList.length) {
                 html += '<div style="font-size:12px;color:var(--ink-2);">All rows imported — find the new trainings in the Trainings tab.</div>';
               }
               el.innerHTML = html;
@@ -12692,7 +13793,7 @@
               if (res.success && res.created>0) { loadData(true); loadTrainingsList(); showToast("Bulk upload: " + res.created + " trainings created"); }
               else if (!res.success) showToast(res.message||"Upload failed");
               /* Fully-clean upload only: ask once whether to lock the sheet's month. */
-              if (res.success && (res.created || 0) > 0 && !(res.errors && res.errors.length)) {
+              if (!histMode && res.success && (res.created || 0) > 0 && !(res.errors && res.errors.length)) {
                 var lockYm = selectedBulkMonth();
                 if (confirm("Bulk upload successful — " + res.created + " trainings created with no errors.\n\nLock bulk upload for " + bulkMonthLabel(lockYm) + "? (You can unlock later if needed.)")) {
                   try {
@@ -14932,7 +16033,7 @@
           // hint: count + overlap warning
           if (hintEl) {
             var onDate = (state.calEvents || []).filter(function (ev) {
-              return f && evStart(ev) <= f && evEnd(ev) >= f;
+              return evHasDate(ev, f);
             });
             var count = onDate.length;
 

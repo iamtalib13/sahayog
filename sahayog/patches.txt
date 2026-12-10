@@ -89,3 +89,5 @@ sahayog.patches.custom_fields.add_custom_fields_for_lead
 sahayog.patches.seed_training_titles
 sahayog.patches.travel.enable_travel_itinerary
 sahayog.patches.custom_fields.add_role_to_employee
+sahayog.patches.migrate_training_title_division_link
+sahayog.patches.sync_training_title_master

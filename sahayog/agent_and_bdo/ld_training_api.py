@@ -15,7 +15,10 @@ from sahayog.agent_and_bdo.doctype.training.training import (
     get_training_status,
 )
 from sahayog.agent_and_bdo.ld_holidays import (
+    compute_scheduled_dates,
+    count_training_days,
     evaluate_training_holidays,
+    parse_scheduled_dates,
     warnings_for_training,
 )
 
@@ -34,6 +37,7 @@ CALENDAR_FIELDS = [
     "status_override", "postponed_on", "postponement_reason",
     "cancelled_on", "cancellation_reason",
     "original_from_date", "original_to_date", "original_start_time", "original_end_time",
+    "scheduled_dates",
 ]
 # Budget fields are read from the DB but only exposed to L&D Admin / System Manager
 BUDGET_FIELDS = ["budget_amount", "actual_expense"]
@@ -418,31 +422,23 @@ def get_user_role_info():
 
 @frappe.whitelist()
 def get_training_programs():
-    """Active Training Titles for the calendar's program dropdown.
-
-    Returns an empty list when no master records exist (or the DocType is not
-    installed yet) so the frontend can safely use its built-in default list.
-    """
-    try:
-        rows = frappe.get_all(
-            "Training Title",
-            filters={"enabled": 1},
-            fields=["training_title", "division"],
-            order_by="training_title asc",
-            limit_page_length=0,
-        )
-    except Exception:
-        return []
-
+    """Active Training Titles for the calendar's program dropdown."""
+    rows = _get_training_title_rows()
     return [
-        {"name": r.training_title.strip(), "div": r.division or "other"}
+        {
+            "name": str(r.get("training_title") or "").strip(),
+            "div": r.get("division") or "other",
+            "division": r.get("division") or "",
+            "category": r.get("category") or OTHER_TRAINING_CATEGORY,
+            "aliases": _title_aliases(r.get("aliases")),
+        }
         for r in rows
-        if r.training_title and r.training_title.strip()
+        if str(r.get("training_title") or "").strip()
     ]
 
 
 @frappe.whitelist()
-def add_training_title(title, division=None):
+def add_training_title(title, division=None, category=None, aliases=None):
     """Create a Training Title master record from the calendar dialog (admin only)."""
     if not _is_admin():
         frappe.throw(_("Only L&D Admin can add training titles."), frappe.PermissionError)
@@ -457,15 +453,36 @@ def add_training_title(title, division=None):
     ):
         frappe.throw(_("Training title already exists."))
 
+    existing_match = _resolve_training_title(title)
+    if existing_match:
+        frappe.throw(_("Training title or alias already exists."))
+
+    allowed_categories = {"Functional Training", "Retail Asset Training", "SS Training", OTHER_TRAINING_CATEGORY}
+    category = (category or OTHER_TRAINING_CATEGORY).strip()
+    if category not in allowed_categories:
+        frappe.throw(_("Invalid category: {0}").format(category))
+
+    if division and not frappe.db.exists("Division", division):
+        frappe.throw(_("Division not found: {0}").format(division))
+
+    alias_lines = _title_aliases(aliases)
     doc = frappe.get_doc(
         {
             "doctype": "Training Title",
             "training_title": title,
-            "division": division or "other",
+            "division": division or None,
+            "category": category,
+            "aliases": "\n".join(alias_lines),
             "enabled": 1,
         }
     ).insert(ignore_permissions=True)
-    return {"name": doc.training_title, "div": doc.division}
+    return {
+        "name": doc.training_title,
+        "div": doc.division,
+        "division": doc.division,
+        "category": doc.category,
+        "aliases": _title_aliases(doc.aliases),
+    }
 
 
 def _my_employee_id():
@@ -580,7 +597,7 @@ def get_holidays(year, month):
 # ─────────────────────────────────────────────────────────────────────────────
 
 @frappe.whitelist()
-def get_calendar_data(year, month, zone=None, region=None, district=None, branch=None, trainer_id=None):
+def get_calendar_data(year, month, zone=None, region=None, district=None, branch=None, trainer_id=None, program=None):
     """Trainings for a given month with status info, shaped for the calendar."""
     year, month = _safe_year_month(year, month)
     last_day = calendar.monthrange(year, month)[1]
@@ -620,6 +637,11 @@ def get_calendar_data(year, month, zone=None, region=None, district=None, branch
         )
         name_set = {n for n in (names or []) if n}
         rows = [r for r in rows if (r.trainer or "") in name_set]
+
+    if program and str(program).strip():
+        # Program search: case-insensitive substring match on training_program.
+        q = str(program).strip().lower()
+        rows = [r for r in rows if q in (r.training_program or "").lower()]
 
     # Enrich with geographies for post-filtering (supports multi-branch)
     geo_map = _get_geographies_map([r.name for r in rows])
@@ -665,6 +687,7 @@ def get_calendar_data(year, month, zone=None, region=None, district=None, branch
             "date": from_date,
             "from_date": from_date,
             "to_date": to_date,
+            "scheduled_dates": parse_scheduled_dates(r.scheduled_dates),
             "time": st_disp,
             "start_time": st_disp,
             "end_time": et_disp,
@@ -785,6 +808,7 @@ def get_training_list(
             "name": r.name,
             "from_date": from_date_v,
             "to_date": to_date_v,
+            "scheduled_dates": parse_scheduled_dates(r.scheduled_dates),
             "time": _format_time(r.start_time),
             "end_time": _format_time(r.end_time),
             "training_program": r.training_program or "",
@@ -832,6 +856,7 @@ def get_training_details(name):
     r["date"] = str(doc.from_date or "")[:10]
     r["from_date"] = str(doc.from_date or "")[:10]
     r["to_date"] = str(doc.to_date or doc.from_date or "")[:10]
+    r["scheduled_dates"] = parse_scheduled_dates(doc.scheduled_dates)
     st_disp, et_disp = _resolve_training_times(doc.start_time, doc.end_time, doc.program_duration_hours)
     r["time"] = st_disp
     r["start_time"] = st_disp
@@ -934,6 +959,49 @@ def get_status_overview(year, month, zone=None, region=None, district=None, bran
 # ─────────────────────────────────────────────────────────────────────────────
 
 @frappe.whitelist()
+def preview_scheduled_dates(from_date=None, to_date=None, trainer=None, branches=None):
+    """Portal pre-check for multi-day scheduling.
+
+    Returns the actual conducted dates and the dates that would be excluded
+    (Sundays / blocked holidays), using the same server-side rule that
+    ``create_training`` and ``update_training_schedule`` apply on save so the
+    frontend confirmation covers trainer-specific and selected-branch holidays
+    too. Single-day ranges return empty lists (their checks stay unchanged).
+    """
+    _require_can_write()
+    if not from_date or not to_date:
+        return {"scheduled_dates": [], "excluded_dates": []}
+    start = frappe.utils.getdate(from_date)
+    end = frappe.utils.getdate(to_date)
+    if end <= start:
+        return {"scheduled_dates": [], "excluded_dates": []}
+
+    if isinstance(branches, str):
+        branches = frappe.parse_json(branches)
+    branch_codes = [
+        (b.get("branch") or b.get("name")) if isinstance(b, dict) else b
+        for b in (branches or [])
+    ]
+    branch_codes = [str(b) for b in branch_codes if b]
+
+    scheduled = compute_scheduled_dates(
+        trainer=(trainer or "").strip() or None,
+        from_date=from_date,
+        to_date=to_date,
+        branches=branch_codes,
+    )
+    scheduled_set = set(scheduled)
+    excluded = []
+    day = start
+    while day <= end:
+        iso = str(day)
+        if iso not in scheduled_set:
+            excluded.append(iso)
+        day = frappe.utils.add_days(day, 1)
+    return {"scheduled_dates": scheduled, "excluded_dates": excluded}
+
+
+@frappe.whitelist()
 def create_training(**kwargs):
     """
     Schedule a training (L&D Admin / Trainer).
@@ -958,6 +1026,8 @@ def create_training(**kwargs):
     for field in allowed:
         if kwargs.get(field) not in (None, ""):
             doc.set(field, kwargs[field])
+    if doc.get("training_program"):
+        doc.training_program = _canonical_training_program(doc.training_program)
     if doc.get("number_of_participants") not in (None, ""):
         try:
             doc.number_of_participants = int(doc.number_of_participants)
@@ -1012,6 +1082,32 @@ def create_training(**kwargs):
         doc.region = first.region
         doc.district = first.district
 
+    # Multi-day portal trainings: persist the actual conducted dates. Sundays
+    # and blocked holidays inside From/To are excluded, not conducted. This is
+    # computed server-side only — client-supplied values are never trusted.
+    if (
+        doc.from_date
+        and doc.to_date
+        and frappe.utils.getdate(doc.to_date) > frappe.utils.getdate(doc.from_date)
+    ):
+        _branches = [
+            g.branch for g in (doc.get("geographies") or []) if g.branch
+        ] or ([doc.branch] if doc.branch else [])
+        _scheduled = compute_scheduled_dates(
+            trainer=(doc.trainer or "").strip() or None,
+            from_date=doc.from_date,
+            to_date=doc.to_date,
+            branches=_branches,
+        )
+        if not _scheduled:
+            frappe.throw(
+                _(
+                    "No valid training day remains after excluding Sundays/holidays "
+                    "in the selected range."
+                )
+            )
+        doc.scheduled_dates = frappe.as_json(_scheduled)
+
     for p in participants:
         if isinstance(p, str):
             # Legacy: plain employee id string
@@ -1052,7 +1148,12 @@ def update_training_status(training_name, field, value):
 
     if field in COMPLETION_FIELDS and int(bool(value)):
         if not _is_admin():
-            end_date = str(doc.to_date or doc.from_date or "")[:10]
+            _sched = parse_scheduled_dates(doc.get("scheduled_dates"))
+            end_date = (
+                max(_sched)
+                if _sched
+                else str(doc.to_date or doc.from_date or "")[:10]
+            )
             if end_date and frappe.utils.getdate() < frappe.utils.getdate(end_date):
                 frappe.throw(
                     _("Training status can be marked only on or after the Training End Date ({0}).").format(
@@ -1483,7 +1584,11 @@ MIS_REPORT_COLUMNS = [
 
 
 def _training_hours(start_time, end_time, no_of_days):
-    """Total training hours = daily (end-start) x days. '' when times missing."""
+    """Total training hours = daily (end-start) x days. '' when times missing.
+
+    ``no_of_days`` must be the actual scheduled day count (legacy callers fall
+    back to the inclusive range).
+    """
     try:
         if not start_time or not end_time:
             return ""
@@ -1573,27 +1678,24 @@ def _trainer_ids(trainings):
     return out
 
 
-@frappe.whitelist()
-def get_mis_report(
-    month,
-    zone=None,
-    region=None,
-    district=None,
-    branch=None,
-    page=None,
-    page_size=None,
-):
-    """Participant-level monthly report matching the MIS Excel format.
+def _report_window(month=None, from_date=None, to_date=None):
+    """Resolve a report's inclusive date window.
 
-    One row per training participant (plus trainings with no participants yet).
-
-    Pagination happens at the SQL level: rows are the Training Ø Training
-    Participant join (LEFT JOIN so trainings without participants still yield
-    exactly one row), sliced with LIMIT/OFFSET. ``page_size=0`` (or ``None``
-    combined with ``page_size<=0``) returns the full dataset for CSV export.
+    A custom ``from_date`` + ``to_date`` wins (any length, e.g. a quarter);
+    otherwise the original ``month`` (YYYY-MM) behaviour is preserved.
     """
-    if not (_is_admin() or _is_trainer()):
-        frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
+    if from_date or to_date:
+        if not from_date or not to_date:
+            frappe.throw(_("Both From Date and To Date are required."))
+        try:
+            start_date = frappe.utils.getdate(from_date)
+            end_date = frappe.utils.getdate(to_date)
+        except Exception:
+            frappe.throw(_("From Date and To Date must be valid dates."))
+        if end_date < start_date:
+            frappe.throw(_("To Date cannot be before From Date."))
+        return str(start_date)[:10], str(end_date)[:10]
+
     parts = str(month or "").split("-")
     if len(parts) != 2:
         frappe.throw(_("Month is required in YYYY-MM format."))
@@ -1604,13 +1706,53 @@ def get_mis_report(
     if mm < 1 or mm > 12:
         frappe.throw(_("Month must be between 01 and 12."))
     last_day = calendar.monthrange(year, mm)[1]
-    start = f"{year}-{mm:02d}-01"
-    end = f"{year}-{mm:02d}-{last_day}"
+    return f"{year}-{mm:02d}-01", f"{year}-{mm:02d}-{last_day}"
+
+
+@frappe.whitelist()
+def get_mis_report(
+    month=None,
+    zone=None,
+    region=None,
+    district=None,
+    branch=None,
+    page=None,
+    page_size=None,
+    from_date=None,
+    to_date=None,
+):
+    """Participant-level report matching the MIS Excel format.
+
+    One row per training participant (plus trainings with no participants yet).
+    Only Completed trainings are included (all 5 completion checks ticked);
+    Draft / Upcoming / In Progress / Pending / Postponed / Cancelled rows are
+    excluded.
+
+    Date window: pass ``from_date`` + ``to_date`` for a custom range (e.g. a
+    quarter), otherwise ``month`` (YYYY-MM) keeps the original single-month
+    behaviour.
+
+    Pagination happens at the SQL level: rows are the Training Ø Training
+    Participant join (LEFT JOIN so trainings without participants still yield
+    exactly one row), sliced with LIMIT/OFFSET. ``page_size=0`` (or ``None``
+    combined with ``page_size<=0``) returns the full dataset for CSV export.
+    """
+    if not (_is_admin() or _is_trainer()):
+        frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
+
+    start, end = _report_window(month, from_date, to_date)
 
     conds = [
         "t.docstatus < 2",
         "t.from_date <= %(end)s",
         "COALESCE(t.to_date, t.from_date) >= %(start)s",
+        # Completed trainings only: all five completion checkpoints ticked.
+        # This also excludes Postponed/Cancelled rows (they never have checks).
+        "t.training_delivered = 1",
+        "t.attendance_marked = 1",
+        "t.pre_assessment_taken = 1",
+        "t.post_assessment_taken = 1",
+        "t.feedback_taken = 1",
     ]
     params = {"start": start, "end": end}
     for col in ("zone", "region", "district", "branch"):
@@ -1636,6 +1778,7 @@ def get_mis_report(
         page_params = dict(params, page_size=page_size, offset=offset)
         rows = frappe.db.sql(
             "SELECT t.name AS training_name, t.training_program, t.from_date, t.to_date, "
+            "t.scheduled_dates, "
             "t.trainer, t.is_adhoc, t.training_type, t.start_time, t.end_time, t.trainer_remarks, "
             "t.program_duration_hours, t.number_of_participants, t.number_of_participants_attended, "
             "p.idx, p.reference_doctype, p.agent_employee, p.full_name, p.attendance_status "
@@ -1648,6 +1791,7 @@ def get_mis_report(
     else:
         rows = frappe.db.sql(
             "SELECT t.name AS training_name, t.training_program, t.from_date, t.to_date, "
+            "t.scheduled_dates, "
             "t.trainer, t.is_adhoc, t.training_type, t.start_time, t.end_time, t.trainer_remarks, "
             "t.program_duration_hours, t.number_of_participants, t.number_of_participants_attended, "
             "p.idx, p.reference_doctype, p.agent_employee, p.full_name, p.attendance_status "
@@ -1701,12 +1845,7 @@ def get_mis_report(
         branch_meta_row = branch_meta.get(emp_branch_code) if emp_branch_code else None
         from_str = str(r.from_date or "")[:10]
         to_str = str(r.to_date or r.from_date or "")[:10]
-        try:
-            no_of_days = (frappe.utils.getdate(to_str) - frappe.utils.getdate(from_str)).days + 1
-            if no_of_days < 1:
-                no_of_days = 1
-        except Exception:
-            no_of_days = 1
+        no_of_days = count_training_days(r.scheduled_dates, from_str, to_str)
         display_name = r.full_name or (e.employee_name if e else "") or r.agent_employee or ""
         # Attendance % is per-training (present ÷ invited), repeated on each row.
         _b = _att.get(r.training_name, {"Present": 0, "Absent": 0, "Unmarked": 0})
@@ -1850,29 +1989,20 @@ ADHERENCE_REPORT_COLUMNS = [
 
 @frappe.whitelist()
 def get_adherence_report(
-    month,
+    month=None,
     zone=None,
     region=None,
     district=None,
     branch=None,
     page=None,
     page_size=None,
+    from_date=None,
+    to_date=None,
 ):
-    """Training-level adherence & costing rows for a month (YYYY-MM)."""
+    """Training-level adherence & costing rows for a month or custom range."""
     if not (_is_admin() or _is_trainer()):
         frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
-    parts = str(month or "").split("-")
-    if len(parts) != 2:
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    try:
-        year, mm = int(parts[0]), int(parts[1])
-    except (TypeError, ValueError):
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    if mm < 1 or mm > 12:
-        frappe.throw(_("Month must be between 01 and 12."))
-    last_day = calendar.monthrange(year, mm)[1]
-    start = f"{year}-{mm:02d}-01"
-    end = f"{year}-{mm:02d}-{last_day}"
+    start, end = _report_window(month, from_date, to_date)
 
     conds = [
         "t.docstatus < 2",
@@ -1895,6 +2025,7 @@ def get_adherence_report(
     page, page_size, offset = _paginate_args(page, page_size)
     select_fields = (
         "SELECT t.name, t.training_program, t.training_type, t.from_date, t.to_date, "
+        "t.scheduled_dates, "
         "t.trainer, t.zone, t.branch, t.training_location, t.status, t.docstatus, "
         "t.training_delivered, t.attendance_marked, t.pre_assessment_taken, "
         "t.post_assessment_taken, t.feedback_taken, t.number_of_participants, "
@@ -1983,17 +2114,10 @@ def get_adherence_report(
             invited = attended
 
         status = t.status or get_training_status(_row_tag(t))
+        is_completed = status == "Completed"
         geos = geo_map.get(t.name, [])
         codes = [g["branch"] for g in geos if g["branch"]] or ([t.branch] if t.branch else [])
-        try:
-            _adh_days = (
-                frappe.utils.getdate(str(t.to_date or t.from_date or "")[:10])
-                - frappe.utils.getdate(str(t.from_date or "")[:10])
-            ).days + 1
-            if _adh_days < 1:
-                _adh_days = 1
-        except Exception:
-            _adh_days = 1
+        _adh_days = count_training_days(t.scheduled_dates, t.from_date, t.to_date)
         _adh_dur = _training_hours(t.start_time, t.end_time, _adh_days)
         if _adh_dur == "":
             try:
@@ -2001,12 +2125,17 @@ def get_adherence_report(
                 _adh_dur = int(_adh_hrs) if _adh_hrs and float(_adh_hrs).is_integer() else (_adh_hrs or "")
             except (TypeError, ValueError):
                 _adh_dur = ""
-        try:
-            _adh_man_day = (float(_adh_dur) / 8) if _adh_dur not in ("", None) else ""
-            if _adh_man_day != "" and float(_adh_man_day).is_integer():
-                _adh_man_day = int(_adh_man_day)
-        except (TypeError, ValueError):
-            _adh_man_day = ""
+        # Trainer Man Day counts only for Completed programs; any other status
+        # (In Progress / Pending / Upcoming / Postponed / Cancelled) shows 0.
+        if is_completed:
+            try:
+                _adh_man_day = (float(_adh_dur) / 8) if _adh_dur not in ("", None) else ""
+                if _adh_man_day != "" and float(_adh_man_day).is_integer():
+                    _adh_man_day = int(_adh_man_day)
+            except (TypeError, ValueError):
+                _adh_man_day = ""
+        else:
+            _adh_man_day = 0
         out.append({
             "s_no": seq,
             "facilitator_name": t.trainer or "",
@@ -2018,7 +2147,13 @@ def get_adherence_report(
             "duration_hours": _adh_dur,
             "man_day": _adh_man_day,
             "zone": t.zone or "",
-            "training_location": "; ".join(_branch_label(x) for x in codes),
+            # Branch label(s) when geographies/legacy branch exist; otherwise
+            # fall back to the actual venue stored on the Training record.
+            "training_location": (
+                "; ".join(_branch_label(x) for x in codes)
+                if codes
+                else (t.training_location or "")
+            ),
             "invitation_shared": "",
             "participants_invited": invited,
             "additional_invitation": "",
@@ -2036,7 +2171,8 @@ def get_adherence_report(
             "absentee_pct": round(absent * 100 / invited, 1) if invited else "",
             "training_remark": t.trainer_remarks or "",
             "budget_amount": t.budget_amount or "",
-            "training_costing": t.actual_expense or "",
+            # Actual expenditure is reported only against Completed programs.
+            "training_costing": (t.actual_expense or "") if is_completed else 0,
             "costing_remark": "",
         })
     return {"columns": ADHERENCE_REPORT_COLUMNS, "rows": out, "total": total}
@@ -2055,24 +2191,28 @@ TRAINER_REPORT_COLUMNS = [
     {"key": "inprogress", "label": "In Progress"},
     {"key": "completed", "label": "Completed"},
     {"key": "pending", "label": "Pending"},
+    {"key": "cancelled", "label": "Cancelled/Rescheduled"},
     {"key": "overdue", "label": "Overdue"},
     {"key": "participants", "label": "Participants"},
     {"key": "hours", "label": "Training Hours"},
     {"key": "man_days", "label": "Man Days"},
+    {"key": "completion_pct", "label": "Completion %"},
 ]
 
 
 @frappe.whitelist()
 def get_trainer_performance_report(
-    month,
+    month=None,
     zone=None,
     region=None,
     district=None,
     branch=None,
     page=None,
     page_size=None,
+    from_date=None,
+    to_date=None,
 ):
-    """Trainer × status matrix for a month (YYYY-MM).
+    """Trainer × status matrix for a month or custom range.
 
     One row per trainer with training counts by status, total participants
     handled and total program hours. Admins see all trainers; trainers see
@@ -2080,18 +2220,7 @@ def get_trainer_performance_report(
     """
     if not (_is_admin() or _is_trainer()):
         frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
-    parts = str(month or "").split("-")
-    if len(parts) != 2:
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    try:
-        year, mm = int(parts[0]), int(parts[1])
-    except (TypeError, ValueError):
-        frappe.throw(_("Month is required in YYYY-MM format."))
-    if mm < 1 or mm > 12:
-        frappe.throw(_("Month must be between 01 and 12."))
-    last_day = calendar.monthrange(year, mm)[1]
-    start = f"{year}-{mm:02d}-01"
-    end = f"{year}-{mm:02d}-{last_day}"
+    start, end = _report_window(month, from_date, to_date)
 
     conds = [
         "t.docstatus < 2",
@@ -2109,7 +2238,9 @@ def get_trainer_performance_report(
     where = " AND ".join(conds)
 
     trainings = frappe.db.sql(
-        "SELECT t.name, t.training_program, t.from_date, t.to_date, t.trainer, "
+        "SELECT t.name, t.training_program, t.from_date, t.to_date, "
+        "t.scheduled_dates, "
+        "t.start_time, t.end_time, t.trainer, "
         "t.program_duration_hours, t.training_delivered, t.attendance_marked, "
         "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, "
         "t.number_of_participants, t.number_of_participants_attended "
@@ -2140,29 +2271,53 @@ def get_trainer_performance_report(
             continue
         a = agg.setdefault(trainer, {
             "total": 0, "upcoming": 0, "inprogress": 0, "completed": 0,
-            "pending": 0, "overdue": 0, "participants": 0, "hours": 0.0,
+            "pending": 0, "cancelled": 0, "overdue": 0, "participants": 0,
+            "hours": 0.0, "completed_hours": 0.0,
         })
         a["total"] += 1
         status = t.status or get_training_status(_row_tag(t))
         end_str = str(t.to_date or t.from_date or "")[:10]
+        # Keep lifecycle statuses out of the generic "Pending" bucket so
+        # cancelled / postponed / rescheduled programmes are visible separately.
         if status == "Completed":
             a["completed"] += 1
         elif status == "In Progress":
             a["inprogress"] += 1
         elif status == "Upcoming":
             a["upcoming"] += 1
+        elif status in ("Cancelled", "Postponed", "Rescheduled"):
+            a["cancelled"] += 1
         else:
             a["pending"] += 1
-        if end_str and end_str < today_str and status != "Completed":
+        # A cancelled / postponed / rescheduled programme must never be marked
+        # overdue against the trainer.
+        if (
+            end_str
+            and end_str < today_str
+            and status not in ("Completed", "Cancelled", "Postponed", "Rescheduled")
+        ):
             a["overdue"] += 1
         p_cnt = pcounts.get(t.name, 0)
         if not p_cnt:
             p_cnt = int(t.number_of_participants_attended or t.number_of_participants or 0)
         a["participants"] += p_cnt
+        _days = count_training_days(t.scheduled_dates, t.from_date, t.to_date)
         try:
-            a["hours"] += float(t.program_duration_hours or 0)
+            _trn_hours = float(t.program_duration_hours or 0)
         except (TypeError, ValueError):
-            pass
+            _trn_hours = 0.0
+        # Some completed programmes have no stored duration but do have
+        # start/end times — derive hours from them (same fallback as Adherence).
+        if not _trn_hours:
+            _dur = _training_hours(t.start_time, t.end_time, _days)
+            try:
+                _trn_hours = float(_dur) if _dur not in ("", None) else 0.0
+            except (TypeError, ValueError):
+                _trn_hours = 0.0
+        a["hours"] += _trn_hours
+        # Man Days are earned only by Completed programs.
+        if status == "Completed":
+            a["completed_hours"] += _trn_hours
 
     trainer_ids = _trainer_ids([_row_tag({"trainer": name}) for name in agg])
     emp_data = _employee_master({tid for tid in trainer_ids.values() if tid})
@@ -2170,15 +2325,32 @@ def get_trainer_performance_report(
     for emp_id, e in emp_data.items():
         if getattr(e, "employee_name", ""):
             emp_by_name[e.employee_name] = e
+    branch_codes = {
+        (getattr(e, "sahayog_branch", "") or "") for e in emp_data.values()
+    }
+    branch_codes.discard("")
+    branch_meta = _branch_meta(branch_codes)
 
     out = []
     for name, a in agg.items():
         tid = trainer_ids.get(name) or ""
         e = emp_data.get(tid) if tid else emp_by_name.get(name)
         branch_code = (getattr(e, "sahayog_branch", "") or "") if e else ""
+        bm = branch_meta.get(branch_code)
+        # Show "code - Branch Name" (readable); fall back to the raw code or
+        # blank when the trainer cannot be resolved to an Employee.
+        branch_label = (
+            f"{branch_code} - {bm.branch}" if bm and getattr(bm, "branch", "") else branch_code
+        )
         hours = round(a["hours"], 1)
+        completed_hours = round(a["completed_hours"], 1)
+        completion_pct = round(a["completed"] * 100.0 / a["total"], 1) if a["total"] else 0
+        if float(completion_pct).is_integer():
+            completion_pct = int(completion_pct)
         try:
-            _trn_man_days = (hours / 8) if hours not in ("", None) else ""
+            # Man Days = completed-programme hours / 8; incomplete programmes
+            # contribute 0 (so a trainer with no completed training shows 0).
+            _trn_man_days = (completed_hours / 8) if completed_hours not in ("", None) else ""
             if _trn_man_days != "" and float(_trn_man_days).is_integer():
                 _trn_man_days = int(_trn_man_days)
             else:
@@ -2188,16 +2360,18 @@ def get_trainer_performance_report(
         out.append({
             "trainer_id": tid,
             "trainer_name": name,
-            "branch": branch_code,
+            "branch": branch_label,
             "total": a["total"],
             "upcoming": a["upcoming"],
             "inprogress": a["inprogress"],
             "completed": a["completed"],
             "pending": a["pending"],
+            "cancelled": a["cancelled"],
             "overdue": a["overdue"],
             "participants": a["participants"],
             "hours": int(hours) if float(hours).is_integer() else hours,
             "man_days": _trn_man_days,
+            "completion_pct": completion_pct,
         })
     out.sort(key=lambda r: (-r["total"], r["trainer_name"]))
 
@@ -2630,19 +2804,12 @@ def get_trainer_options(enabled_only=True):
 
 
 @frappe.whitelist()
-def get_agent_options(enabled_only=True):
-    """SwayamSevikas to pick as participants in the Add Training form.
-    Filters by agent_status = 'live' (case-insensitive) when enabled_only is truthy.
+def get_agent_options(enabled_only=False):
+    """All SwayamSevikas to pick as participants in the Add Training form.
+
+    No status filter — agents of every status can be searched and added.
+    ``enabled_only`` is kept for backward compatibility and is ignored.
     """
-    if enabled_only:
-        # Live agents only. Status vocabulary differs across sites
-        # ('live' vs 'active'), so accept both; closed/inactive stay out.
-        rows = frappe.db.sql(
-            "SELECT name, agent_name, branch_name FROM `tabAgent` "
-            "WHERE LOWER(TRIM(agent_status)) IN ('live', 'active') ORDER BY agent_name ASC",
-            as_dict=True,
-        )
-        return rows
     return frappe.db.get_all(
         "Agent",
         fields=["name", "agent_name", "branch_name"],
@@ -2771,18 +2938,41 @@ def update_training_schedule(name, from_date=None, to_date=None, start_time=None
     else:
         _branches = frappe.get_all("Training Geography", filters={"parent": name}, pluck="branch")
 
-    _block, _holiday_warnings = evaluate_training_holidays(
-        trainer=doc.trainer,
-        from_date=from_date,
-        to_date=to_date,
-        branches=_branches,
-    )
-    if _block:
-        frappe.throw(_block)
+    # Multi-day reschedules persist actual conducted dates; single-day keeps
+    # the existing holiday/Sunday block. Existing rows without this data keep
+    # the old inclusive behaviour.
+    multi_day = frappe.utils.getdate(to_date) > frappe.utils.getdate(from_date)
+    _holiday_warnings = []
+    if multi_day:
+        _scheduled = compute_scheduled_dates(
+            trainer=doc.trainer,
+            from_date=from_date,
+            to_date=to_date,
+            branches=_branches,
+        )
+        if not _scheduled:
+            frappe.throw(
+                _(
+                    "No valid training day remains after excluding Sundays/holidays "
+                    "in the selected range."
+                )
+            )
+        _scheduled_json = frappe.as_json(_scheduled)
+    else:
+        _block, _holiday_warnings = evaluate_training_holidays(
+            trainer=doc.trainer,
+            from_date=from_date,
+            to_date=to_date,
+            branches=_branches,
+        )
+        if _block:
+            frappe.throw(_block)
+        _scheduled_json = ""
 
     updates = {
         "from_date": from_date,
         "to_date":   to_date,
+        "scheduled_dates": _scheduled_json,
     }
     if start_norm is not None:
         updates["start_time"] = start_norm
@@ -2941,16 +3131,32 @@ def postpone_training(name, reason=None):
 
 
 
+HISTORICAL_MAX_ROWS = 800
+_HIST_COMPLETION_FIELDS = (
+    "training_delivered",
+    "attendance_marked",
+    "pre_assessment_taken",
+    "post_assessment_taken",
+    "feedback_taken",
+)
+
+
 @frappe.whitelist()
-def bulk_upload_training(month=None):
+def bulk_upload_training(month=None, historical=None):
     # Bulk upload v2: one row = one training. Columns: Training Date,
     # Program Name (or Training Title), Branch Code (SOL ID), Trainer ID
     # (Employee ID), Training Duration (days), Number of Participants.
     # When `month` (YYYY-MM, from the modal's month selector) is given,
     # only rows whose Training Date falls in that month are accepted —
     # other months are reported as row errors.
+    #
+    # Historical mode (`historical=1`): import past conducted trainings.
+    # Skips the upload-month guard and the Sunday/holiday scheduling checks
+    # (the training already happened), accepts To Date / times / completion
+    # checks / closure / budget / remarks, and rejects future dates.
     if not _is_admin():
         frappe.throw(_("Only L&D Admin can bulk upload trainings."))
+    historical = str(historical or "").strip().lower() in ("1", "true", "yes", "on")
     from frappe.utils.csvutils import read_csv_content
     from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
     import re
@@ -2972,6 +3178,16 @@ def bulk_upload_training(month=None):
             return {"success": False, "message": _("Unsupported file format: '{0}'. Please upload CSV or XLSX").format(ext or "unknown")}
         if not rows or len(rows) < 2:
             return {"success": False, "message": _("File is empty or has no data rows")}
+        if historical:
+            _data_rows = [r for r in rows[1:] if any(str(c or "").strip() for c in r)]
+            if len(_data_rows) > HISTORICAL_MAX_ROWS:
+                return {
+                    "success": False,
+                    "message": _(
+                        "Historical upload allows up to {0} rows per file. "
+                        "Please split the file (for example 3 months at a time) and upload again."
+                    ).format(HISTORICAL_MAX_ROWS),
+                }
         header = [h.strip() for h in rows[0]]
         header_lower = [h.strip().lower() for h in header]
         # Required columns (case-insensitive). Client-sheet aliases accepted:
@@ -3055,7 +3271,7 @@ def bulk_upload_training(month=None):
         # selected month are rejected as errors, never created.
         sel_month = ""
         sel_label = ""
-        if month:
+        if month and not historical:
             m = re.match(r"^(\d{4})-(\d{2})$", str(month).strip())
             if not m or not (1 <= int(m.group(2)) <= 12):
                 return {"success": False, "message": _("Invalid upload month '{0}'. Use YYYY-MM.").format(month)}
@@ -3096,8 +3312,36 @@ def bulk_upload_training(month=None):
                         return v
             return None
 
+        def parse_yes_no(raw, label):
+            """Yes/No checkbox column -> 1 / 0. Blank means 'not ticked'."""
+            token = re.sub(r"\s+", "", str(raw or "")).lower()
+            if not token:
+                return 0
+            if token in ("yes", "y", "1", "true", "t", "haan", "ha"):
+                return 1
+            if token in ("no", "n", "0", "false", "f", "nahi", "nahin"):
+                return 0
+            raise ValueError(label)
+
+        def parse_time_value(raw):
+            """HH:MM or HH:MM:SS -> HH:MM:SS (blank stays blank)."""
+            s = str(raw or "").strip()
+            if not s:
+                return ""
+            m = re.match(r"^(\d{1,2})[:.](\d{2})(?::(\d{2}))?$", s)
+            if not m:
+                raise ValueError(s)
+            hh, mm, ss = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
+            if hh > 23 or mm > 59 or ss > 59:
+                raise ValueError(s)
+            return f"{hh:02d}:{mm:02d}:{ss:02d}"
+
         trainings = []
         errors = []
+        unknown_programs = []
+        corrected_programs = []
+        program_warnings = []
+        title_rows = _get_training_title_rows()
         for i, row in enumerate(rows[1:], start=2):
             if not any(str(c or "").strip() for c in row):
                 continue
@@ -3111,6 +3355,19 @@ def bulk_upload_training(month=None):
             attended_raw = get_val(row, "Participants Attended", "Number of Participants Attended", "No. of Participants Attended", "Attended Count", "Attended", "Actual Attended")
             location_raw = get_val(row, "Training Location", "Location", "Venue")
             hours_raw = get_val(row, "Program Duration in Hours", "Program Duration", "Duration in Hours", "Duration Hours")
+            # Historical-only columns (ignored in normal month-wise mode).
+            to_date_raw = get_val(row, "To Date", "End Date")
+            start_time_raw = get_val(row, "Start Time")
+            end_time_raw = get_val(row, "End Time")
+            delivered_raw = get_val(row, "Training Delivered", "Delivered")
+            attendance_marked_raw = get_val(row, "Attendance Marked", "Attendance Taken")
+            pre_assessment_raw = get_val(row, "Pre Assessment Taken", "Pre-Assessment Taken", "Pre Assessment")
+            post_assessment_raw = get_val(row, "Post Assessment Taken", "Post-Assessment Taken", "Post Assessment")
+            feedback_raw = get_val(row, "Feedback Taken", "Feedback")
+            closure_raw = get_val(row, "Closure Report Shared", "Closure Sent", "Closure Report")
+            budget_raw = get_val(row, "Budget Amount", "Budget")
+            actual_raw = get_val(row, "Actual Expense", "Actual Cost", "Actual Expense (INR)")
+            remarks_raw = get_val(row, "Trainer Remarks", "Remarks")
 
             if not training_date_raw:
                 errors.append(f"Row {i}: Training Date is required")
@@ -3125,29 +3382,60 @@ def bulk_upload_training(month=None):
                     f"Row {i}: Training Date '{training_date_raw}' is not in {sel_label} (selected upload month)"
                 )
                 continue
-            # Sunday check
-            import datetime as _dt
+            # Sunday check skipped for historical imports — the training
+            # already happened, including on past Sundays/holidays.
             _td = frappe.utils.getdate(training_date)
             _td_disp = f"{training_date[8:10]}/{training_date[5:7]}/{training_date[0:4]}"
-            if _td.weekday() == 6:
-                errors.append(f"Row {i}: Training Date '{_td_disp}' is a Sunday — trainings cannot be scheduled on Sundays")
-                continue
-            # Holiday check — trainer-centric (per-row Trainer ID), fallback to
-            # uploader's holiday list only when no trainer is given.
-            _trainer_for_row = (
-                trainer_id if (trainer_id and frappe.db.exists("Employee", trainer_id))
-                else frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
-            )
-            _block_hol, _holiday_skip = evaluate_training_holidays(
-                trainer=_trainer_for_row,
-                from_date=training_date,
-                to_date=training_date,
-            )
-            if _block_hol:
-                errors.append(f"Row {i}: {_block_hol}")
-                continue
-            if not program:
+            if historical:
+                if _td > frappe.utils.getdate():
+                    errors.append(
+                        f"Row {i}: Training Date '{_td_disp}' is in the future — historical upload accepts past records only"
+                    )
+                    continue
+            else:
+                if _td.weekday() == 6:
+                    errors.append(f"Row {i}: Training Date '{_td_disp}' is a Sunday — trainings cannot be scheduled on Sundays")
+                    continue
+                # Holiday check — trainer-centric (per-row Trainer ID), fallback to
+                # uploader's holiday list only when no trainer is given.
+                _trainer_for_row = (
+                    trainer_id if (trainer_id and frappe.db.exists("Employee", trainer_id))
+                    else frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
+                )
+                _block_hol, _holiday_skip = evaluate_training_holidays(
+                    trainer=_trainer_for_row,
+                    from_date=training_date,
+                    to_date=training_date,
+                )
+                if _block_hol:
+                    errors.append(f"Row {i}: {_block_hol}")
+                    continue
+            if not program or not str(program).strip():
                 errors.append(f"Row {i}: Program Name / Training Title is required")
+                continue
+            raw_program = str(program).strip()
+            matching_title = _resolve_training_title(raw_program, title_rows)
+            if matching_title:
+                canonical_program = str(matching_title.get("training_title") or raw_program).strip()
+                if canonical_program != raw_program:
+                    corrected_programs.append({
+                        "row": i,
+                        "original": raw_program,
+                        "program": canonical_program,
+                    })
+            else:
+                canonical_program = raw_program
+                suggestions = _closest_program_names(raw_program, limit=3, title_rows=title_rows)
+                unknown_programs.append({
+                    "row": i,
+                    "program": raw_program,
+                    "suggestions": suggestions,
+                })
+                message = f"Row {i}: Unknown Program '{raw_program}'."
+                if suggestions:
+                    message += " Did you mean: " + ", ".join(suggestions) + "?"
+                message += " Add it in Training Title / Aliases first, then upload again."
+                errors.append(message)
                 continue
             # Branch is optional: resolve when given, else blank geography.
             branch_code = ""
@@ -3227,7 +3515,7 @@ def bulk_upload_training(month=None):
                 if bad_token is not None:
                     errors.append(f"Row {i}: Region '{bad_token}' not recognised (valid: {', '.join(valid_regions)} or 'All')")
                     continue
-                if branch_code:
+                if branch_code and len(region_list) > 1:
                     errors.append(f"Row {i}: Multiple regions cannot be combined with Branch '{branch_raw}' — leave Branch blank or set a single Region")
                     continue
                 if zone_sheet and not zone_accepted_fresh:
@@ -3293,9 +3581,85 @@ def bulk_upload_training(month=None):
                 if hours < 0:
                     errors.append(f"Row {i}: Program Duration in Hours cannot be negative")
                     continue
+            # ── Historical-only fields ───────────────────────────────────
+            to_date_value = ""
+            hist_flags = {}
+            budget = actual = None
+            start_time_value = end_time_value = ""
+            remarks_value = ""
+            if historical:
+                if to_date_raw:
+                    try:
+                        to_date_value = parse_training_date(to_date_raw)
+                    except Exception as e:
+                        errors.append(f"Row {i}: Invalid To Date '{to_date_raw}': {e}")
+                        continue
+                    if frappe.utils.getdate(to_date_value) < _td:
+                        errors.append(f"Row {i}: To Date '{to_date_raw}' cannot be before Training Date")
+                        continue
+                    duration = (frappe.utils.getdate(to_date_value) - _td).days + 1
+                try:
+                    for _fld, _raw, _label in (
+                        ("training_delivered", delivered_raw, "Training Delivered"),
+                        ("attendance_marked", attendance_marked_raw, "Attendance Marked"),
+                        ("pre_assessment_taken", pre_assessment_raw, "Pre Assessment Taken"),
+                        ("post_assessment_taken", post_assessment_raw, "Post Assessment Taken"),
+                        ("feedback_taken", feedback_raw, "Feedback Taken"),
+                        ("closure_sent", closure_raw, "Closure Report Shared"),
+                    ):
+                        hist_flags[_fld] = parse_yes_no(_raw, _label)
+                except ValueError as e:
+                    errors.append(f"Row {i}: {e} must be Yes or No")
+                    continue
+                if budget_raw:
+                    try:
+                        budget = float(re.sub(r"[₹,$,\s]", "", str(budget_raw)))
+                    except Exception:
+                        errors.append(f"Row {i}: Invalid Budget Amount '{budget_raw}'")
+                        continue
+                    if budget < 1:
+                        errors.append(f"Row {i}: Budget Amount must be at least ₹1")
+                        continue
+                if actual_raw:
+                    try:
+                        actual = float(re.sub(r"[₹,$,\s]", "", str(actual_raw)))
+                    except Exception:
+                        errors.append(f"Row {i}: Invalid Actual Expense '{actual_raw}'")
+                        continue
+                    if actual < 0:
+                        errors.append(f"Row {i}: Actual Expense cannot be negative")
+                        continue
+                if budget is not None and actual is not None and actual > budget:
+                    errors.append(f"Row {i}: Actual Expense cannot exceed Budget Amount")
+                    continue
+                _hist_score = sum(1 for _f in _HIST_COMPLETION_FIELDS if hist_flags.get(_f))
+                if _hist_score == len(_HIST_COMPLETION_FIELDS) and (budget is None or actual is None):
+                    errors.append(
+                        f"Row {i}: Completed historical training needs Budget Amount and Actual Expense"
+                    )
+                    continue
+                if _hist_score < len(_HIST_COMPLETION_FIELDS):
+                    program_warnings.append(
+                        f"Row {i}: {_hist_score}/5 completion checks — this record will show as "
+                        f"{'In Progress' if _hist_score else 'Pending'}, not Completed "
+                        f"(MIS report includes Completed trainings only)"
+                    )
+                try:
+                    start_time_value = parse_time_value(start_time_raw)
+                    end_time_value = parse_time_value(end_time_raw)
+                except ValueError:
+                    errors.append(f"Row {i}: Start Time / End Time must be HH:MM (24-hour)")
+                    continue
+                if start_time_value and end_time_value and end_time_value < start_time_value:
+                    errors.append(f"Row {i}: End Time cannot be before Start Time")
+                    continue
+                if bool(start_time_value) != bool(end_time_value):
+                    errors.append(f"Row {i}: Start Time and End Time must both be given, or both left blank")
+                    continue
+                remarks_value = remarks_raw
             trainings.append({
                 "training_date": training_date,
-                "program": program.strip(),
+                "program": canonical_program,
                 "branch_code": branch_code,
                 "trainer_name": trainer_name.strip(),
                 "training_type": training_type,
@@ -3306,18 +3670,34 @@ def bulk_upload_training(month=None):
                 "attended_count": attended_count,
                 "hours": hours,
                 "location": location_raw,
+                "to_date": to_date_value,
+                "start_time": start_time_value,
+                "end_time": end_time_value,
+                "flags": hist_flags,
+                "budget": budget,
+                "actual": actual,
+                "remarks": remarks_value,
+                "historical": historical,
             })
 
         if not trainings:
-            return {"success": False, "message": _("No valid trainings found"), "errors": errors}
+            return {
+                "success": False,
+                "message": _("No valid trainings found"),
+                "errors": errors,
+                "unknown_programs": unknown_programs,
+                "corrected_programs": corrected_programs,
+                "warnings": program_warnings,
+            }
 
         created = 0
         skipped = 0
         seen = set()
         for t in trainings:
             from_date = t["training_date"]
-            # Duration: to_date = from_date + (duration - 1)
-            to_date = str(frappe.utils.add_days(from_date, t["duration"] - 1))
+            # Duration: to_date = from_date + (duration - 1); historical rows
+            # may carry an explicit To Date computed earlier.
+            to_date = t.get("to_date") or str(frappe.utils.add_days(from_date, t["duration"] - 1))
             # Skip when the same program already exists on the same date with
             # the same trainer — within file and in the database. Same
             # program/date with a different trainer is a separate training.
@@ -3339,8 +3719,25 @@ def bulk_upload_training(month=None):
                 doc.number_of_participants_attended = t["attended_count"]
                 if t["hours"] is not None:
                     doc.program_duration_hours = t["hours"]
-                doc.start_time = ""
-                doc.end_time = ""
+                if t.get("historical"):
+                    # Past records: skip Sunday/holiday scheduling validation.
+                    doc.flags.ignore_holiday_check = True
+                    # Unknown historical times stay blank; don't invent 10:00
+                    # or auto-fill end from Program Duration in Hours.
+                    doc.flags.ignore_time_autofill = True
+                    doc.start_time = t.get("start_time") or ""
+                    doc.end_time = t.get("end_time") or ""
+                    for _fld, _val in (t.get("flags") or {}).items():
+                        setattr(doc, _fld, 1 if _val else 0)
+                    if t.get("budget") is not None:
+                        doc.budget_amount = t["budget"]
+                    if t.get("actual") is not None:
+                        doc.actual_expense = t["actual"]
+                    if t.get("remarks"):
+                        doc.trainer_remarks = t["remarks"]
+                else:
+                    doc.start_time = ""
+                    doc.end_time = ""
                 # Branch geography only when a branch was given (district from
                 # master); otherwise zone/region live on the legacy fields.
                 if t["branch_code"]:
@@ -3370,9 +3767,23 @@ def bulk_upload_training(month=None):
         msg = f"Created {created} trainings"
         if skipped:
             msg += f", Skipped {skipped} duplicates"
+        if corrected_programs:
+            msg += f", {len(corrected_programs)} program names corrected"
+        if unknown_programs:
+            msg += f", {len(unknown_programs)} unknown programs"
         if errors:
             msg += f", {len(errors)} errors"
-        return {"success": True, "message": msg, "created": created, "skipped": skipped, "errors": errors, "total_groups": len(trainings)}
+        return {
+            "success": True,
+            "message": msg,
+            "created": created,
+            "skipped": skipped,
+            "errors": errors,
+            "unknown_programs": unknown_programs,
+            "corrected_programs": corrected_programs,
+            "warnings": program_warnings,
+            "total_groups": len(trainings),
+        }
     except Exception as e:
         import traceback
         frappe.log_error(traceback.format_exc(), "Bulk Upload Training")
@@ -3380,20 +3791,34 @@ def bulk_upload_training(month=None):
 
 
 @frappe.whitelist()
-def get_bulk_upload_template():
+def get_bulk_upload_template(historical=None):
     # One row = one training. No participant rows — headcount goes in
     # "Number of Participants". Duration auto-sets To Date in the app.
     # Sample uses real program / SOL ID / trainer ID values from the system.
-    header = ["S.No", "Training Date", "Program Name", "Branch Code", "Zone", "Region", "Trainer ID", "Training Type", "Training Location", "Training Days", "Program Duration in Hours", "Number of Participants", "Participants Attended"]
-    sample = [
-        ["1", "28/09/2026", "Training SK", "1000", "ZONE-1", "HO", "1754", "Classroom", "GONDIA-HO", "3", "6", "20", "18"],
-        ["2", "29/09/2026", "JLL Training", "1012", "ZONE-1", "REGION-1", "8751", "Virtual", "GONDIA", "1", "2", "15", "15"],
-    ]
     import csv, io
+    hist = str(historical or "").strip().lower() in ("1", "true", "yes", "on")
     out = io.StringIO()
     w = csv.writer(out)
-    w.writerow(header)
-    w.writerows(sample)
+    if hist:
+        w.writerow([
+            "S.No", "Training Date", "Program Name", "Branch Code",
+            "Zone", "Region", "Trainer ID", "Training Type", "Training Location",
+            "Training Days", "Program Duration in Hours",
+            "Number of Participants", "Participants Attended", "Training Delivered",
+            "Attendance Marked", "Pre Assessment Taken", "Post Assessment Taken",
+            "Feedback Taken", "Closure Report Shared", "Budget Amount",
+            "Actual Expense", "Trainer Remarks",
+        ])
+        w.writerow([
+            "1", "15/01/2026", "CRM Training", "1000", "ZONE-1", "HO",
+            "1754", "Classroom", "GONDIA-HO", "3", "18",
+            "20", "18", "Yes", "Yes", "Yes", "Yes", "Yes", "Yes",
+            "15000", "12000", "Historical record migrated from legacy sheet",
+        ])
+    else:
+        w.writerow(["S.No", "Training Date", "Program Name", "Branch Code", "Zone", "Region", "Trainer ID", "Training Type", "Training Location", "Training Days", "Program Duration in Hours", "Number of Participants", "Participants Attended"])
+        w.writerow(["1", "28/09/2026", "CRM Training", "1000", "ZONE-1", "HO", "1754", "Classroom", "GONDIA-HO", "3", "6", "20", "18"])
+        w.writerow(["2", "29/09/2026", "JLL Process Training", "1012", "ZONE-1", "REGION-1", "8751", "Virtual", "GONDIA", "1", "2", "15", "15"])
     return out.getvalue()
 
 
@@ -3412,10 +3837,9 @@ def get_branch_geo(branch):
 # L&D Training Dashboard — consolidated data API
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Client's programme classification. Each category maps to the programmes it
-# contains; names are matched case/punctuation-insensitively so older rows with
-# slight naming variations still land in the right category. This is display
-# grouping only — no category is stored on the Training doctype.
+# Legacy client's programme classification. Each category maps to the programmes
+# it contains; names are matched case/punctuation-insensitively. Enabled Training
+# Title master records take priority; hard-coded matching remains as fallback.
 TRAINING_CATEGORY_PROGRAMS = {
     "Functional Training": [
         ("AUDIT TRAINING", ["Audit Training Program"]),
@@ -3449,10 +3873,11 @@ OTHER_TRAINING_CATEGORY = "Other"
 
 def _norm_program_name(value):
     """Lower-case and strip everything except letters/digits for loose matching."""
-    return re.sub(r"[^a-z0-9]", "", (value or "").lower())
+    return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
 
-# normalized alias -> (category, display programme name)
+# normalized alias -> (category, display programme name); legacy fallback when
+# a Training Title master match is not available.
 _PROGRAM_CATEGORY_LOOKUP = {}
 for _category, _programs in TRAINING_CATEGORY_PROGRAMS.items():
     for _display, _aliases in _programs:
@@ -3460,13 +3885,111 @@ for _category, _programs in TRAINING_CATEGORY_PROGRAMS.items():
             _PROGRAM_CATEGORY_LOOKUP[_norm_program_name(_alias)] = (_category, _display)
 
 
-def _program_category(program):
-    """Return (category, display programme name) for a Training.training_program value."""
-    program = (program or "").strip()
-    found = _PROGRAM_CATEGORY_LOOKUP.get(_norm_program_name(program))
+def _title_aliases(raw_aliases):
+    """Return explicit aliases; one alternate name per line."""
+    if not raw_aliases:
+        return []
+    if isinstance(raw_aliases, (list, tuple, set)):
+        values = raw_aliases
+    else:
+        values = str(raw_aliases).splitlines()
+    return [str(alias).strip() for alias in values if str(alias).strip()]
+
+
+def _get_training_title_rows():
+    """Enabled Training Title master rows; safe before migration."""
+    try:
+        return frappe.db.get_all(
+            "Training Title",
+            filters={"enabled": 1},
+            fields=["name", "training_title", "category", "aliases", "division"],
+            order_by="training_title asc",
+            limit_page_length=0,
+        )
+    except Exception:
+        # Schema may not be migrated yet; legacy matching remains available.
+        try:
+            return frappe.db.get_all(
+                "Training Title",
+                filters={"enabled": 1},
+                fields=["name", "training_title"],
+                order_by="training_title asc",
+                limit_page_length=0,
+            )
+        except Exception:
+            return []
+
+
+def _resolve_training_title(program, title_rows=None):
+    """Match raw programme name to enabled Training Title + explicit aliases."""
+    key = _norm_program_name((program or "").strip() if isinstance(program, str) else program)
+    if not key:
+        return None
+    rows = _get_training_title_rows() if title_rows is None else title_rows
+    for row in rows or []:
+        title = str(row.get("training_title") or "").strip()
+        if not title:
+            continue
+        names = [title, *_title_aliases(row.get("aliases"))]
+        if any(_norm_program_name(name) == key for name in names):
+            return row
+    return None
+
+
+def _canonical_training_program(program):
+    """Canonicalize known titles/aliases without renaming unknown history."""
+    raw = (program or "").strip()
+    match = _resolve_training_title(raw)
+    if match:
+        return str(match.get("training_title") or raw).strip()
+    return raw
+
+
+def _closest_program_names(program, limit=3, title_rows=None):
+    """Suggestions only; never auto-apply a fuzzy match."""
+    import difflib
+
+    raw = str(program or "").strip()
+    if not raw:
+        return []
+    rows = _get_training_title_rows() if title_rows is None else title_rows
+    names = []
+    for row in rows or []:
+        title = str(row.get("training_title") or "").strip()
+        if title:
+            names.append(title)
+        names.extend(_title_aliases(row.get("aliases")))
+    for _category, _display in _PROGRAM_CATEGORY_LOOKUP.values():
+        names.append(_display)
+    deduped = []
+    seen = set()
+    for name in names:
+        key = _norm_program_name(name)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        deduped.append(name)
+    return difflib.get_close_matches(raw, deduped, n=limit, cutoff=0.55)
+
+
+def _program_category(program, title_rows=None):
+    """Return (category, display programme name) for a Training programme name."""
+    raw = str(program or "").strip()
+    match = _resolve_training_title(raw, title_rows)
+    if match:
+        match_category = str(match.get("category") or "").strip()
+        display = str(match.get("training_title") or raw).strip()
+        if match_category:
+            return match_category, display
+        # Schema exists but is not migrated / no explicit category yet.
+        found = _PROGRAM_CATEGORY_LOOKUP.get(_norm_program_name(raw or display))
+        if found:
+            return found[0], display or found[1]
+        return OTHER_TRAINING_CATEGORY, display
+    found = _PROGRAM_CATEGORY_LOOKUP.get(_norm_program_name(raw))
     if found:
         return found
-    return OTHER_TRAINING_CATEGORY, (program or "Unspecified")
+    return OTHER_TRAINING_CATEGORY, (raw or "Unspecified")
 
 
 @frappe.whitelist()
@@ -3715,8 +4238,9 @@ def get_dashboard_data(year=None, month=None, zone=None, region=None, district=N
     # Built from all rows (program_coverage is truncated to the top 8, which
     # would make the category totals incomplete).
     cat_map = {}
+    title_rows = _get_training_title_rows()
     for r in rows:
-        category, display = _program_category(r.training_program)
+        category, display = _program_category(r.training_program, title_rows)
         cat = cat_map.setdefault(category, {"planned": 0, "conducted": 0, "programs": {}})
         cat["planned"] += 1
         is_completed = _st(r) == "completed"
