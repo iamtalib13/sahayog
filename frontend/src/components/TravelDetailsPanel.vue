@@ -155,11 +155,21 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
       <button
         v-if="closable"
         type="button"
-        class="-mr-1 flex h-9 w-9 items-center justify-center rounded-md text-[19px] leading-none text-[#68778D] hover:bg-[#F8FAFC] sm:h-7 sm:w-7"
+        class="flex h-9 w-9 items-center justify-center rounded-full text-[#68778D] active:bg-[#F5F8F7] hover:bg-[#F5F8F7] sm:h-7 sm:w-7"
         aria-label="Close details"
         @click="$emit('close')"
       >
-        ×
+        <svg
+          viewBox="0 0 24 24"
+          class="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
       </button>
     </div>
 
