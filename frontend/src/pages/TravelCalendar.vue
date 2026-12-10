@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import AppSelect from '../components/AppSelect.vue'
 import MonthView from '../components/MonthView.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import TravelDetailsPanel from '../components/TravelDetailsPanel.vue'
@@ -42,6 +43,19 @@ const selectedId = ref('')
 const allEvents = computed(() => toCalendarEvents(travelStore.requests))
 
 const employeeOptions = computed(() => travelStore.employees)
+
+const employeeSelectOptions = computed(() => [
+  { label: 'All employees', value: 'all' },
+  ...employeeOptions.value.map((employee) => ({
+    label: employee.employee_name || employee.name,
+    value: employee.name,
+  })),
+])
+
+const statusSelectOptions = computed(() => [
+  { label: 'All statuses', value: 'all' },
+  ...ALL_STATES.map((state) => ({ label: stateLabel(state), value: state })),
+])
 
 const events = computed(() =>
   allEvents.value.filter((event) => {
@@ -186,40 +200,20 @@ function selectEvent(event: CalendarEvent) {
         </button>
       </div>
 
-      <div class="relative w-full sm:w-auto">
-        <select
+      <div class="w-full sm:w-auto">
+        <AppSelect
           v-model="employeeFilter"
-          class="h-11 w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB] sm:h-[38px] sm:w-auto"
-          aria-label="Filter by employee"
-        >
-          <option value="all">All employees</option>
-          <option
-            v-for="employee in employeeOptions"
-            :key="employee.name"
-            :value="employee.name"
-          >
-            {{ employee.employee_name }}
-          </option>
-        </select>
-        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#68778D]">
-          ⌄
-        </span>
+          :options="employeeSelectOptions"
+          placeholder="All employees"
+        />
       </div>
 
-      <div class="relative w-full sm:w-auto">
-        <select
+      <div class="w-full sm:w-auto">
+        <AppSelect
           v-model="statusFilter"
-          class="h-11 w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB] sm:h-[38px] sm:w-auto"
-          aria-label="Filter by status"
-        >
-          <option value="all">All statuses</option>
-          <option v-for="state in ALL_STATES" :key="state" :value="state">
-            {{ stateLabel(state) }}
-          </option>
-        </select>
-        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#68778D]">
-          ⌄
-        </span>
+          :options="statusSelectOptions"
+          placeholder="All statuses"
+        />
       </div>
 
       <div class="ml-auto hidden h-[38px] items-center rounded-[7px] bg-[#EDF1F6] p-[3px] md:flex">
