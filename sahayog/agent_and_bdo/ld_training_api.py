@@ -15,7 +15,10 @@ from sahayog.agent_and_bdo.doctype.training.training import (
     get_training_status,
 )
 from sahayog.agent_and_bdo.ld_holidays import (
+    compute_scheduled_dates,
+    count_training_days,
     evaluate_training_holidays,
+    parse_scheduled_dates,
     warnings_for_training,
 )
 
@@ -34,6 +37,7 @@ CALENDAR_FIELDS = [
     "status_override", "postponed_on", "postponement_reason",
     "cancelled_on", "cancellation_reason",
     "original_from_date", "original_to_date", "original_start_time", "original_end_time",
+    "scheduled_dates",
 ]
 # Budget fields are read from the DB but only exposed to L&D Admin / System Manager
 BUDGET_FIELDS = ["budget_amount", "actual_expense"]
@@ -683,6 +687,7 @@ def get_calendar_data(year, month, zone=None, region=None, district=None, branch
             "date": from_date,
             "from_date": from_date,
             "to_date": to_date,
+            "scheduled_dates": parse_scheduled_dates(r.scheduled_dates),
             "time": st_disp,
             "start_time": st_disp,
             "end_time": et_disp,
@@ -803,6 +808,7 @@ def get_training_list(
             "name": r.name,
             "from_date": from_date_v,
             "to_date": to_date_v,
+            "scheduled_dates": parse_scheduled_dates(r.scheduled_dates),
             "time": _format_time(r.start_time),
             "end_time": _format_time(r.end_time),
             "training_program": r.training_program or "",
@@ -850,6 +856,7 @@ def get_training_details(name):
     r["date"] = str(doc.from_date or "")[:10]
     r["from_date"] = str(doc.from_date or "")[:10]
     r["to_date"] = str(doc.to_date or doc.from_date or "")[:10]
+    r["scheduled_dates"] = parse_scheduled_dates(doc.scheduled_dates)
     st_disp, et_disp = _resolve_training_times(doc.start_time, doc.end_time, doc.program_duration_hours)
     r["time"] = st_disp
     r["start_time"] = st_disp
@@ -952,6 +959,49 @@ def get_status_overview(year, month, zone=None, region=None, district=None, bran
 # ─────────────────────────────────────────────────────────────────────────────
 
 @frappe.whitelist()
+def preview_scheduled_dates(from_date=None, to_date=None, trainer=None, branches=None):
+    """Portal pre-check for multi-day scheduling.
+
+    Returns the actual conducted dates and the dates that would be excluded
+    (Sundays / blocked holidays), using the same server-side rule that
+    ``create_training`` and ``update_training_schedule`` apply on save so the
+    frontend confirmation covers trainer-specific and selected-branch holidays
+    too. Single-day ranges return empty lists (their checks stay unchanged).
+    """
+    _require_can_write()
+    if not from_date or not to_date:
+        return {"scheduled_dates": [], "excluded_dates": []}
+    start = frappe.utils.getdate(from_date)
+    end = frappe.utils.getdate(to_date)
+    if end <= start:
+        return {"scheduled_dates": [], "excluded_dates": []}
+
+    if isinstance(branches, str):
+        branches = frappe.parse_json(branches)
+    branch_codes = [
+        (b.get("branch") or b.get("name")) if isinstance(b, dict) else b
+        for b in (branches or [])
+    ]
+    branch_codes = [str(b) for b in branch_codes if b]
+
+    scheduled = compute_scheduled_dates(
+        trainer=(trainer or "").strip() or None,
+        from_date=from_date,
+        to_date=to_date,
+        branches=branch_codes,
+    )
+    scheduled_set = set(scheduled)
+    excluded = []
+    day = start
+    while day <= end:
+        iso = str(day)
+        if iso not in scheduled_set:
+            excluded.append(iso)
+        day = frappe.utils.add_days(day, 1)
+    return {"scheduled_dates": scheduled, "excluded_dates": excluded}
+
+
+@frappe.whitelist()
 def create_training(**kwargs):
     """
     Schedule a training (L&D Admin / Trainer).
@@ -1032,6 +1082,32 @@ def create_training(**kwargs):
         doc.region = first.region
         doc.district = first.district
 
+    # Multi-day portal trainings: persist the actual conducted dates. Sundays
+    # and blocked holidays inside From/To are excluded, not conducted. This is
+    # computed server-side only — client-supplied values are never trusted.
+    if (
+        doc.from_date
+        and doc.to_date
+        and frappe.utils.getdate(doc.to_date) > frappe.utils.getdate(doc.from_date)
+    ):
+        _branches = [
+            g.branch for g in (doc.get("geographies") or []) if g.branch
+        ] or ([doc.branch] if doc.branch else [])
+        _scheduled = compute_scheduled_dates(
+            trainer=(doc.trainer or "").strip() or None,
+            from_date=doc.from_date,
+            to_date=doc.to_date,
+            branches=_branches,
+        )
+        if not _scheduled:
+            frappe.throw(
+                _(
+                    "No valid training day remains after excluding Sundays/holidays "
+                    "in the selected range."
+                )
+            )
+        doc.scheduled_dates = frappe.as_json(_scheduled)
+
     for p in participants:
         if isinstance(p, str):
             # Legacy: plain employee id string
@@ -1072,7 +1148,12 @@ def update_training_status(training_name, field, value):
 
     if field in COMPLETION_FIELDS and int(bool(value)):
         if not _is_admin():
-            end_date = str(doc.to_date or doc.from_date or "")[:10]
+            _sched = parse_scheduled_dates(doc.get("scheduled_dates"))
+            end_date = (
+                max(_sched)
+                if _sched
+                else str(doc.to_date or doc.from_date or "")[:10]
+            )
             if end_date and frappe.utils.getdate() < frappe.utils.getdate(end_date):
                 frappe.throw(
                     _("Training status can be marked only on or after the Training End Date ({0}).").format(
@@ -1503,7 +1584,11 @@ MIS_REPORT_COLUMNS = [
 
 
 def _training_hours(start_time, end_time, no_of_days):
-    """Total training hours = daily (end-start) x days. '' when times missing."""
+    """Total training hours = daily (end-start) x days. '' when times missing.
+
+    ``no_of_days`` must be the actual scheduled day count (legacy callers fall
+    back to the inclusive range).
+    """
     try:
         if not start_time or not end_time:
             return ""
@@ -1693,6 +1778,7 @@ def get_mis_report(
         page_params = dict(params, page_size=page_size, offset=offset)
         rows = frappe.db.sql(
             "SELECT t.name AS training_name, t.training_program, t.from_date, t.to_date, "
+            "t.scheduled_dates, "
             "t.trainer, t.is_adhoc, t.training_type, t.start_time, t.end_time, t.trainer_remarks, "
             "t.program_duration_hours, t.number_of_participants, t.number_of_participants_attended, "
             "p.idx, p.reference_doctype, p.agent_employee, p.full_name, p.attendance_status "
@@ -1705,6 +1791,7 @@ def get_mis_report(
     else:
         rows = frappe.db.sql(
             "SELECT t.name AS training_name, t.training_program, t.from_date, t.to_date, "
+            "t.scheduled_dates, "
             "t.trainer, t.is_adhoc, t.training_type, t.start_time, t.end_time, t.trainer_remarks, "
             "t.program_duration_hours, t.number_of_participants, t.number_of_participants_attended, "
             "p.idx, p.reference_doctype, p.agent_employee, p.full_name, p.attendance_status "
@@ -1758,12 +1845,7 @@ def get_mis_report(
         branch_meta_row = branch_meta.get(emp_branch_code) if emp_branch_code else None
         from_str = str(r.from_date or "")[:10]
         to_str = str(r.to_date or r.from_date or "")[:10]
-        try:
-            no_of_days = (frappe.utils.getdate(to_str) - frappe.utils.getdate(from_str)).days + 1
-            if no_of_days < 1:
-                no_of_days = 1
-        except Exception:
-            no_of_days = 1
+        no_of_days = count_training_days(r.scheduled_dates, from_str, to_str)
         display_name = r.full_name or (e.employee_name if e else "") or r.agent_employee or ""
         # Attendance % is per-training (present ÷ invited), repeated on each row.
         _b = _att.get(r.training_name, {"Present": 0, "Absent": 0, "Unmarked": 0})
@@ -1943,6 +2025,7 @@ def get_adherence_report(
     page, page_size, offset = _paginate_args(page, page_size)
     select_fields = (
         "SELECT t.name, t.training_program, t.training_type, t.from_date, t.to_date, "
+        "t.scheduled_dates, "
         "t.trainer, t.zone, t.branch, t.training_location, t.status, t.docstatus, "
         "t.training_delivered, t.attendance_marked, t.pre_assessment_taken, "
         "t.post_assessment_taken, t.feedback_taken, t.number_of_participants, "
@@ -2034,15 +2117,7 @@ def get_adherence_report(
         is_completed = status == "Completed"
         geos = geo_map.get(t.name, [])
         codes = [g["branch"] for g in geos if g["branch"]] or ([t.branch] if t.branch else [])
-        try:
-            _adh_days = (
-                frappe.utils.getdate(str(t.to_date or t.from_date or "")[:10])
-                - frappe.utils.getdate(str(t.from_date or "")[:10])
-            ).days + 1
-            if _adh_days < 1:
-                _adh_days = 1
-        except Exception:
-            _adh_days = 1
+        _adh_days = count_training_days(t.scheduled_dates, t.from_date, t.to_date)
         _adh_dur = _training_hours(t.start_time, t.end_time, _adh_days)
         if _adh_dur == "":
             try:
@@ -2164,6 +2239,7 @@ def get_trainer_performance_report(
 
     trainings = frappe.db.sql(
         "SELECT t.name, t.training_program, t.from_date, t.to_date, "
+        "t.scheduled_dates, "
         "t.start_time, t.end_time, t.trainer, "
         "t.program_duration_hours, t.training_delivered, t.attendance_marked, "
         "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, "
@@ -2225,15 +2301,7 @@ def get_trainer_performance_report(
         if not p_cnt:
             p_cnt = int(t.number_of_participants_attended or t.number_of_participants or 0)
         a["participants"] += p_cnt
-        try:
-            _days = (
-                frappe.utils.getdate(end_str)
-                - frappe.utils.getdate(str(t.from_date or "")[:10])
-            ).days + 1
-            if _days < 1:
-                _days = 1
-        except Exception:
-            _days = 1
+        _days = count_training_days(t.scheduled_dates, t.from_date, t.to_date)
         try:
             _trn_hours = float(t.program_duration_hours or 0)
         except (TypeError, ValueError):
@@ -2870,18 +2938,41 @@ def update_training_schedule(name, from_date=None, to_date=None, start_time=None
     else:
         _branches = frappe.get_all("Training Geography", filters={"parent": name}, pluck="branch")
 
-    _block, _holiday_warnings = evaluate_training_holidays(
-        trainer=doc.trainer,
-        from_date=from_date,
-        to_date=to_date,
-        branches=_branches,
-    )
-    if _block:
-        frappe.throw(_block)
+    # Multi-day reschedules persist actual conducted dates; single-day keeps
+    # the existing holiday/Sunday block. Existing rows without this data keep
+    # the old inclusive behaviour.
+    multi_day = frappe.utils.getdate(to_date) > frappe.utils.getdate(from_date)
+    _holiday_warnings = []
+    if multi_day:
+        _scheduled = compute_scheduled_dates(
+            trainer=doc.trainer,
+            from_date=from_date,
+            to_date=to_date,
+            branches=_branches,
+        )
+        if not _scheduled:
+            frappe.throw(
+                _(
+                    "No valid training day remains after excluding Sundays/holidays "
+                    "in the selected range."
+                )
+            )
+        _scheduled_json = frappe.as_json(_scheduled)
+    else:
+        _block, _holiday_warnings = evaluate_training_holidays(
+            trainer=doc.trainer,
+            from_date=from_date,
+            to_date=to_date,
+            branches=_branches,
+        )
+        if _block:
+            frappe.throw(_block)
+        _scheduled_json = ""
 
     updates = {
         "from_date": from_date,
         "to_date":   to_date,
+        "scheduled_dates": _scheduled_json,
     }
     if start_norm is not None:
         updates["start_time"] = start_norm
