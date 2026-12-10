@@ -7,6 +7,8 @@ defineProps<{
   max?: string
   placeholder?: string
   clearable?: boolean
+  /** Display format for the input text (value stays `YYYY-MM-DD`). */
+  format?: string
 }>()
 
 const emit = defineEmits<{
@@ -22,6 +24,7 @@ const emit = defineEmits<{
     :max="max || undefined"
     :placeholder="placeholder"
     :clearable="clearable ?? true"
+    :format="format || 'DD-MM-YYYY'"
     align="start"
     side="bottom"
     :offset="4"
