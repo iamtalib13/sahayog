@@ -281,6 +281,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
             <AppDatePicker
               v-model="draft.departure_date"
               class="mt-1.5"
+              trigger-variant="mobile"
               placeholder="Select departure date"
             />
           </div>
@@ -289,6 +290,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
             <AppDatePicker
               v-model="draft.arrival_date"
               class="mt-1.5"
+              trigger-variant="mobile"
               :min="draft.departure_date || undefined"
               placeholder="Select arrival date"
             />
