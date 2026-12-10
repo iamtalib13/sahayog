@@ -57,16 +57,17 @@ onBeforeUnmount(() => {
     >
       <div
         v-if="open && request"
-        class="fixed inset-0 z-50 flex items-end bg-black/40 md:hidden"
+        class="fixed inset-0 z-50 flex items-end bg-[#1D2C2C]/35 md:hidden"
         role="dialog"
         aria-modal="true"
         @click.self="close"
       >
         <div
-          class="flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white pb-safe-bottom shadow-2xl"
+          class="flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white pb-[max(20px,env(safe-area-inset-bottom))] pt-2.5 shadow-2xl"
         >
-          <div class="flex justify-center pt-2.5 pb-1">
-            <span class="h-1 w-10 rounded-full bg-gray-300" />
+          <!-- Drag handle -->
+          <div class="flex justify-center pb-3">
+            <span class="h-1 w-[41px] rounded-[2px] bg-[#D7DDE5]" />
           </div>
 
           <div class="flex-1 overflow-y-auto">
