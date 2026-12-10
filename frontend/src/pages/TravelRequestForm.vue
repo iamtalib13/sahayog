@@ -429,7 +429,7 @@ function cancel() {
       <!-- Request details -->
       <section class="space-y-4">
         <div>
-          <label class="text-[13px] font-medium text-[#6C7B7B]">Travel purpose *</label>
+          <label class="text-[13px] font-medium text-[#6C7B7B]">Travel purpose</label>
           <AppSelect
             v-model="form.purpose_of_travel"
             class="mt-1.5"
@@ -469,11 +469,11 @@ function cancel() {
           <h2 class="text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
             Your journey
           </h2>
-          <span class="rounded-[13px] bg-[#EAF2F1] px-3 py-1 text-[12px] font-semibold text-[#356C6D]">
+          <span class="rounded-[13px] bg-[#EAF2F1] px-[11px] py-[5px] text-[12px] font-semibold text-[#356C6D]">
             {{ legs.length }}
           </span>
         </div>
-        <p class="mt-1 text-[13px] text-[#6C7B7B]">
+        <p class="mt-1.5 text-[13px] leading-4 text-[#6C7B7B]">
           Add each stop and choose how you’ll travel.
         </p>
 
@@ -569,7 +569,7 @@ function cancel() {
             @click="addMobileJourney"
           >
             <span class="text-[18px] leading-none">+</span>
-            <span>Add journey</span>
+            <span>Add another journey</span>
           </button>
         </div>
       </section>
