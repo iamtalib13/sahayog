@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Badge, Button, TabButtons, toast } from 'frappe-ui'
+import AppSelect from '../components/AppSelect.vue'
 import EmptyState from '../components/EmptyState.vue'
 import FilterSheet from '../components/FilterSheet.vue'
 import MobileRequestRow from '../components/MobileRequestRow.vue'
@@ -54,6 +55,19 @@ const dateFilter = ref(
   DATE_FILTERS.has(queryText('date')) ? queryText('date') : 'all',
 )
 const statusFilter = ref('all')
+
+const dateFilterOptions = [
+  { label: 'All dates', value: 'all' },
+  { label: 'Upcoming (30 days)', value: 'upcoming' },
+  { label: 'This month', value: 'this-month' },
+  { label: 'Last 30 days', value: 'last-30' },
+  { label: 'This year', value: 'this-year' },
+]
+
+const statusFilterOptions = [
+  { label: 'All statuses', value: 'all' },
+  ...ALL_STATES.map((state) => ({ label: stateLabel(state), value: state })),
+]
 const customFromDate = ref('')
 const customToDate = ref('')
 const filterSheetOpen = ref(false)
@@ -512,37 +526,20 @@ function previousPage() {
           />
         </div>
 
-        <div class="relative w-full sm:w-auto sm:ml-auto">
-          <select
+        <div class="w-full sm:w-auto sm:ml-auto">
+          <AppSelect
             v-model="dateFilter"
-            class="h-11 w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB] sm:h-[38px]"
-            aria-label="Filter by date"
-          >
-            <option value="all">All dates</option>
-            <option value="upcoming">Upcoming (30 days)</option>
-            <option value="this-month">This month</option>
-            <option value="last-30">Last 30 days</option>
-            <option value="this-year">This year</option>
-          </select>
-          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#68778D]">
-            ⌄
-          </span>
+            :options="dateFilterOptions"
+            placeholder="All dates"
+          />
         </div>
 
-        <div class="relative w-full sm:w-auto">
-          <select
+        <div class="w-full sm:w-auto">
+          <AppSelect
             v-model="statusFilter"
-            class="h-11 w-full appearance-none rounded-[6px] border border-[#E5EAF1] bg-white pl-3 pr-8 text-[12px] font-medium text-[#172B4D] focus:outline-none focus:ring-1 focus:ring-[#2563EB] sm:h-[38px]"
-            aria-label="Filter by status"
-          >
-            <option value="all">All statuses</option>
-            <option v-for="state in ALL_STATES" :key="state" :value="state">
-              {{ stateLabel(state) }}
-            </option>
-          </select>
-          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#68778D]">
-            ⌄
-          </span>
+            :options="statusFilterOptions"
+            placeholder="All statuses"
+          />
         </div>
       </div>
 
