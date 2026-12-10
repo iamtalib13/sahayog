@@ -1251,7 +1251,7 @@ function render_checklist(frm, template) {
 			let is_admin_dept = checklist_department === "admin" || checklist_department === "administration";
 			let review_tab_label = "Review Checklist";
 			let has_branch_checklist = (frm.doc.branch_is === "Existing" && (frm.doc.visited_by || has_branch_items));
-			let show_branch_tab = !is_admin_dept && has_branch_checklist;
+			let show_branch_tab = false; // Branch Checklist tab hidden for all checklists.
 			if (has_branch_checklist) {
 				review_tab_label = "Visiter checklist";
 			}
