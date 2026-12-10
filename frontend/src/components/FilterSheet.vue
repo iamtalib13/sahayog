@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import AppDatePicker from '../components/AppDatePicker.vue'
 import { ALL_STATES, stateLabel } from '../lib/travel'
 
 const props = defineProps<{
@@ -170,19 +171,19 @@ function applyFilters() {
             <div v-if="draftDate === 'custom'" class="mt-3.5 grid grid-cols-2 gap-3">
               <div>
                 <label class="text-[12px] text-[#6C7B7B]">From</label>
-                <input
+                <AppDatePicker
                   v-model="draftFrom"
-                  type="date"
-                  class="mt-1.5 h-12 w-full rounded-[12px] border border-[#E5ECEA] bg-white px-3 text-[13px] font-medium text-[#1D2C2C] focus:border-[#478384] focus:outline-none"
+                  class="mt-1.5"
+                  placeholder="From date"
                 />
               </div>
               <div>
                 <label class="text-[12px] text-[#6C7B7B]">To</label>
-                <input
+                <AppDatePicker
                   v-model="draftTo"
-                  type="date"
+                  class="mt-1.5"
                   :min="draftFrom || undefined"
-                  class="mt-1.5 h-12 w-full rounded-[12px] border border-[#E5ECEA] bg-white px-3 text-[13px] font-medium text-[#1D2C2C] focus:border-[#478384] focus:outline-none"
+                  placeholder="To date"
                 />
               </div>
             </div>
