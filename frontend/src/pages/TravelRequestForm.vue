@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, toast } from 'frappe-ui'
+import { Button, Checkbox, toast } from 'frappe-ui'
 import JourneyEditorSheet, { type JourneyDraft } from '../components/JourneyEditorSheet.vue'
 import AppDatePicker from '../components/AppDatePicker.vue'
 import AppSelect from '../components/AppSelect.vue'
@@ -577,14 +577,10 @@ function cancel() {
       <!-- Advance & Deviation Toggles -->
       <section class="space-y-2.5">
         <div class="rounded-[12px] bg-[#F5F8F7] p-3.5">
-          <label class="flex items-center justify-between text-[13px] font-medium text-[#1D2C2C]">
+          <div class="flex items-center justify-between text-[13px] font-medium text-[#1D2C2C]">
             <span>Travel advance required</span>
-            <input
-              v-model="form.advance_required"
-              type="checkbox"
-              class="h-4 w-4 rounded border-[#CBD3DE] text-[#3B7374] focus:ring-[#3B7374]"
-            />
-          </label>
+            <Checkbox v-model="form.advance_required" />
+          </div>
           <div v-if="form.advance_required" class="mt-3 grid grid-cols-2 gap-2.5">
             <input
               v-model="form.advance_amount"
@@ -603,14 +599,10 @@ function cancel() {
         </div>
 
         <div class="rounded-[12px] bg-[#F5F8F7] p-3.5">
-          <label class="flex items-center justify-between text-[13px] font-medium text-[#1D2C2C]">
+          <div class="flex items-center justify-between text-[13px] font-medium text-[#1D2C2C]">
             <span>Policy deviation requested</span>
-            <input
-              v-model="form.deviation_requested"
-              type="checkbox"
-              class="h-4 w-4 rounded border-[#CBD3DE] text-[#3B7374] focus:ring-[#3B7374]"
-            />
-          </label>
+            <Checkbox v-model="form.deviation_requested" />
+          </div>
           <div v-if="form.deviation_requested" class="mt-3">
             <input
               v-model="form.deviation_reason"
