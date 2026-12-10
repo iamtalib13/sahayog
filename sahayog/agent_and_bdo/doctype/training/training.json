@@ -39,6 +39,7 @@
   "original_to_date",
   "original_start_time",
   "original_end_time",
+  "scheduled_dates",
   "additional_to",
   "additional_cc",
   "column_break_kvin",
@@ -317,6 +318,14 @@
    "fieldname": "original_end_time",
    "fieldtype": "Time",
    "label": "Original End Time",
+   "read_only": 1
+  },
+  {
+   "description": "Ordered actual training dates (JSON array of ISO dates). Blank for legacy / single-day records.",
+   "fieldname": "scheduled_dates",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Scheduled Training Dates",
    "read_only": 1
   },
   {
