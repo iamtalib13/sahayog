@@ -407,7 +407,7 @@ class BranchVisitReview(Document):
 			session_employee_data.get("sol_id")
 			or responsible_data.get("sol_id")
 			or branch_data.get("sol_id")
-			or self.branch_code
+			or self.get("branch_code")
 		)
 
 		dept_name = "Admin"
