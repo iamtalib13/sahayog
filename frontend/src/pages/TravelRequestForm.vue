@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, toast } from 'frappe-ui'
 import JourneyEditorSheet, { type JourneyDraft } from '../components/JourneyEditorSheet.vue'
+import AppSelect from '../components/AppSelect.vue'
 import { formatCurrency, formatDate, toTitleCase } from '../lib/format'
 import {
   createTravelRequest,
@@ -428,38 +429,25 @@ function cancel() {
       <section class="space-y-4">
         <div>
           <label class="text-[13px] font-medium text-[#6C7B7B]">Travel purpose *</label>
-          <div class="relative mt-1.5">
-            <select
-              v-model="form.purpose_of_travel"
-              class="h-12 w-full appearance-none rounded-[12px] bg-[#F5F8F7] px-3.5 pr-9 text-[15px] font-medium text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#478384]"
-            >
-              <option value="" disabled>Select travel purpose</option>
-              <option v-for="purpose in purposeOptions" :key="purpose" :value="purpose">
-                {{ purpose }}
-              </option>
-            </select>
-            <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-[#6C7B7B]">
-              ⌄
-            </span>
-          </div>
+          <AppSelect
+            v-model="form.purpose_of_travel"
+            class="mt-1.5"
+            trigger-variant="mobile"
+            :options="purposeOptions"
+            placeholder="Select travel purpose"
+          />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="text-[13px] font-medium text-[#6C7B7B]">Travel type</label>
-            <div class="relative mt-1.5">
-              <select
-                v-model="form.travel_type"
-                class="h-12 w-full appearance-none rounded-[12px] bg-[#F5F8F7] px-3.5 pr-8 text-[15px] font-medium text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#478384]"
-              >
-                <option v-for="type in TRAVEL_TYPES" :key="type" :value="type">
-                  {{ type }}
-                </option>
-              </select>
-              <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#6C7B7B]">
-                ⌄
-              </span>
-            </div>
+            <AppSelect
+              v-model="form.travel_type"
+              class="mt-1.5"
+              trigger-variant="mobile"
+              :options="TRAVEL_TYPES"
+              placeholder="Travel type"
+            />
           </div>
 
           <div>
@@ -728,45 +716,24 @@ function cancel() {
               <label class="text-[11px] font-medium text-[#172B4D]">
                 Purpose of travel *
               </label>
-              <div class="relative mt-1">
-                <select
-                  v-model="form.purpose_of_travel"
-                  :class="compactInput"
-                  class="appearance-none pr-7"
-                >
-                  <option value="" disabled>Select purpose</option>
-                  <option
-                    v-for="purpose in purposeOptions"
-                    :key="purpose"
-                    :value="purpose"
-                  >
-                    {{ purpose }}
-                  </option>
-                </select>
-                <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#68778D]">
-                  ⌄
-                </span>
-              </div>
+              <AppSelect
+                v-model="form.purpose_of_travel"
+                class="mt-1"
+                :options="purposeOptions"
+                placeholder="Select purpose"
+              />
             </div>
 
             <div>
               <label class="text-[11px] font-medium text-[#172B4D]">
                 Travel type *
               </label>
-              <div class="relative mt-1">
-                <select
-                  v-model="form.travel_type"
-                  :class="compactInput"
-                  class="appearance-none pr-7"
-                >
-                  <option v-for="type in TRAVEL_TYPES" :key="type" :value="type">
-                    {{ type }}
-                  </option>
-                </select>
-                <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#68778D]">
-                  ⌄
-                </span>
-              </div>
+              <AppSelect
+                v-model="form.travel_type"
+                class="mt-1"
+                :options="TRAVEL_TYPES"
+                placeholder="Travel type"
+              />
             </div>
 
             <div>
@@ -861,12 +828,11 @@ function cancel() {
                   :min="leg.departure_date || undefined"
                   :class="compactInput"
                 />
-                <select v-model="leg.mode_of_travel" :class="compactInput">
-                  <option value="" disabled>Mode</option>
-                  <option v-for="mode in MODES_OF_TRAVEL" :key="mode" :value="mode">
-                    {{ mode }}
-                  </option>
-                </select>
+                <AppSelect
+                  v-model="leg.mode_of_travel"
+                  :options="MODES_OF_TRAVEL"
+                  placeholder="Mode"
+                />
                 <input
                   v-model="leg.estimated_cost"
                   type="number"
@@ -1035,16 +1001,12 @@ function cancel() {
                 </div>
                 <div>
                   <label class="text-[11px] font-medium text-gray-700">Mode *</label>
-                  <select
+                  <AppSelect
                     v-model="leg.mode_of_travel"
-                    :class="compactInput"
                     class="mt-1"
-                  >
-                    <option value="" disabled>Select</option>
-                    <option v-for="mode in MODES_OF_TRAVEL" :key="mode" :value="mode">
-                      {{ mode }}
-                    </option>
-                  </select>
+                    :options="MODES_OF_TRAVEL"
+                    placeholder="Select"
+                  />
                 </div>
                 <div>
                   <label class="text-[11px] font-medium text-gray-700">Est. cost</label>
