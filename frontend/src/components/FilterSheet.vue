@@ -174,6 +174,7 @@ function applyFilters() {
                 <AppDatePicker
                   v-model="draftFrom"
                   class="mt-1.5"
+                  trigger-variant="mobile"
                   placeholder="From date"
                 />
               </div>
@@ -182,6 +183,7 @@ function applyFilters() {
                 <AppDatePicker
                   v-model="draftTo"
                   class="mt-1.5"
+                  trigger-variant="mobile"
                   :min="draftFrom || undefined"
                   placeholder="To date"
                 />
