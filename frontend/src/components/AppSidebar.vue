@@ -34,20 +34,20 @@ function isActive(item: NavItem): boolean {
   />
 
   <aside
-    class="fixed inset-y-0 left-0 z-40 hidden w-[232px] shrink-0 flex-col border-r border-[#E5EAF1] bg-white transition-transform duration-200 md:flex lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+    class="fixed inset-y-0 left-0 z-40 hidden w-[232px] shrink-0 flex-col border-r border-[#E5ECEA] bg-white transition-transform duration-200 md:flex lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
     :class="open ? 'translate-x-0' : '-translate-x-full'"
   >
     <div class="px-6 pb-4 pt-[26px]">
-      <p class="text-[18px] font-bold leading-[22px] tracking-[0.01em] text-[#172B4D]">
+      <p class="text-[18px] font-bold leading-[22px] tracking-[0.01em] text-[#1D2C2C]">
         SAHAYOG
       </p>
-      <p class="mt-[6px] text-[10px] font-medium uppercase leading-[12px] tracking-[0.08em] text-[#68778D]">
+      <p class="mt-[6px] text-[10px] font-medium uppercase leading-[12px] tracking-[0.08em] text-[#6C7B7B]">
         Travel desk
       </p>
     </div>
 
     <nav class="px-3">
-      <p class="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#68778D]">
+      <p class="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#6C7B7B]">
         Workspace
       </p>
       <RouterLink
@@ -57,8 +57,8 @@ function isActive(item: NavItem): boolean {
         class="mb-[6px] flex h-[42px] items-center gap-3 rounded-[7px] px-3 text-[13px] leading-4 transition-colors"
         :class="
           isActive(item)
-            ? 'bg-[#EFF5FF] font-semibold text-[#2563EB]'
-            : 'font-medium text-[#68778D] hover:bg-[#F8FAFC]'
+            ? 'bg-[#EAF2F1] font-semibold text-[#3B7374]'
+            : 'font-medium text-[#6C7B7B] hover:bg-[#F5F8F7]'
         "
         @click="$emit('close')"
       >
@@ -117,16 +117,16 @@ function isActive(item: NavItem): boolean {
     </nav>
 
     <div class="mt-auto px-4 pb-4 pt-6">
-      <div class="rounded-lg bg-[#F8FAFC] px-3.5 py-4">
-        <p class="text-[12px] font-semibold leading-[15px] text-[#172B4D]">
+      <div class="rounded-lg bg-[#F5F8F7] px-3.5 py-4">
+        <p class="text-[12px] font-semibold leading-[15px] text-[#1D2C2C]">
           Travel with confidence
         </p>
-        <p class="mt-1.5 text-[11px] leading-[13px] text-[#68778D]">
+        <p class="mt-1.5 text-[11px] leading-[13px] text-[#6C7B7B]">
           Review the company's travel policy before submitting a request.
         </p>
         <a
           href="/app/travel-request"
-          class="mt-4 inline-flex min-h-[40px] items-center gap-1 py-2 text-[11px] font-medium leading-[13px] text-[#2563EB] hover:underline"
+          class="mt-4 inline-flex min-h-[40px] items-center gap-1 py-2 text-[11px] font-medium leading-[13px] text-[#3B7374] hover:underline"
         >
           View travel requests <span aria-hidden="true">↗</span>
         </a>
@@ -134,7 +134,7 @@ function isActive(item: NavItem): boolean {
 
       <a
         href="/app"
-        class="mt-4 flex min-h-[44px] items-center gap-3 px-2 py-1 text-[12px] leading-[15px] text-[#68778D] hover:text-[#172B4D]"
+        class="mt-4 flex min-h-[44px] items-center gap-3 px-2 py-1 text-[12px] leading-[15px] text-[#6C7B7B] hover:text-[#1D2C2C]"
       >
         <svg
           viewBox="0 0 18 18"
@@ -151,7 +151,7 @@ function isActive(item: NavItem): boolean {
         Help &amp; support
       </a>
 
-      <p class="mt-3 pl-2 text-[10px] leading-[12px] text-[#8A97A8]">
+      <p class="mt-3 pl-2 text-[10px] leading-[12px] text-[#8A9797]">
         © 2026 Sahayog
       </p>
     </div>
