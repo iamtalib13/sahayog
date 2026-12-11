@@ -90,15 +90,13 @@ class BranchVisitReview(Document):
 			employee = frappe.db.get_value(
 				"Employee",
 				visitor_employee,
-				["employee_name", "company_email", "user_id"],
+				["employee_name", "company_email"],
 				as_dict=True,
 			)
 			if not employee:
 				return
 
-			recipient = employee.company_email or None
-			if not recipient and employee.user_id and "@" in employee.user_id:
-				recipient = employee.user_id
+			recipient = (employee.company_email or "").strip() or None
 			if not recipient:
 				frappe.log_error(
 					title="Branch Visit Review visitor email missing",
