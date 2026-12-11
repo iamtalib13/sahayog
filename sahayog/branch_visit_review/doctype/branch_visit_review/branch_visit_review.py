@@ -383,29 +383,22 @@ class BranchVisitReview(Document):
 			else None
 		) or {}
 
-		session_ready = session_employee and all(session_employee_data.get(field) for field in employee_fields)
-		responsible_ready = employee and all(responsible_data.get(field) for field in employee_fields)
-		if session_ready:
-			ticket_employee = session_employee
-		elif responsible_ready:
-			ticket_employee = employee
-		else:
-			ticket_employee = session_employee or employee
+		ticket_employee = employee or session_employee
 
 		designation = (
-			session_employee_data.get("designation")
-			or responsible_data.get("designation")
+			responsible_data.get("designation")
+			or session_employee_data.get("designation")
 			or self.department
 		)
 		branch = (
-			session_employee_data.get("branch")
-			or responsible_data.get("branch")
+			responsible_data.get("branch")
+			or session_employee_data.get("branch")
 			or branch_data.get("branch")
 			or self.branch
 		)
 		sol_id = (
-			session_employee_data.get("sol_id")
-			or responsible_data.get("sol_id")
+			responsible_data.get("sol_id")
+			or session_employee_data.get("sol_id")
 			or branch_data.get("sol_id")
 			or self.get("branch_code")
 		)
