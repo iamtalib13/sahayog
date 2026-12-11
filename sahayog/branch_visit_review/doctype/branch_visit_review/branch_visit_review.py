@@ -310,7 +310,20 @@ class BranchVisitReview(Document):
 			return
 
 		for row in self.action_items:
-			if not row.action_item or row.sahayog_ticket:
+			if not row.action_item:
+				continue
+
+			# Do not trust only the in-memory/payload value: if this row
+			# already got a ticket in a previous save, its sahayog_ticket
+			# may be missing from a stale client payload. Always re-read
+			# the saved value and skip rows that already have a ticket.
+			if row.name and frappe.db.exists(row.doctype, row.name):
+				saved_ticket = frappe.db.get_value(row.doctype, row.name, "sahayog_ticket")
+				if saved_ticket:
+					row.sahayog_ticket = saved_ticket
+					continue
+
+			if row.sahayog_ticket:
 				continue
 			if not row.responsible:
 				continue
@@ -338,6 +351,16 @@ class BranchVisitReview(Document):
 				if not employee:
 					continue
 
+				# Ticket was already created for this action item but the
+				# link on this row is missing: relink it instead of
+				# creating a duplicate.
+				existing_ticket = self._find_existing_ticket_for_action(row, employee)
+				if existing_ticket:
+					if row.name:
+						frappe.db.set_value(row.doctype, row.name, "sahayog_ticket", existing_ticket, update_modified=False)
+					row.sahayog_ticket = existing_ticket
+					continue
+
 				ticket_name = self._make_sahayog_ticket(row, employee)
 				if ticket_name:
 					frappe.db.set_value(row.doctype, row.name, "sahayog_ticket", ticket_name)
@@ -347,6 +370,63 @@ class BranchVisitReview(Document):
 					title="Sahayog Ticket creation failed for Branch Visit Review action item",
 					message=frappe.get_traceback(),
 				)
+
+	def _find_existing_ticket_for_action(self, row, employee):
+		"""Find a Sahayog Ticket already created for this BVR action item.
+
+		Matches tickets created from this Branch Visit Review (source in
+		description) for the same action item text, assigned to the same
+		responsible employee, and not already linked to another action row.
+		"""
+		if not self.name or not row.action_item:
+			return None
+
+		import html as html_module
+
+		responsible_user = frappe.db.get_value("Employee", employee, "user_id") if employee else None
+		source_marker = f"<b>Source:</b> Branch Visit Review {self.name}"
+
+		linked_tickets = set(
+			frappe.get_all(
+				"Branch Visit Action Item",
+				filters={"parent": self.name},
+				pluck="sahayog_ticket",
+			)
+			or []
+		)
+		linked_tickets.discard(None)
+		linked_tickets.discard("")
+
+		for action_text in {row.action_item, html_module.escape(row.action_item)}:
+			escaped_text = (
+				action_text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+			)
+			candidates = frappe.db.sql(
+				"""
+				SELECT name, assigned_to
+				FROM `tabSahayog Ticket`
+				WHERE dept_name = %s
+				  AND ticket_type = %s
+				  AND description LIKE %s
+				  AND description LIKE %s
+				ORDER BY creation ASC
+				""",
+				[
+					"Admin",
+					"Branch Visit Review Queary",
+					f"%{source_marker}%",
+					f"{escaped_text}%",
+				],
+				as_dict=True,
+			)
+			for candidate in candidates:
+				if candidate.name in linked_tickets:
+					continue
+				if responsible_user and candidate.assigned_to and candidate.assigned_to != responsible_user:
+					continue
+				return candidate.name
+
+		return None
 
 	def _resolve_employee(self, responsible):
 		if not responsible:
