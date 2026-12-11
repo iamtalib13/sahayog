@@ -76,6 +76,65 @@ class BranchVisitReview(Document):
 		if self.is_admin_review() and (self.get("status") or "Draft") == "Draft":
 			self.status = "Pending from BM"
 
+	def on_submit(self):
+		self.send_pending_from_bm_email_to_visitor()
+
+	def send_pending_from_bm_email_to_visitor(self):
+		if (self.get("status") or "") != "Pending from BM":
+			return
+		if not self.get("visited_by"):
+			return
+
+		try:
+			visitor_employee = self._resolve_employee(self.get("visited_by")) or self.get("visited_by")
+			employee = frappe.db.get_value(
+				"Employee",
+				visitor_employee,
+				["employee_name", "company_email", "user_id"],
+				as_dict=True,
+			)
+			if not employee:
+				return
+
+			recipient = employee.company_email or None
+			if not recipient and employee.user_id and "@" in employee.user_id:
+				recipient = employee.user_id
+			if not recipient:
+				frappe.log_error(
+					title="Branch Visit Review visitor email missing",
+					message=f"No company_email for visited_by Employee {visitor_employee} on {self.name}",
+				)
+				return
+
+			branch_name = self.get("branch_name") or self.branch or ""
+			visit_date = frappe.utils.format_date(self.visit_date) if self.get("visit_date") else ""
+			doc_url = frappe.utils.get_url(f"/app/branch-visit-review/{self.name}")
+			visitor_name = employee.employee_name or visitor_employee
+
+			frappe.sendmail(
+				recipients=[recipient],
+				subject=_("Branch Visit Review {0} submitted — Pending from BM").format(self.name),
+				message=f"""
+					<div>
+						<p>Dear {visitor_name},</p>
+						<p>Branch Visit Review <b>{self.name}</b> has been submitted and is now
+						<b>Pending from BM</b>.</p>
+						<p>
+							Branch: {branch_name}<br>
+							Visit Date: {visit_date}<br>
+							Visited By: {visitor_name}<br>
+							Status: Pending from BM
+						</p>
+						<p><a href="{doc_url}">View Branch Visit Review</a></p>
+					</div>
+				""",
+			)
+		except Exception:
+			frappe.log_error(
+				title="Branch Visit Review visitor email failed",
+				message=frappe.get_traceback(),
+			)
+
 	def validate_signoffs_before_submit(self):
 		"""For non-admin reviews, both sign-offs are required before submission.
 		For admin reviews, sign-offs are checked at the Pending from BM → Pending from CFO transition instead."""
