@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Dialog } from 'frappe-ui'
 import type { TravelRequestRow } from '../lib/travel'
+import MobileRequestDetails from './MobileRequestDetails.vue'
 import TravelDetailsPanel from './TravelDetailsPanel.vue'
 
 const props = defineProps<{
@@ -17,6 +18,23 @@ function close() {
   emit('update:open', false)
 }
 
+// frappe-ui's Dialog renders through a portal, so a parent `hidden md:block`
+// wrapper does not keep it off the mobile screen. Track the breakpoint and
+// mount the right presentation instead of rendering both.
+const isDesktop = ref(false)
+let desktopQuery: MediaQueryList | null = null
+
+function syncDesktop() {
+  isDesktop.value = desktopQuery?.matches ?? false
+}
+
+onMounted(() => {
+  if (typeof window === 'undefined') return
+  desktopQuery = window.matchMedia('(min-width: 768px)')
+  syncDesktop()
+  desktopQuery.addEventListener('change', syncDesktop)
+})
+
 watch(
   () => props.open,
   (isOpen) => {
@@ -29,12 +47,13 @@ onBeforeUnmount(() => {
   if (typeof document !== 'undefined') {
     document.body.style.overflow = ''
   }
+  desktopQuery?.removeEventListener('change', syncDesktop)
 })
 </script>
 
 <template>
   <!-- Desktop: standard Frappe UI Dialog -->
-  <div class="hidden md:block">
+  <div v-if="isDesktop">
     <Dialog
       :open="open"
       :title="request?.name || 'Travel details'"
@@ -45,7 +64,8 @@ onBeforeUnmount(() => {
     </Dialog>
   </div>
 
-  <!-- Mobile: Frappe HR style slide-up Bottom Sheet -->
+  <!-- Mobile: full-screen request details / manager review, matching the app's
+       Figma reference screens. -->
   <Teleport to="body">
     <Transition
       enter-active-class="transition duration-200 ease-out"
@@ -56,29 +76,12 @@ onBeforeUnmount(() => {
       leave-to-class="opacity-0"
     >
       <div
-        v-if="open && request"
-        class="fixed inset-0 z-50 flex items-end bg-[#1D2C2C]/35 md:hidden"
+        v-if="!isDesktop && open && request"
+        class="fixed inset-0 z-50 bg-white md:hidden"
         role="dialog"
         aria-modal="true"
-        @click.self="close"
       >
-        <div
-          class="flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white pb-[max(20px,env(safe-area-inset-bottom))] pt-2.5 shadow-2xl"
-        >
-          <!-- Drag handle -->
-          <div class="flex justify-center pb-3">
-            <span class="h-1 w-[41px] rounded-[2px] bg-[#D7DDE5]" />
-          </div>
-
-          <div class="flex-1 overflow-y-auto">
-            <TravelDetailsPanel
-              :request="request"
-              plain
-              closable
-              @close="close"
-            />
-          </div>
-        </div>
+        <MobileRequestDetails :request="request" @close="close" />
       </div>
     </Transition>
   </Teleport>
