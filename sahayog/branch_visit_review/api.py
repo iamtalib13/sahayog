@@ -152,3 +152,86 @@ def can_user_edit_visit_details(visited_by=None):
 @frappe.whitelist()
 def get_visit_details_designations():
     return list(VISIT_DETAILS_DESIGNATIONS)
+
+
+def auto_assign_bvr_ticket_on_stage_date():
+    """Nightly (10 PM) job: move BVR Sahayog Tickets to the due stage handler.
+
+    For every open BVR Sahayog Ticket, find its latest Ticket Status Log
+    stage whose stage_tat_date is today or earlier and, when that stage's
+    handled-by employee differs from the current assignee, update
+    assigned_to to that employee's user and log the auto-assignment.
+    Returns the number of tickets reassigned.
+    """
+    if not frappe.db.exists("DocType", "Ticket Status Log"):
+        return 0
+    if not frappe.db.has_column("Ticket Status Log", "stage_tat_date"):
+        return 0
+    if not frappe.db.has_column("Ticket Status Log", "handled_by_employee"):
+        return 0
+
+    today = frappe.utils.getdate()
+    tickets = frappe.get_all(
+        "Sahayog Ticket",
+        filters={
+            "dept_name": "Admin",
+            "ticket_type": "Branch Visit Review Queary",
+            "status": ["in", ["Open", "In-Progress"]],
+        },
+        fields=["name", "status", "assigned_to"],
+        limit_page_length=0,
+    )
+
+    updated = 0
+    for ticket in tickets:
+        stages = frappe.get_all(
+            "Ticket Status Log",
+            filters={
+                "parent": ticket.name,
+                "parenttype": "Sahayog Ticket",
+                "parentfield": "status_log",
+                "stage_tat_date": ["<=", today],
+                "handled_by_employee": ["is", "set"],
+            },
+            fields=["stage", "stage_tat_date", "handled_by_employee"],
+            order_by="stage_tat_date desc, idx desc",
+            limit=1,
+        )
+        if not stages:
+            continue
+
+        stage = stages[0]
+        stage_user = frappe.db.get_value("Employee", stage.handled_by_employee, "user_id")
+        if not stage_user or stage_user == ticket.assigned_to:
+            continue
+
+        frappe.db.set_value(
+            "Sahayog Ticket",
+            ticket.name,
+            {
+                "assigned_to": stage_user,
+                "assigned_to_name": frappe.db.get_value("User", stage_user, "full_name"),
+            },
+        )
+
+        frappe.get_doc(
+            {
+                "doctype": "Ticket Status Log",
+                "parent": ticket.name,
+                "parenttype": "Sahayog Ticket",
+                "parentfield": "status_log",
+                "idx": frappe.db.count("Ticket Status Log", {"parent": ticket.name}) + 1,
+                "stage": stage.stage,
+                "stage_tat_date": stage.stage_tat_date,
+                "handled_by_employee": stage.handled_by_employee,
+                "from_status": ticket.status,
+                "to_status": ticket.status,
+                "status_change_by": frappe.session.user or "Administrator",
+                "status_change_on": frappe.utils.now_datetime(),
+                "status_remark": f"Auto-assigned to {stage.stage} handler on stage TAT date",
+            }
+        ).insert(ignore_permissions=True)
+
+        updated += 1
+
+    return updated
