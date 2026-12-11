@@ -494,6 +494,11 @@ scheduler_events = {
         #     "sahayog.tasks.reset_auto_prepared_reports"
         # ],
 
+        # Run daily at 10:00 PM — auto-assign BVR Sahayog Tickets to due stage handler
+        "0 22 * * *": [
+            "sahayog.branch_visit_review.api.auto_assign_bvr_ticket_on_stage_date"
+        ],
+
         # Run daily at midnight — Sync District and State from Sahayog Branch
         # and auto-approve pending attendance corrections
         "0 0 * * *": [
