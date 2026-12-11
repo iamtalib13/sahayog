@@ -50,7 +50,7 @@ const emit = defineEmits<{
   height: 2.25rem;
   width: 100%;
   border-radius: 6px;
-  border: 1px solid #e5eaf1;
+  border: 1px solid #E5ECEA;
   background-color: #fff;
   padding-top: 0;
   padding-bottom: 0;
@@ -58,7 +58,7 @@ const emit = defineEmits<{
   padding-right: 1.75rem;
   font-size: 0.75rem;
   line-height: 15px;
-  color: #172b4d;
+  color: #1D2C2C;
 }
 .app-date-picker-mobile input {
   height: 3rem;
@@ -76,10 +76,10 @@ const emit = defineEmits<{
 .app-date-picker-mobile input::placeholder,
 .app-date-picker-compact input::placeholder,
 .app-date-picker input::placeholder {
-  color: #8a97a8;
+  color: #8A9797;
 }
 .app-date-picker input:hover {
-  border-color: #c9d3e0;
+  border-color: #C7D2D0;
 }
 .app-date-picker input:focus {
   border-color: #478384;
@@ -87,8 +87,8 @@ const emit = defineEmits<{
   box-shadow: 0 0 0 1px #478384;
 }
 .app-date-picker-compact input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 1px #2563eb;
+  border-color: #3B7374;
+  box-shadow: 0 0 0 1px #3B7374;
 }
 
 /* Keep the calendar popover inside the viewport on narrow screens. */
