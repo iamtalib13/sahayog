@@ -1,5 +1,47 @@
 @import 'frappe-ui/style.css';
 
+/* Sahayog travel brand palette. The mobile Figma screens use teal, while
+   frappe-ui's defaults are blue; remap the blue tokens so shared components
+   (buttons, links, focus rings, badges) stay on-brand on every breakpoint. */
+:root,
+[data-theme='light'] {
+  --surface-blue-1: #f5f8f7;
+  --surface-blue-2: #eaf2f1;
+  --surface-blue-3: #dcebe9;
+  --surface-blue-4: #c7dfdd;
+  --surface-blue-5: #8fbdba;
+  --surface-blue-6: #3b7374;
+  --surface-blue-7: #356c6d;
+  --surface-blue-8: #2f6263;
+  --surface-blue-9: #285758;
+  --surface-blue-10: #214a4b;
+
+  --ink-blue-1: #eaf2f1;
+  --ink-blue-2: #dcebe9;
+  --ink-blue-3: #c7dfdd;
+  --ink-blue-4: #8fbdba;
+  --ink-blue-5: #356c6d;
+  --ink-blue-6: #2f6263;
+  --ink-blue-7: #2a5a5b;
+  --ink-blue-8: #285758;
+  --ink-blue-9: #214a4b;
+  --ink-blue-10: #1a3b3c;
+  --ink-blue-link: #356c6d;
+
+  --outline-blue-1: #d7e4e2;
+  --outline-blue-2: #c9dcda;
+  --outline-blue-3: #b4cfcc;
+  --outline-blue-4: #9fc3c0;
+  --outline-blue-5: #8fbdba;
+  --outline-blue-6: #3b7374;
+  --outline-blue-7: #356c6d;
+  --outline-blue-8: #2f6263;
+  --outline-blue-9: #285758;
+  --outline-blue-10: #214a4b;
+
+  --focus-outline-blue: #3b7374;
+}
+
 html,
 body,
 #app {
@@ -22,7 +64,7 @@ body {
 @media (min-width: 768px) {
   html,
   body {
-    background-color: #f8fafc;
+    background-color: #f5f8f7;
   }
 }
 
