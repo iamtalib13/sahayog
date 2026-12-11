@@ -10724,6 +10724,59 @@
     </div>
   </div>
 
+  <!-- GL Account Create Modal -->
+  <div
+    v-if="showGLAccountCreateModal"
+    class="profile-modal-overlay"
+    @click.self="showGLAccountCreateModal = false"
+    style="z-index: 12000;"
+  >
+    <div class="profile-modal" style="width: 460px; max-width: 95vw;">
+      <div class="profile-modal-header">
+        <h3 style="margin:0;">New GL Account</h3>
+        <button class="profile-close" @click="showGLAccountCreateModal = false">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="profile-modal-body" style="padding: 24px;">
+        <div style="margin-bottom: 16px;">
+          <label class="form-label" style="margin-bottom: 6px;">GL No</label>
+          <input
+            type="text"
+            class="form-input"
+            v-model="glAccountForm.account_number"
+            placeholder="e.g. 100001390030001"
+          />
+        </div>
+        <div style="margin-bottom: 20px;">
+          <label class="form-label" style="margin-bottom: 6px;">Account Name</label>
+          <input
+            type="text"
+            class="form-input"
+            v-model="glAccountForm.account_name"
+            placeholder="e.g. Stationary-GL-1000-MAIN BRANCH"
+          />
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button
+            class="btn-create-inline"
+            style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color);"
+            @click="showGLAccountCreateModal = false"
+          >
+            Cancel
+          </button>
+          <button
+            class="btn-create-inline"
+            :disabled="creatingGLAccount"
+            @click="submitGLAccount()"
+          >
+            [[ creatingGLAccount ? 'Creating...' : 'Create' ]]
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Stock Entry History Modal -->
   <div
     v-if="showSEHistoryModal"
@@ -14319,6 +14372,9 @@
       seHistoryLoading: false,
       seHistoryDoc: null,
       receiveLossByItemCode: {},
+      showGLAccountCreateModal: false,
+      creatingGLAccount: false,
+      glAccountForm: { account_number: "", account_name: "" },
       showEmailPopup: false,
       emailPopupData: {
         title: '',
@@ -14466,6 +14522,8 @@
         },
         "GL Account": {
           doctype: "Account",
+          createDoctype: "Account",
+          createLabel: "GL Account",
           emptyIcon: "fa-sitemap",
           emptyTitle: "No accounts found",
           emptyMessage: "No chart of accounts entries available.",
@@ -17319,6 +17377,11 @@
       },
       handleCreate() {
         const doctype = this.currentView.createDoctype;
+        if (doctype === "Account") {
+          this.glAccountForm = { account_number: "", account_name: "" };
+          this.showGLAccountCreateModal = true;
+          return;
+        }
         if (doctype === "Employee Material Request") {
           this.showEMRCreateView = true;
           this.showEMRMoreDetails = false;
@@ -17551,6 +17614,73 @@
 
         const slug = doctype.toLowerCase().replace(/\s+/g, "-");
         window.location.href = `/app/${slug}/new`;
+      },
+
+      async submitGLAccount() {
+        const glNo = (this.glAccountForm.account_number || "").trim();
+        const accName = (this.glAccountForm.account_name || "").trim();
+        if (!glNo || !accName) {
+          frappe.msgprint("GL No and Account Name are required");
+          return;
+        }
+        this.creatingGLAccount = true;
+        try {
+          // Resolve company from existing accounts
+          let company = ((this.rows || []).find((r) => r.company) || {}).company || "";
+          if (!company) {
+            const c = await frappe.call({
+              method: "frappe.client.get_list",
+              args: { doctype: "Account", fields: ["company"], limit_page_length: 1 },
+            });
+            company = (c.message && c.message[0] && c.message[0].company) || "";
+          }
+          if (!company) {
+            frappe.msgprint("Company not found for Account");
+            return;
+          }
+
+          // Preferred parent group: Stock Assets
+          let parent = "";
+          const p1 = await frappe.call({
+            method: "frappe.client.get_value",
+            args: { doctype: "Account", filters: { account_name: "Stock Assets", company }, fieldname: "name" },
+          });
+          parent = (p1.message && p1.message.name) || "";
+          if (!parent) {
+            const p2 = await frappe.call({
+              method: "frappe.client.get_list",
+              args: { doctype: "Account", filters: { is_group: 1, company }, fields: ["name"], limit_page_length: 1 },
+            });
+            parent = (p2.message && p2.message[0] && p2.message[0].name) || "";
+          }
+          if (!parent) {
+            frappe.msgprint("Parent account not found");
+            return;
+          }
+
+          await frappe.call({
+            method: "frappe.client.insert",
+            args: {
+              doc: {
+                doctype: "Account",
+                account_name: accName,
+                account_number: glNo,
+                company,
+                parent_account: parent,
+                is_group: 0,
+              },
+            },
+          });
+          frappe.show_alert({ message: "GL Account created", indicator: "green" });
+          this.showGLAccountCreateModal = false;
+          this.glAccountForm = { account_number: "", account_name: "" };
+          await this.fetchData("Account");
+        } catch (e) {
+          console.error("GL Account create error", e);
+          frappe.msgprint(e.message || "Error creating GL Account");
+        } finally {
+          this.creatingGLAccount = false;
+        }
       },
 
       async submitAccess() {
