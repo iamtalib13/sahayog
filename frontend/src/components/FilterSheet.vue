@@ -134,7 +134,7 @@ function applyFilters() {
                   :class="
                     draftStatus === option.key
                       ? 'border-[#478384] bg-[#478384]'
-                      : 'border-[#CBD3DE] bg-white'
+                      : 'border-[#CBD6D4] bg-white'
                   "
                 >
                   <span
