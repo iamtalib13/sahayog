@@ -21,12 +21,8 @@ onMounted(() => loadTravel())
 
 <template>
   <FrappeUIProvider>
-    <!-- Standalone pages own their whole viewport (e.g. the mobile shell). -->
-    <RouterView v-if="route.meta.standalone" />
-
     <div
-      v-else
-      class="flex min-h-screen overflow-x-clip bg-white text-[#1D2C2C] antialiased md:bg-[#F5F8F7] md:text-[#1D2C2C]"
+      class="flex min-h-screen overflow-x-clip bg-white text-[#1D2C2C] antialiased md:bg-[#F5F8F7]"
     >
       <AppSidebar :open="navOpen" @close="navOpen = false" />
 
