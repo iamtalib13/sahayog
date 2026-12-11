@@ -38,7 +38,7 @@ const selectedLabel = computed(() => {
 })
 
 const compactTriggerClass =
-  'relative flex h-9 w-full items-center gap-2 rounded-[6px] border border-[#E5EAF1] bg-white px-2.5 pr-7 text-left text-[12px] leading-[15px] text-[#172B4D] transition-colors duration-150 hover:border-[#C9D3E0] focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50'
+  'relative flex h-9 w-full items-center gap-2 rounded-[6px] border border-[#E5ECEA] bg-white px-2.5 pr-7 text-left text-[12px] leading-[15px] text-[#1D2C2C] transition-colors duration-150 hover:border-[#C7D2D0] focus:border-[#3B7374] focus:outline-none focus:ring-1 focus:ring-[#3B7374] disabled:cursor-not-allowed disabled:opacity-50'
 
 const mobileTriggerClass =
   'relative flex h-12 w-full items-center gap-2 rounded-[12px] border border-[#E5ECEA] bg-[#F5F8F7] px-3.5 pr-9 text-left text-[14px] font-medium text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#478384]'
@@ -79,11 +79,11 @@ const attrs = useAttrs()
           >{{ selectedLabel }}</span>
           <span
             v-else
-            class="app-select-placeholder text-[#8A97A8]"
+            class="app-select-placeholder text-[#8A9797]"
           >{{ placeholder || 'Select option' }}</span>
         </span>
         <span
-          class="app-select-chevron pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#68778D]"
+          class="app-select-chevron pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#6C7B7B]"
         >
           ⌄
         </span>
