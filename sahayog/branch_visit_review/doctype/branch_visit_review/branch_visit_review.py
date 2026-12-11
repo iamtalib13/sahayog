@@ -247,6 +247,10 @@ class BranchVisitReview(Document):
 		if (self._is_admin_department_user() or self.is_visitor_user()) and self._only_visitor_input_changed():
 			return
 
+		# Branch Manager may edit only BM Remark / BM Checklist columns.
+		if self.is_branch_head_user() and self._only_bm_input_changed():
+			return
+
 		frappe.throw(
 			_("This Branch Visit Review has been submitted and cannot be edited at status '{0}'.").format(
 				self.status
@@ -260,20 +264,29 @@ class BranchVisitReview(Document):
 		)
 		return user_dept in ("Administration", "Admin")
 
-	def _only_visitor_input_changed(self):
-		"""True when the only changes vs the saved doc are visitor input
-		(response/observation on Review Responses rows)."""
-		if self.is_new():
+	@staticmethod
+	def _values_equal(a, b):
+		"""Browser saves arrive as JSON (strings) while the saved doc has
+		DB types (date/datetime/decimal objects). Compare normalized."""
+		import re
+		from datetime import date, datetime
+
+		def _norm(value):
+			if value is None:
+				return ""
+			if isinstance(value, bool):
+				return value
+			if isinstance(value, (date, datetime)):
+				return re.sub(r"\.0+$", "", str(value).strip())
+			if isinstance(value, str):
+				return re.sub(r"\.0+$", "", value.strip())
+			return value
+
+		if a == b:
 			return True
+		return _norm(a) == _norm(b) or str(_norm(a)) == str(_norm(b))
 
-		previous = self.get_doc_before_save()
-		if not previous:
-			# Outside a save flow _doc_before_save is not populated yet.
-			try:
-				previous = frappe.get_doc(self.doctype, self.name)
-			except frappe.DoesNotExistError:
-				return False
-
+	def _parent_fields_unchanged(self, previous):
 		ignored_parent_fields = {
 			"name", "owner", "creation", "modified", "modified_by",
 			"docstatus", "idx", "amended_from",
@@ -283,8 +296,32 @@ class BranchVisitReview(Document):
 				continue
 			if df.fieldname in ignored_parent_fields or df.get("fetch_from"):
 				continue
-			if previous.get(df.fieldname) != self.get(df.fieldname):
+			if not self._values_equal(previous.get(df.fieldname), self.get(df.fieldname)):
 				return False
+		return True
+
+	def _get_previous_doc_for_change_check(self):
+		previous = self.get_doc_before_save()
+		if not previous:
+			# Outside a save flow _doc_before_save is not populated yet.
+			try:
+				previous = frappe.get_doc(self.doctype, self.name)
+			except frappe.DoesNotExistError:
+				return None
+		return previous
+
+	def _only_visitor_input_changed(self):
+		"""True when the only changes vs the saved doc are visitor input
+		(response/observation on Review Responses rows)."""
+		if self.is_new():
+			return True
+
+		previous = self._get_previous_doc_for_change_check()
+		if not previous:
+			return False
+
+		if not self._parent_fields_unchanged(previous):
+			return False
 
 		def _rows_as_tuples(rows, fields):
 			return [
@@ -315,14 +352,99 @@ class BranchVisitReview(Document):
 		for row in (self.get("responses") or []):
 			previous_row = previous_by_name.get(getattr(row, "name", None))
 			if previous_row:
-				if any(previous_row.get(field) != row.get(field) for field in other_response_fields):
+				if any(not self._values_equal(previous_row.get(field), row.get(field)) for field in other_response_fields):
 					return False
 			else:
 				# Added row: only visitor input fields may carry values.
-				if any(row.get(field) for field in ("rating_score", "attachment", "admin_input", "review", "qty", "condition")):
+				if any(row.get(field) for field in ("rating_score", "attachment", "admin_input", "review", "qty")):
 					return False
 
 		return True
+
+	def _only_bm_input_changed(self):
+		"""True when the only changes vs the saved doc are BM input:
+		BM Observation (admin_input) and BM Remark (review) on Review
+		Responses rows, plus Raise Ticket action items from the BM
+		Checklist column. Parent fields and visitor input must be
+		unchanged, and no response rows may be removed."""
+		if self.is_new():
+			return False
+
+		previous = self._get_previous_doc_for_change_check()
+		if not previous:
+			return False
+
+		if not self._parent_fields_unchanged(previous):
+			return False
+
+		previous_by_name = {
+			row.name: row
+			for row in (previous.get("responses") or [])
+			if getattr(row, "name", None)
+		}
+		current_names = {
+			getattr(row, "name", None)
+			for row in (self.get("responses") or [])
+		}
+		if any(name not in current_names for name in previous_by_name):
+			return False
+
+		non_bm_response_fields = (
+			"category", "parameter_name", "response", "observation",
+			"rating_score", "attachment", "qty", "condition",
+		)
+		for row in (self.get("responses") or []):
+			previous_row = previous_by_name.get(getattr(row, "name", None))
+			if previous_row:
+				if any(not self._values_equal(previous_row.get(field), row.get(field)) for field in non_bm_response_fields):
+					return False
+			else:
+				# Added row: only BM input fields may carry values.
+				if any(row.get(field) for field in ("response", "observation", "rating_score", "attachment", "qty")):
+					return False
+
+		return True
+
+	def _bm_mismatch_detail(self):
+		"""First non-BM change found vs saved doc, for error diagnostics."""
+		previous = self._get_previous_doc_for_change_check()
+		if not previous:
+			return "no saved version found"
+
+		for df in self.meta.fields:
+			if df.fieldtype in ("Section Break", "Column Break", "Tab Break", "Table", "HTML"):
+				continue
+			if df.fieldname in ("name", "owner", "creation", "modified", "modified_by", "docstatus", "idx", "amended_from") or df.get("fetch_from"):
+				continue
+			if not self._values_equal(previous.get(df.fieldname), self.get(df.fieldname)):
+				return f"parent field {df.fieldname}: {previous.get(df.fieldname)!r} -> {self.get(df.fieldname)!r}"
+
+		previous_by_name = {
+			row.name: row
+			for row in (previous.get("responses") or [])
+			if getattr(row, "name", None)
+		}
+		current_names = {getattr(row, "name", None) for row in (self.get("responses") or [])}
+		for name in previous_by_name:
+			if name not in current_names:
+				return f"removed response row {name} ({previous_by_name[name].get('parameter_name')})"
+
+		non_bm_fields = (
+			"category", "parameter_name", "response", "observation",
+			"rating_score", "attachment", "qty", "condition",
+		)
+		for row in (self.get("responses") or []):
+			previous_row = previous_by_name.get(getattr(row, "name", None))
+			if previous_row:
+				for field in non_bm_fields:
+					if not self._values_equal(previous_row.get(field), row.get(field)):
+						return f"response[{row.get('parameter_name')}].{field}: {previous_row.get(field)!r} -> {row.get(field)!r}"
+			else:
+				for field in ("response", "observation", "rating_score", "attachment", "qty"):
+					if row.get(field):
+						return f"added row[{row.get('parameter_name')}].{field}={row.get(field)!r}"
+
+		return "unknown mismatch"
 
 	def validate_department_edit_access(self):
 		if self.department not in ("Administration", "Admin"):
@@ -343,6 +465,20 @@ class BranchVisitReview(Document):
 				return
 			frappe.throw(
 				_("Visitor can edit only visitor input on an Administration Branch Visit Review."),
+				frappe.PermissionError,
+			)
+
+		# Branch Manager may edit, but only BM input / BM Checklist columns.
+		if self.is_branch_head_user():
+			if self._only_bm_input_changed():
+				return
+			bm_detail = self._bm_mismatch_detail()
+			frappe.log_error(
+				title="BVR BM edit blocked mismatch",
+				message=f"Record: {self.name}\nUser: {user}\nMismatch: {bm_detail}",
+			)
+			frappe.throw(
+				_("Branch Manager can edit only BM Observation, BM Remark and BM Checklist columns on this Branch Visit Review. Changed: {0}").format(bm_detail),
 				frappe.PermissionError,
 			)
 
