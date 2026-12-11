@@ -995,7 +995,8 @@ function render_checklist(frm, template) {
 						let tlink = frappe.utils.get_form_link
 							? frappe.utils.get_form_link("Sahayog Ticket", linked.sahayog_ticket)
 							: "/app/sahayog-ticket/" + encodeURIComponent(linked.sahayog_ticket);
-						return "<a href='" + tlink + "' target='_blank' title='Sahayog Ticket'>" + bvr_escape(linked.sahayog_ticket) + "</a>";
+						let status_suffix = linked.status ? " (" + bvr_escape(linked.status) + ")" : "";
+						return "<a class='raise-ticket-link' data-ticket='" + bvr_escape(linked.sahayog_ticket) + "' href='" + tlink + "' target='_blank' title='Sahayog Ticket'>" + bvr_escape(linked.sahayog_ticket) + status_suffix + "</a>";
 					}
 
 					function build_checklist_section(items_subset, is_branch_tab) {
@@ -1299,6 +1300,19 @@ function render_checklist(frm, template) {
 			}
 
 			frm.fields_dict.checklist.$wrapper.html(tabs_html);
+
+			// Show actual Sahayog Ticket status in brackets after the ticket ID.
+			frm.fields_dict.checklist.$wrapper.find(".raise-ticket-link").each(function () {
+				let $link = $(this);
+				let ticket_name = $link.attr("data-ticket");
+				if (!ticket_name) return;
+				frappe.db.get_value("Sahayog Ticket", ticket_name, "status").then((r) => {
+					let ticket_status = r && r.message && r.message.status;
+					if (ticket_status) {
+						$link.text(ticket_name + " (" + ticket_status + ")");
+					}
+				});
+			});
 
 			if (show_branch_tab && frm.doc.visited_by) {
 				// verify visited_by has department; if not, revert to default
