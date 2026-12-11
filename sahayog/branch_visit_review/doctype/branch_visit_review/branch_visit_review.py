@@ -398,47 +398,102 @@ class BranchVisitReview(Document):
 			"custom_region",
 			"custom_district",
 		]
-		session_employee_data = (
-			frappe.db.get_value("Employee", session_employee, employee_fields, as_dict=True)
-			if session_employee
-			else None
-		) or {}
-		responsible_data = (
-			frappe.db.get_value("Employee", employee, employee_fields, as_dict=True)
-			if employee
-			else None
-		) or {}
-		branch_data = (
-			frappe.db.get_value("Sahayog Branch", self.branch, ["branch", "sol_id"], as_dict=True)
-			if self.branch
-			else None
-		) or {}
 
-		ticket_employee = employee or session_employee
+		def _employee_data(employee_name):
+			if not employee_name:
+				return {}
+			return (
+				frappe.db.get_value("Employee", employee_name, employee_fields, as_dict=True)
+				or {}
+			)
 
-		designation = (
-			responsible_data.get("designation")
-			or session_employee_data.get("designation")
-			or self.department
+		visited_by_employee = self._resolve_employee(self.get("visited_by")) if self.get("visited_by") else None
+
+		# Priority for ticket employee fields: employee selected as
+		# Responsible first, then the visitor, then the session employee.
+		candidate_names = []
+		for candidate in (employee, visited_by_employee, session_employee):
+			if candidate and candidate not in candidate_names:
+				candidate_names.append(candidate)
+
+		candidate_data = {name: _employee_data(name) for name in candidate_names}
+		ticket_employee = employee or visited_by_employee or session_employee
+
+		# Sahayog Ticket employee fields are fetch_from employee_id.*
+		# (without fetch_if_empty), so Frappe overwrites manually set
+		# values from ticket.employee_id during insert. Merge values
+		# field-by-field here, selected employee first.
+		def _merged(employee_field):
+			for candidate in candidate_names:
+				value = candidate_data.get(candidate, {}).get(employee_field)
+				if value:
+					return value
+			return None
+
+		employee_name = _merged("employee_name")
+		designation = _merged("designation")
+		emp_department = _merged("department")
+		division = _merged("custom_division")
+		branch = _merged("branch")
+		sol_id = _merged("sol_id")
+		zone = _merged("custom_zone")
+		region = _merged("custom_region")
+		district = _merged("custom_district")
+
+		branch_data = {}
+		if sol_id:
+			branch_data = (
+				frappe.db.get_value(
+					"Sahayog Branch",
+					{"sol_id": sol_id},
+					["branch", "sol_id", "district", "zone", "region"],
+					as_dict=True,
+				)
+				or {}
+			)
+		elif self.branch:
+			branch_data = (
+				frappe.db.get_value(
+					"Sahayog Branch",
+					self.branch,
+					["branch", "sol_id", "district", "zone", "region"],
+					as_dict=True,
+				)
+				or {}
+			)
+
+		designation = designation or self.get("department")
+		emp_department = emp_department or self.get("department")
+		branch = branch or branch_data.get("branch") or self.get("branch_name") or self.branch
+		sol_id = sol_id or branch_data.get("sol_id") or self.get("branch_code")
+		zone = zone or branch_data.get("zone") or self.get("zone")
+		region = region or branch_data.get("region") or self.get("region")
+		district = district or branch_data.get("district") or self.get("district")
+
+		# Whether ticket_employee alone has every mandatory field.
+		# If yes, normal insert works (fetch_from fills the same values).
+		# If no, merged values above would be wiped by fetch_from on
+		# insert, so links must be ignored to preserve them.
+		import re
+
+		ticket_employee_data = candidate_data.get(ticket_employee, {}) if ticket_employee else {}
+		mandatory_ticket_fields = {
+			"employee_name": "employee_name",
+			"designation": "designation",
+			"emp_department": "department",
+			"division": "custom_division",
+			"branch": "branch",
+			"sol_id": "sol_id",
+			"zone": "custom_zone",
+			"region": "custom_region",
+			"district": "custom_district",
+		}
+		if ticket_employee and re.match(r"^[A-Za-z]+\d+$", ticket_employee):
+			mandatory_ticket_fields.pop("sol_id", None)
+		ticket_employee_complete = bool(ticket_employee) and all(
+			ticket_employee_data.get(employee_field)
+			for employee_field in mandatory_ticket_fields.values()
 		)
-		branch = (
-			responsible_data.get("branch")
-			or session_employee_data.get("branch")
-			or branch_data.get("branch")
-			or self.branch
-		)
-		sol_id = (
-			responsible_data.get("sol_id")
-			or session_employee_data.get("sol_id")
-			or branch_data.get("sol_id")
-			or self.get("branch_code")
-		)
-		employee_name = responsible_data.get("employee_name") or session_employee_data.get("employee_name")
-		emp_department = responsible_data.get("department") or session_employee_data.get("department") or self.department
-		division = responsible_data.get("custom_division") or session_employee_data.get("custom_division")
-		zone = responsible_data.get("custom_zone") or session_employee_data.get("custom_zone") or self.zone
-		region = responsible_data.get("custom_region") or session_employee_data.get("custom_region") or self.region
-		district = responsible_data.get("custom_district") or session_employee_data.get("custom_district") or self.district
 
 		dept_name = "Admin"
 		ticket_type = "Branch Visit Review Queary"
@@ -485,7 +540,13 @@ class BranchVisitReview(Document):
 			ticket_data["district"] = district
 
 		ticket = frappe.get_doc(ticket_data)
-		ticket.insert(ignore_permissions=True)
+		if ticket_employee_complete:
+			ticket.insert(ignore_permissions=True)
+		else:
+			# Preserve merged employee values: without this, fetch_from
+			# employee_id.* overwrites them with the selected employee's
+			# empty values and Sahayog Ticket validation fails.
+			ticket.insert(ignore_permissions=True, ignore_links=True)
 		if frappe.db.has_column("Sahayog Ticket", "tat"):
 			frappe.db.set_value("Sahayog Ticket", ticket.name, "tat", tat_date, update_modified=False)
 		return ticket.name
