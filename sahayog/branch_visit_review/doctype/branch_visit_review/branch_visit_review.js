@@ -982,6 +982,22 @@ function render_checklist(frm, template) {
 					});
 					let show_branch_tab_flag = (frm.doc.branch_is === "Existing" && (frm.doc.visited_by || has_branch_items));
 
+					function raise_ticket_cell_html(parameter_name) {
+						let param = (parameter_name || "").toString().trim();
+						let linked = param
+							? (frm.doc.action_items || []).find(function (a) {
+									return a.sahayog_ticket && (a.action_item || "").toString().trim() === param;
+								})
+							: null;
+						if (!linked) {
+							return "<span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span>";
+						}
+						let tlink = frappe.utils.get_form_link
+							? frappe.utils.get_form_link("Sahayog Ticket", linked.sahayog_ticket)
+							: "/app/sahayog-ticket/" + encodeURIComponent(linked.sahayog_ticket);
+						return "<a href='" + tlink + "' target='_blank' title='Sahayog Ticket'>" + bvr_escape(linked.sahayog_ticket) + "</a>";
+					}
+
 					function build_checklist_section(items_subset, is_branch_tab) {
 						let html = "";
 						if (!items_subset || items_subset.length === 0) return html;
@@ -1066,7 +1082,7 @@ function render_checklist(frm, template) {
 									}
 									html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
 								}
-								html += "<td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
+								html += "<td class='raise-ticket-cell' style='text-align:center;width:100px;'>" + raise_ticket_cell_html(row.parameter_name) + "</td><td style='width:36px;'></td></tr>";
 								sr++;
 							});
 							html += "</tbody></table>";
@@ -1127,7 +1143,7 @@ function render_checklist(frm, template) {
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
 							}
-							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
+							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'>" + raise_ticket_cell_html(resp.parameter_name) + "</td><td style='width:36px;'></td></tr>";
 							sr++;
 							all_items.push(resp);
 						});
