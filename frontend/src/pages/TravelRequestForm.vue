@@ -71,7 +71,7 @@ const isEdit = computed(() => !!editingName.value)
 const editable = ref(true)
 
 const compactInput =
-  'h-9 w-full rounded-[6px] border border-[#E5EAF1] bg-white px-2.5 text-[12px] leading-[15px] text-[#172B4D] placeholder:text-[#8A97A8] focus:border-[#2563EB] focus:outline-none'
+  'h-9 w-full rounded-[6px] border border-[#E5ECEA] bg-white px-2.5 text-[12px] leading-[15px] text-[#1D2C2C] placeholder:text-[#8A9797] focus:border-[#3B7374] focus:outline-none'
 
 const form = reactive({
   travel_type: 'Domestic',
@@ -660,27 +660,27 @@ function cancel() {
   <!-- Desktop / Tablet: Compact Single-Screen Layout -->
   <div class="mx-auto hidden w-full max-w-[1260px] px-4 pb-6 pt-5 md:block sm:px-6 lg:px-8">
     <!-- Slim Desktop Title + Employee Meta Strip (zero wasted vertical space) -->
-    <div class="hidden items-center justify-between gap-4 border-b border-[#E5EAF1] pb-3 md:flex">
-      <h1 class="text-[20px] font-semibold leading-6 text-[#172B4D]">
+    <div class="hidden items-center justify-between gap-4 border-b border-[#E5ECEA] pb-3 md:flex">
+      <h1 class="text-[20px] font-semibold leading-6 text-[#1D2C2C]">
         {{ isEdit ? 'Edit travel request' : 'New travel request' }}
       </h1>
 
       <div class="flex flex-wrap items-center gap-2 text-[11px]">
-        <span class="rounded-md border border-[#E5EAF1] bg-white px-2.5 py-1 text-[#172B4D]">
-          <span class="text-[#68778D]">Employee:</span>
+        <span class="rounded-md border border-[#E5ECEA] bg-white px-2.5 py-1 text-[#1D2C2C]">
+          <span class="text-[#6C7B7B]">Employee:</span>
           <strong class="ml-1 font-medium">{{ employeeName || '—' }}</strong>
-          <span v-if="employeeId" class="ml-1 text-[#68778D]">({{ employeeId }})</span>
+          <span v-if="employeeId" class="ml-1 text-[#6C7B7B]">({{ employeeId }})</span>
         </span>
-        <span class="rounded-md border border-[#E5EAF1] bg-white px-2.5 py-1 text-[#172B4D]">
-          <span class="text-[#68778D]">Dept:</span>
+        <span class="rounded-md border border-[#E5ECEA] bg-white px-2.5 py-1 text-[#1D2C2C]">
+          <span class="text-[#6C7B7B]">Dept:</span>
           <strong class="ml-1 font-medium">{{ department }}</strong>
         </span>
         <span
           class="rounded-md border px-2.5 py-1"
           :class="
             managerMissing
-              ? 'border-[#F6D5D5] bg-[#FDECEC] text-[#B42318]'
-              : 'border-[#E5EAF1] bg-white text-[#172B4D]'
+              ? 'border-[#F6D5D5] bg-[#FDECEC] text-[#B43930]'
+              : 'border-[#E5ECEA] bg-white text-[#1D2C2C]'
           "
         >
           <span class="opacity-75">Approver:</span>
@@ -692,7 +692,7 @@ function cancel() {
     <!-- Mobile Employee Info Banner -->
     <div
       v-if="employeeMissing || managerMissing"
-      class="mb-3 rounded-lg border border-[#F6D5D5] bg-[#FDECEC] px-3.5 py-2.5 text-xs text-[#B42318]"
+      class="mb-3 rounded-lg border border-[#F6D5D5] bg-[#FDECEC] px-3.5 py-2.5 text-xs text-[#B43930]"
     >
       {{
         employeeMissing
@@ -703,10 +703,10 @@ function cancel() {
 
     <div class="mt-1 space-y-3.5 md:mt-4">
       <!-- Compact Trip Metadata Card -->
-        <section class="rounded-lg bg-white p-4 md:border md:border-[#E5EAF1]">
+        <section class="rounded-lg bg-white p-4 md:border md:border-[#E5ECEA]">
           <div class="grid gap-3 md:grid-cols-3">
             <div>
-              <label class="text-[11px] font-medium text-[#172B4D]">
+              <label class="text-[11px] font-medium text-[#1D2C2C]">
                 Purpose of travel *
               </label>
               <AppSelect
@@ -718,7 +718,7 @@ function cancel() {
             </div>
 
             <div>
-              <label class="text-[11px] font-medium text-[#172B4D]">
+              <label class="text-[11px] font-medium text-[#1D2C2C]">
                 Travel type *
               </label>
               <AppSelect
@@ -730,7 +730,7 @@ function cancel() {
             </div>
 
             <div>
-              <label class="text-[11px] font-medium text-[#172B4D]">
+              <label class="text-[11px] font-medium text-[#1D2C2C]">
                 Trip remarks (optional)
               </label>
               <input
@@ -745,20 +745,20 @@ function cancel() {
         </section>
 
         <!-- Multi-Leg Travel Itinerary Card -->
-        <section class="rounded-lg bg-white p-4 md:border md:border-[#E5EAF1]">
+        <section class="rounded-lg bg-white p-4 md:border md:border-[#E5ECEA]">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <h2 class="text-[14px] font-semibold text-[#172B4D]">
+              <h2 class="text-[14px] font-semibold text-[#1D2C2C]">
                 Travel itinerary
               </h2>
-              <span class="rounded-full bg-[#EFF5FF] px-2 py-0.5 text-[10px] font-semibold text-[#2563EB]">
+              <span class="rounded-full bg-[#EAF2F1] px-2 py-0.5 text-[10px] font-semibold text-[#3B7374]">
                 {{ legs.length }} {{ legs.length === 1 ? 'leg' : 'legs' }}
               </span>
             </div>
 
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#2563EB] bg-[#EFF5FF] px-2.5 text-[11px] font-semibold text-[#2563EB] transition hover:bg-[#DCE8FF] active:scale-95"
+              class="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#3B7374] bg-[#EAF2F1] px-2.5 text-[11px] font-semibold text-[#3B7374] transition hover:bg-[#D7E9E8] active:scale-95"
               @click="addLeg"
             >
               <span>+ Add travel leg</span>
@@ -767,7 +767,7 @@ function cancel() {
 
           <div
             v-if="hasAirLeg"
-            class="mt-2.5 rounded-[6px] border border-[#F5DFB0] bg-[#FFF7E8] px-3 py-1.5 text-[11px] text-[#936416]"
+            class="mt-2.5 rounded-[6px] border border-[#F5DFB0] bg-[#FFF6DD] px-3 py-1.5 text-[11px] text-[#8D620C]"
           >
             Air travel requires Economy class on the lowest fare. Exceptions require policy deviation (COO approval).
           </div>
@@ -775,7 +775,7 @@ function cancel() {
           <!-- Desktop Compact Single-Row Table per Leg -->
           <div class="mt-3 hidden space-y-2 md:block">
             <div
-              class="grid grid-cols-[24px_1.15fr_1.15fr_126px_126px_104px_92px_auto] items-center gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#68778D]"
+              class="grid grid-cols-[24px_1.15fr_1.15fr_126px_126px_104px_92px_auto] items-center gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6C7B7B]"
             >
               <span>#</span>
               <span>Travel from *</span>
@@ -790,12 +790,12 @@ function cancel() {
             <div
               v-for="(leg, index) in legs"
               :key="leg.id"
-              class="rounded-[7px] border border-[#E5EAF1] bg-[#FAFBFD] p-2"
+              class="rounded-[7px] border border-[#E5ECEA] bg-[#F7FAF9] p-2"
             >
               <div
                 class="grid grid-cols-[24px_1.15fr_1.15fr_126px_126px_104px_92px_auto] items-center gap-2"
               >
-                <span class="text-center text-[11px] font-semibold text-[#68778D]">
+                <span class="text-center text-[11px] font-semibold text-[#6C7B7B]">
                   {{ index + 1 }}
                 </span>
                 <input
@@ -836,8 +836,8 @@ function cancel() {
                     class="inline-flex h-8 items-center gap-1 rounded-[6px] border px-2 text-[11px] font-medium transition"
                     :class="
                       leg.lodging_required
-                        ? 'border-[#2563EB] bg-[#EFF5FF] text-[#2563EB]'
-                        : 'border-[#E5EAF1] bg-white text-[#68778D] hover:text-[#172B4D]'
+                        ? 'border-[#3B7374] bg-[#EAF2F1] text-[#3B7374]'
+                        : 'border-[#E5ECEA] bg-white text-[#6C7B7B] hover:text-[#1D2C2C]'
                     "
                     title="Toggle hotel / lodging details"
                     @click="leg.lodging_required = !leg.lodging_required"
@@ -849,8 +849,8 @@ function cancel() {
                     class="inline-flex h-8 items-center rounded-[6px] border px-2 text-[11px] font-medium transition"
                     :class="
                       leg.showNotes || leg.other_details
-                        ? 'border-[#2563EB] bg-[#EFF5FF] text-[#2563EB]'
-                        : 'border-[#E5EAF1] bg-white text-[#68778D] hover:text-[#172B4D]'
+                        ? 'border-[#3B7374] bg-[#EAF2F1] text-[#3B7374]'
+                        : 'border-[#E5ECEA] bg-white text-[#6C7B7B] hover:text-[#1D2C2C]'
                     "
                     title="Add leg notes"
                     @click="leg.showNotes = !leg.showNotes"
@@ -860,7 +860,7 @@ function cancel() {
                   <button
                     type="button"
                     :disabled="legs.length <= 1"
-                    class="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E5EAF1] bg-white text-[#68778D] hover:border-[#F6D5D5] hover:bg-[#FDECEC] hover:text-[#B42318] disabled:cursor-not-allowed disabled:opacity-40"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E5ECEA] bg-white text-[#6C7B7B] hover:border-[#F6D5D5] hover:bg-[#FDECEC] hover:text-[#B43930] disabled:cursor-not-allowed disabled:opacity-40"
                     title="Remove leg"
                     @click="removeLeg(index)"
                   >
@@ -872,11 +872,11 @@ function cancel() {
               <!-- Expandable Lodging & Notes Sub-row (collapsed by default -> zero scroll) -->
               <div
                 v-if="leg.lodging_required || leg.showNotes"
-                class="mt-2 grid gap-2 border-t border-[#E5EAF1] pt-2 sm:grid-cols-4"
+                class="mt-2 grid gap-2 border-t border-[#E5ECEA] pt-2 sm:grid-cols-4"
               >
                 <template v-if="leg.lodging_required">
                   <div>
-                    <label class="text-[10px] font-medium text-[#68778D]">
+                    <label class="text-[10px] font-medium text-[#6C7B7B]">
                       Preferred area / hotel
                     </label>
                     <input
@@ -888,7 +888,7 @@ function cancel() {
                     />
                   </div>
                   <div>
-                    <label class="text-[10px] font-medium text-[#68778D]">
+                    <label class="text-[10px] font-medium text-[#6C7B7B]">
                       Check-in date
                     </label>
                     <AppDatePicker
@@ -898,7 +898,7 @@ function cancel() {
                     />
                   </div>
                   <div>
-                    <label class="text-[10px] font-medium text-[#68778D]">
+                    <label class="text-[10px] font-medium text-[#6C7B7B]">
                       Check-out date
                     </label>
                     <AppDatePicker
@@ -910,7 +910,7 @@ function cancel() {
                   </div>
                 </template>
                 <div :class="leg.lodging_required ? '' : 'sm:col-span-4'">
-                  <label class="text-[10px] font-medium text-[#68778D]">
+                  <label class="text-[10px] font-medium text-[#6C7B7B]">
                     Other details
                   </label>
                   <input
@@ -1011,7 +1011,7 @@ function cancel() {
                   <input
                     v-model="leg.lodging_required"
                     type="checkbox"
-                    class="h-4 w-4 rounded border-gray-300 text-blue-600"
+                    class="h-4 w-4 rounded border-gray-300 text-[#3B7374] focus:ring-[#3B7374]"
                   />
                   Hotel / Lodging required
                 </label>
@@ -1065,19 +1065,19 @@ function cancel() {
 
         <!-- Compact 2-Column Options Row (Advance + Policy Deviation) -->
         <div class="grid gap-3.5 md:grid-cols-2">
-          <section class="rounded-lg bg-white p-3.5 md:border md:border-[#E5EAF1]">
-            <label class="flex cursor-pointer items-center gap-2.5 text-[12px] font-medium text-[#172B4D]">
+          <section class="rounded-lg bg-white p-3.5 md:border md:border-[#E5ECEA]">
+            <label class="flex cursor-pointer items-center gap-2.5 text-[12px] font-medium text-[#1D2C2C]">
               <input
                 v-model="form.advance_required"
                 type="checkbox"
-                class="h-4 w-4 rounded border-[#E5EAF1] text-[#2563EB] focus:ring-[#2563EB]"
+                class="h-4 w-4 rounded border-[#E5ECEA] text-[#3B7374] focus:ring-[#3B7374]"
               />
               Travel advance required
             </label>
 
             <div v-if="form.advance_required" class="mt-3 grid gap-2.5 sm:grid-cols-2">
               <div>
-                <label class="text-[11px] font-medium text-[#172B4D]">
+                <label class="text-[11px] font-medium text-[#1D2C2C]">
                   Advance amount *
                 </label>
                 <input
@@ -1091,7 +1091,7 @@ function cancel() {
                 />
               </div>
               <div>
-                <label class="text-[11px] font-medium text-[#172B4D]">
+                <label class="text-[11px] font-medium text-[#1D2C2C]">
                   Justification *
                 </label>
                 <input
@@ -1105,18 +1105,18 @@ function cancel() {
             </div>
           </section>
 
-          <section class="rounded-lg bg-white p-3.5 md:border md:border-[#E5EAF1]">
-            <label class="flex cursor-pointer items-center gap-2.5 text-[12px] font-medium text-[#172B4D]">
+          <section class="rounded-lg bg-white p-3.5 md:border md:border-[#E5ECEA]">
+            <label class="flex cursor-pointer items-center gap-2.5 text-[12px] font-medium text-[#1D2C2C]">
               <input
                 v-model="form.deviation_requested"
                 type="checkbox"
-                class="h-4 w-4 rounded border-[#E5EAF1] text-[#2563EB] focus:ring-[#2563EB]"
+                class="h-4 w-4 rounded border-[#E5ECEA] text-[#3B7374] focus:ring-[#3B7374]"
               />
               Policy deviation requested
             </label>
 
             <div v-if="form.deviation_requested" class="mt-3">
-              <label class="text-[11px] font-medium text-[#172B4D]">
+              <label class="text-[11px] font-medium text-[#1D2C2C]">
                 Deviation reason *
               </label>
               <input
@@ -1132,17 +1132,17 @@ function cancel() {
 
         <div
           v-if="error"
-          class="rounded-[6px] border border-[#F6D5D5] bg-[#FDECEC] px-3.5 py-2.5 text-[12px] text-[#B42318]"
+          class="rounded-[6px] border border-[#F6D5D5] bg-[#FDECEC] px-3.5 py-2.5 text-[12px] text-[#B43930]"
         >
           {{ error }}
         </div>
 
         <!-- Desktop Compact Action Bar -->
-        <div class="hidden items-center justify-between gap-4 rounded-lg border border-[#E5EAF1] bg-white px-4 py-3 md:flex">
-          <div class="flex flex-wrap items-center gap-3 text-[12px] text-[#68778D]">
+        <div class="hidden items-center justify-between gap-4 rounded-lg border border-[#E5ECEA] bg-white px-4 py-3 md:flex">
+          <div class="flex flex-wrap items-center gap-3 text-[12px] text-[#6C7B7B]">
             <span>
               Total est. cost:
-              <strong class="ml-1 font-semibold text-[#172B4D]">
+              <strong class="ml-1 font-semibold text-[#1D2C2C]">
                 {{ formatCurrency(totalEstimatedCost) }}
               </strong>
             </span>
@@ -1151,7 +1151,7 @@ function cancel() {
           <div class="flex items-center gap-2.5">
             <button
               type="button"
-              class="inline-flex h-8 items-center rounded-[6px] px-3 text-[12px] font-medium text-[#68778D] hover:bg-[#F8FAFC] hover:text-[#172B4D]"
+              class="inline-flex h-8 items-center rounded-[6px] px-3 text-[12px] font-medium text-[#6C7B7B] hover:bg-[#F5F8F7] hover:text-[#1D2C2C]"
               @click="cancel"
             >
               Cancel
