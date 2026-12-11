@@ -387,7 +387,17 @@ class BranchVisitReview(Document):
 		)
 		responsible_user = frappe.db.get_value("Employee", employee, "user_id")
 
-		employee_fields = ["designation", "branch", "sol_id"]
+		employee_fields = [
+			"employee_name",
+			"designation",
+			"department",
+			"custom_division",
+			"branch",
+			"sol_id",
+			"custom_zone",
+			"custom_region",
+			"custom_district",
+		]
 		session_employee_data = (
 			frappe.db.get_value("Employee", session_employee, employee_fields, as_dict=True)
 			if session_employee
@@ -423,6 +433,12 @@ class BranchVisitReview(Document):
 			or branch_data.get("sol_id")
 			or self.get("branch_code")
 		)
+		employee_name = responsible_data.get("employee_name") or session_employee_data.get("employee_name")
+		emp_department = responsible_data.get("department") or session_employee_data.get("department") or self.department
+		division = responsible_data.get("custom_division") or session_employee_data.get("custom_division")
+		zone = responsible_data.get("custom_zone") or session_employee_data.get("custom_zone") or self.zone
+		region = responsible_data.get("custom_region") or session_employee_data.get("custom_region") or self.region
+		district = responsible_data.get("custom_district") or session_employee_data.get("custom_district") or self.district
 
 		dept_name = "Admin"
 		ticket_type = "Branch Visit Review Queary"
@@ -449,12 +465,24 @@ class BranchVisitReview(Document):
 			"status": "Open",
 			"tat": tat_date,
 		}
+		if employee_name:
+			ticket_data["employee_name"] = employee_name
 		if designation:
 			ticket_data["designation"] = designation
+		if emp_department:
+			ticket_data["emp_department"] = emp_department
+		if division:
+			ticket_data["division"] = division
 		if branch:
 			ticket_data["branch"] = branch
 		if sol_id:
 			ticket_data["sol_id"] = sol_id
+		if zone:
+			ticket_data["zone"] = zone
+		if region:
+			ticket_data["region"] = region
+		if district:
+			ticket_data["district"] = district
 
 		ticket = frappe.get_doc(ticket_data)
 		ticket.insert(ignore_permissions=True)
