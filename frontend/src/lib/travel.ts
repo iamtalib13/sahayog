@@ -149,7 +149,35 @@ export interface EmployeeInfo {
   reports_to?: string
   user_id?: string
   image?: string
+  branch?: string
+  sahayog_branch?: string
+  custom_zone?: string
+  custom_region?: string
+  cell_number?: string
+  company_email?: string
+  personal_email?: string
+  prefered_email?: string
 }
+
+/** Employee fields shown on the profile and used by the reporting-manager lookup. */
+const EMPLOYEE_FIELDS = [
+  'name',
+  'employee_name',
+  'designation',
+  'department',
+  'company',
+  'reports_to',
+  'user_id',
+  'image',
+  'branch',
+  'sahayog_branch',
+  'custom_zone',
+  'custom_region',
+  'cell_number',
+  'company_email',
+  'personal_email',
+  'prefered_email',
+]
 
 export interface CalendarEvent {
   id: string
@@ -265,16 +293,7 @@ async function fetchTravel(): Promise<void> {
       call<EmployeeInfo[]>('frappe.client.get_list', {
         doctype: 'Employee',
         filters: { user_id: user },
-        fields: [
-          'name',
-          'employee_name',
-          'designation',
-          'department',
-          'company',
-          'reports_to',
-          'user_id',
-          'image',
-        ],
+        fields: EMPLOYEE_FIELDS,
         limit_page_length: 1,
       }).catch(() => []),
       call<Array<{ name: string }>>('frappe.client.get_list', {
@@ -444,16 +463,7 @@ export async function getEmployee(
   const rows = await call<EmployeeInfo[]>('frappe.client.get_list', {
     doctype: 'Employee',
     filters: { name },
-    fields: [
-      'name',
-      'employee_name',
-      'designation',
-      'department',
-      'company',
-      'reports_to',
-      'user_id',
-      'image',
-    ],
+    fields: EMPLOYEE_FIELDS,
     limit_page_length: 1,
   }).catch(() => [])
   return rows?.[0] || null
