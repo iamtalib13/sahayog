@@ -87,6 +87,7 @@ frappe.ui.form.on("Branch Visit Review", {
 		make_form_sidebar_collapsible(frm);
 		const is_admin = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
 		frm.set_df_property("status", "hidden", is_admin ? 0 : 1);
+		frm.set_df_property("template", "hidden", is_admin ? 0 : 1);
 		if (frappe.session.user !== "Administrator") {
 			frm.set_df_property("review_section", "hidden", 1);
 			frm.set_df_property("action_section", "hidden", 1);
@@ -982,6 +983,23 @@ function render_checklist(frm, template) {
 					});
 					let show_branch_tab_flag = (frm.doc.branch_is === "Existing" && (frm.doc.visited_by || has_branch_items));
 
+					function raise_ticket_cell_html(parameter_name) {
+						let param = (parameter_name || "").toString().trim();
+						let linked = param
+							? (frm.doc.action_items || []).find(function (a) {
+									return a.sahayog_ticket && (a.action_item || "").toString().trim() === param;
+								})
+							: null;
+						if (!linked) {
+							return "<span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span>";
+						}
+						let tlink = frappe.utils.get_form_link
+							? frappe.utils.get_form_link("Sahayog Ticket", linked.sahayog_ticket)
+							: "/app/sahayog-ticket/" + encodeURIComponent(linked.sahayog_ticket);
+						let status_suffix = linked.status ? " (" + bvr_escape(linked.status) + ")" : "";
+						return "<a class='raise-ticket-link' data-ticket='" + bvr_escape(linked.sahayog_ticket) + "' href='" + tlink + "' target='_blank' title='Sahayog Ticket'>" + bvr_escape(linked.sahayog_ticket) + status_suffix + "</a>";
+					}
+
 					function build_checklist_section(items_subset, is_branch_tab) {
 						let html = "";
 						if (!items_subset || items_subset.length === 0) return html;
@@ -1066,7 +1084,7 @@ function render_checklist(frm, template) {
 									}
 									html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
 								}
-								html += "<td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
+								html += "<td class='raise-ticket-cell' style='text-align:center;width:100px;'>" + raise_ticket_cell_html(row.parameter_name) + "</td><td style='width:36px;'></td></tr>";
 								sr++;
 							});
 							html += "</tbody></table>";
@@ -1127,7 +1145,7 @@ function render_checklist(frm, template) {
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
 							}
-							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'><span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span></td><td style='width:36px;'></td></tr>";
+							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'>" + raise_ticket_cell_html(resp.parameter_name) + "</td><td style='width:36px;'></td></tr>";
 							sr++;
 							all_items.push(resp);
 						});
@@ -1249,9 +1267,10 @@ function render_checklist(frm, template) {
 
 			let checklist_department = (frm.doc.department || "").toString().trim().toLowerCase();
 			let is_admin_dept = checklist_department === "admin" || checklist_department === "administration";
+			if (is_admin_dept) active_tab = "review";
 			let review_tab_label = "Review Checklist";
 			let has_branch_checklist = (frm.doc.branch_is === "Existing" && (frm.doc.visited_by || has_branch_items));
-			let show_branch_tab = !is_admin_dept && has_branch_checklist;
+			let show_branch_tab = false; // Branch Checklist tab hidden for all checklists.
 			if (has_branch_checklist) {
 				review_tab_label = "Visiter checklist";
 			}
@@ -1282,6 +1301,19 @@ function render_checklist(frm, template) {
 			}
 
 			frm.fields_dict.checklist.$wrapper.html(tabs_html);
+
+			// Show actual Sahayog Ticket status in brackets after the ticket ID.
+			frm.fields_dict.checklist.$wrapper.find(".raise-ticket-link").each(function () {
+				let $link = $(this);
+				let ticket_name = $link.attr("data-ticket");
+				if (!ticket_name) return;
+				frappe.db.get_value("Sahayog Ticket", ticket_name, "status").then((r) => {
+					let ticket_status = r && r.message && r.message.status;
+					if (ticket_status) {
+						$link.text(ticket_name + " (" + ticket_status + ")");
+					}
+				});
+			});
 
 			if (show_branch_tab && frm.doc.visited_by) {
 				// verify visited_by has department; if not, revert to default

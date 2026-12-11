@@ -31,7 +31,7 @@ website_route_rules = [
 # ------------------
 
 # include js, css files in header of desk.html
-app_include_css = "/assets/sahayog/css/disciplinary_case.css"
+app_include_css = "/assets/sahayog/css/disciplinary_case_v2.css"
 # app_include_js = "/assets/sahayog/js/sahayog.js"
 
 # include js, css files in header of web template
@@ -245,6 +245,7 @@ permission_query_conditions = {
     "MAC Activity": "sahayog.scrm.doctype.mac_activity.mac_activity.get_permission_query_conditions",
     "Agent Lead": "sahayog.scrm.doctype.agent_lead.agent_lead.get_permission_query_conditions",
     "COM Visit Tracker": "sahayog.branch_score_card.doctype.com_visit_tracker.com_visit_tracker.get_permission_query_conditions",
+    "Branch Visit Review": "sahayog.branch_visit_review.api.get_branch_visit_review_permission_query",
 }
 #
 # has_permission = {
@@ -262,6 +263,7 @@ has_permission = {
     "MAC Activity": "sahayog.scrm.doctype.mac_activity.mac_activity.has_permission",
     "Agent Lead": "sahayog.scrm.doctype.agent_lead.agent_lead.has_permission",
     "COM Visit Tracker": "sahayog.branch_score_card.doctype.com_visit_tracker.com_visit_tracker.has_permission",
+    "Branch Visit Review": "sahayog.branch_visit_review.api.has_branch_visit_review_permission",
 }
 
 # DocType Class
@@ -498,6 +500,11 @@ scheduler_events = {
         # "*/5 * * * *": [
         #     "sahayog.tasks.reset_auto_prepared_reports"
         # ],
+
+        # Run daily at 10:00 PM — auto-assign BVR Sahayog Tickets to due stage handler
+        "0 22 * * *": [
+            "sahayog.branch_visit_review.api.auto_assign_bvr_ticket_on_stage_date"
+        ],
 
         # Run daily at midnight — Sync District and State from Sahayog Branch
         # and auto-approve pending attendance corrections

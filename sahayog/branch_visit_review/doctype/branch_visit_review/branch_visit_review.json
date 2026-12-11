@@ -89,6 +89,7 @@
   {
    "fieldname": "visited_by",
    "fieldtype": "Link",
+   "ignore_user_permissions": 1,
    "label": "Visited By",
    "options": "Employee"
   },
