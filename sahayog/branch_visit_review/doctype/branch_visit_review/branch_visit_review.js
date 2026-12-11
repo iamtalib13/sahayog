@@ -87,6 +87,7 @@ frappe.ui.form.on("Branch Visit Review", {
 		make_form_sidebar_collapsible(frm);
 		const is_admin = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
 		frm.set_df_property("status", "hidden", is_admin ? 0 : 1);
+		frm.set_df_property("template", "hidden", is_admin ? 0 : 1);
 		if (frappe.session.user !== "Administrator") {
 			frm.set_df_property("review_section", "hidden", 1);
 			frm.set_df_property("action_section", "hidden", 1);
