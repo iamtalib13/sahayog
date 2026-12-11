@@ -349,14 +349,35 @@ class BranchVisitReview(Document):
 				)
 
 	def _resolve_employee(self, responsible):
+		if not responsible:
+			return None
+
+		responsible = responsible.strip()
+		if not responsible:
+			return None
+
 		if frappe.db.exists("Employee", responsible):
 			return responsible
-		# try to extract id if stored as "Name (EMP-001)"
+
+		# Name (EMP-001), Name(EMP-001), or EMP-001 saved in Responsible.
 		if "(" in responsible and responsible.endswith(")"):
-			candidate = responsible.rsplit("(", 1)[-1][:-1].strip()
+			name_part, _, id_part = responsible.rpartition("(")
+			candidate = id_part[:-1].strip()
 			if candidate and frappe.db.exists("Employee", candidate):
 				return candidate
-		return frappe.db.get_value("Employee", {"employee_name": responsible}, "name")
+
+			name_part = name_part.strip()
+			if name_part:
+				name_match = frappe.db.get_value("Employee", {"employee_name": name_part}, "name")
+				if name_match:
+					return name_match
+
+		for field in ("employee_name", "user_id", "employee_number", "sol_id"):
+			match = frappe.db.get_value("Employee", {field: responsible}, "name")
+			if match:
+				return match
+
+		return None
 
 	def _make_sahayog_ticket(self, row, employee):
 		from frappe.utils import add_days, getdate
