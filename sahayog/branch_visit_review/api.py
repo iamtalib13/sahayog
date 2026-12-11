@@ -235,3 +235,90 @@ def auto_assign_bvr_ticket_on_stage_date():
         updated += 1
 
     return updated
+
+
+def _is_branch_visit_review_admin(user):
+    return user == "Administrator" or "System Manager" in frappe.get_roles(user)
+
+
+def _branch_head_matches_employee(branch_head, employee_name):
+    value = (branch_head or "").strip()
+    if not employee_name or not value:
+        return False
+    return value == employee_name or value.endswith(f"({employee_name})")
+
+
+def get_branch_visit_review_permission_query(user=None, doctype=None):
+    """List visibility for Branch Visit Review.
+
+    Administrator/System Manager see all. Everyone else sees records they
+    own, records they visited, records where they are the branch_head
+    (e.g. "Name(90)"), records with no visitor yet, and -- for
+    Administration-department employees -- Administration records.
+    """
+    user = user or frappe.session.user
+    if _is_branch_visit_review_admin(user):
+        return ""
+
+    t = "`tabBranch Visit Review`"
+    clauses = [
+        f"{t}.owner = {frappe.db.escape(user)}",
+        f"ifnull({t}.visited_by, '') = ''",
+    ]
+
+    employee = frappe.db.get_value(
+        "Employee", {"user_id": user}, ["name", "department"], as_dict=True
+    )
+    if employee:
+        clauses.append(f"{t}.visited_by = {frappe.db.escape(employee.name)}")
+        clauses.append(f"{t}.branch_head = {frappe.db.escape(employee.name)}")
+        like_pattern = "%(" + employee.name.replace("%", "\\%").replace("_", "\\_") + ")%"
+        clauses.append(f"{t}.branch_head LIKE {frappe.db.escape(like_pattern)}")
+        if (employee.department or "").strip() in ("Administration", "Admin"):
+            clauses.append(f"{t}.department in ('Administration', 'Admin')")
+
+    return "(" + " or ".join(clauses) + ")"
+
+
+def has_branch_visit_review_permission(doc, ptype=None, user=None):
+    """Read access for Branch Visit Review records (see list logic above)."""
+    if ptype not in (None, "read"):
+        return None
+
+    user = user or frappe.session.user
+    if _is_branch_visit_review_admin(user):
+        return True
+
+    def _get(fieldname):
+        return doc.get(fieldname) if hasattr(doc, "get") else getattr(doc, fieldname, None)
+
+    def _has(fieldname):
+        if isinstance(doc, dict):
+            return fieldname in doc
+        return hasattr(doc, fieldname)
+
+    # Partial dicts from linked-doctype queries only carry selected
+    # fields; stay inconclusive there instead of denying the query.
+    if not any(_has(field) for field in ("owner", "visited_by", "branch_head", "department")):
+        return None
+
+    if _get("owner") == user:
+        return True
+
+    employee = frappe.db.get_value(
+        "Employee", {"user_id": user}, ["name", "department"], as_dict=True
+    )
+    if not employee:
+        return False
+
+    if _get("visited_by") == employee.name:
+        return True
+    if _branch_head_matches_employee(_get("branch_head"), employee.name):
+        return True
+    if (employee.department or "").strip() in (
+        "Administration",
+        "Admin",
+    ) and (_get("department") or "").strip() in ("Administration", "Admin"):
+        return True
+
+    return False
