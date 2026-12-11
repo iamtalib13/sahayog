@@ -245,6 +245,7 @@ permission_query_conditions = {
     "MAC Activity": "sahayog.scrm.doctype.mac_activity.mac_activity.get_permission_query_conditions",
     "Agent Lead": "sahayog.scrm.doctype.agent_lead.agent_lead.get_permission_query_conditions",
     "COM Visit Tracker": "sahayog.branch_score_card.doctype.com_visit_tracker.com_visit_tracker.get_permission_query_conditions",
+    "Branch Visit Review": "sahayog.branch_visit_review.api.get_branch_visit_review_permission_query",
 }
 #
 # has_permission = {
@@ -262,6 +263,7 @@ has_permission = {
     "MAC Activity": "sahayog.scrm.doctype.mac_activity.mac_activity.has_permission",
     "Agent Lead": "sahayog.scrm.doctype.agent_lead.agent_lead.has_permission",
     "COM Visit Tracker": "sahayog.branch_score_card.doctype.com_visit_tracker.com_visit_tracker.has_permission",
+    "Branch Visit Review": "sahayog.branch_visit_review.api.has_branch_visit_review_permission",
 }
 
 # DocType Class
