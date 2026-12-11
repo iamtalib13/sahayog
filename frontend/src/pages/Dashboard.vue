@@ -268,12 +268,12 @@ function departureDate(row: TravelRequestRow): Date | null {
         <span
           class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold"
           :class="{
-            'bg-[#E4F4EC] text-[#227453]':
+            'bg-[#E9F7EF] text-[#217344]':
               nextTrip.workflow_state === STATES.approved,
-            'bg-[#FFF2DC] text-[#936416]':
+            'bg-[#FFF6DD] text-[#8D620C]':
               nextTrip.workflow_state !== STATES.approved &&
               nextTrip.workflow_state !== STATES.draft,
-            'bg-[#EEF1F5] text-[#677489]':
+            'bg-[#EEF2F1] text-[#596574]':
               nextTrip.workflow_state === STATES.draft,
           }"
         >
@@ -303,10 +303,10 @@ function departureDate(row: TravelRequestRow): Date | null {
   <div class="mx-auto hidden w-full max-w-[1220px] px-4 pb-6 pt-5 md:block sm:px-6 lg:px-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="min-w-0">
-        <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.06em] text-[#68778D]">
+        <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.06em] text-[#6C7B7B]">
           {{ longDate }}
         </p>
-        <h1 class="mt-1 text-[22px] font-semibold leading-7 text-[#172B4D]">
+        <h1 class="mt-1 text-[22px] font-semibold leading-7 text-[#1D2C2C]">
           Welcome back, {{ greetingName }}
         </h1>
       </div>
@@ -332,7 +332,7 @@ function departureDate(row: TravelRequestRow): Date | null {
         label="Pending approval"
         :value="String(pendingCount).padStart(2, '0')"
         hint="Awaiting manager review"
-        dot="#D69B2B"
+        dot="#C58A1C"
         to="/requests?tab=pending"
       />
       <KpiCard
@@ -350,54 +350,54 @@ function departureDate(row: TravelRequestRow): Date | null {
     </div>
 
     <section
-      class="mt-5 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
+      class="mt-5 rounded-[9px] border border-[#E5ECEA] bg-white shadow-[0_2px_5px_rgba(29,44,44,0.025)]"
     >
       <div class="flex flex-wrap items-center justify-between gap-3 px-[22px] py-3.5">
         <div class="flex items-baseline gap-2.5">
-          <h2 class="text-[15px] font-semibold leading-[19px] text-[#172B4D]">
+          <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
             Upcoming travel
           </h2>
-          <p class="text-[11px] text-[#68778D]">
+          <p class="text-[11px] text-[#6C7B7B]">
             Next business trips at a glance
           </p>
         </div>
         <RouterLink
           to="/calendar"
-          class="inline-flex items-center text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
+          class="inline-flex items-center text-[12px] font-medium leading-[15px] text-[#3B7374] hover:underline"
         >
           View calendar →
         </RouterLink>
       </div>
 
-      <div class="h-px bg-[#E5EAF1]" />
+      <div class="h-px bg-[#E5ECEA]" />
 
       <div v-if="upcomingPreview.length" class="grid sm:grid-cols-3">
         <div
           v-for="(trip, index) in upcomingPreview"
           :key="trip.name"
-          class="px-[22px] py-3.5 sm:border-l sm:border-[#E5EAF1] sm:first:border-l-0"
-          :class="index > 0 ? 'border-t border-[#E5EAF1] sm:border-t-0' : ''"
+          class="px-[22px] py-3.5 sm:border-l sm:border-[#E5ECEA] sm:first:border-l-0"
+          :class="index > 0 ? 'border-t border-[#E5ECEA] sm:border-t-0' : ''"
         >
           <div class="flex items-start gap-3">
             <div
               v-if="departureDate(trip)"
-              class="w-[44px] shrink-0 rounded-[7px] bg-[#F2F6FC] py-1 text-center"
+              class="w-[44px] shrink-0 rounded-[7px] bg-[#EAF2F1] py-1 text-center"
             >
-              <p class="text-[18px] font-semibold leading-[22px] text-[#172B4D]">
+              <p class="text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
                 {{ formatDayPadded(departureDate(trip) as Date) }}
               </p>
-              <p class="text-[9px] font-semibold leading-[11px] text-[#68778D]">
+              <p class="text-[9px] font-semibold leading-[11px] text-[#6C7B7B]">
                 {{ formatMonthShort(departureDate(trip) as Date) }}
               </p>
             </div>
             <div class="min-w-0 flex-1">
-              <p class="truncate text-[13px] font-semibold leading-[17px] text-[#172B4D]">
+              <p class="truncate text-[13px] font-semibold leading-[17px] text-[#1D2C2C]">
                 {{ toTitleCase(trip.employee_name) || '—' }}
               </p>
-              <p class="mt-0.5 truncate text-[11px] leading-[14px] text-[#172B4D]">
+              <p class="mt-0.5 truncate text-[11px] leading-[14px] text-[#1D2C2C]">
                 {{ formatRouteChain(trip) }}
               </p>
-              <p class="mt-0.5 truncate text-[11px] leading-[13px] text-[#68778D]">
+              <p class="mt-0.5 truncate text-[11px] leading-[13px] text-[#6C7B7B]">
                 {{ trip.purpose_of_travel || 'Business travel' }} ·
                 {{ formatRange(trip.departure_date, trip.return_date) }}
               </p>
@@ -408,11 +408,11 @@ function departureDate(row: TravelRequestRow): Date | null {
             <span
               class="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 text-[10px] font-medium leading-[12px]"
               :class="{
-                'bg-[#EDF8F3] text-[#227453]': trip.workflow_state === STATES.approved,
-                'bg-[#FFF7E8] text-[#936416]':
+                'bg-[#E9F7EF] text-[#217344]': trip.workflow_state === STATES.approved,
+                'bg-[#FFF6DD] text-[#8D620C]':
                   trip.workflow_state !== STATES.approved &&
                   trip.workflow_state !== STATES.draft,
-                'bg-[#F0F3F7] text-[#677489]': trip.workflow_state === STATES.draft,
+                'bg-[#F0F2F5] text-[#596574]': trip.workflow_state === STATES.draft,
               }"
             >
               {{
@@ -425,7 +425,7 @@ function departureDate(row: TravelRequestRow): Date | null {
             </span>
             <button
               type="button"
-              class="text-[11px] font-medium text-[#2563EB] hover:underline"
+              class="text-[11px] font-medium text-[#3B7374] hover:underline"
               @click="openDetails(trip)"
             >
               {{ trip.name }} →
@@ -442,21 +442,21 @@ function departureDate(row: TravelRequestRow): Date | null {
     </section>
 
     <section
-      class="mt-6 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
+      class="mt-6 rounded-[9px] border border-[#E5ECEA] bg-white shadow-[0_2px_5px_rgba(29,44,44,0.025)]"
     >
       <div class="flex flex-wrap items-center justify-between gap-3 px-[22px] py-5">
-        <h2 class="text-[16px] font-semibold leading-[19px] text-[#172B4D]">
+        <h2 class="text-[16px] font-semibold leading-[19px] text-[#1D2C2C]">
           Recent travel requests
         </h2>
         <RouterLink
           to="/requests"
-          class="inline-flex min-h-[40px] items-center text-[12px] font-medium leading-[15px] text-[#2563EB] hover:underline"
+          class="inline-flex min-h-[40px] items-center text-[12px] font-medium leading-[15px] text-[#3B7374] hover:underline"
         >
           View all requests →
         </RouterLink>
       </div>
 
-      <div class="h-px bg-[#E5EAF1]" />
+      <div class="h-px bg-[#E5ECEA]" />
 
       <RequestsTable
         v-if="recentRows.length"
@@ -470,7 +470,7 @@ function departureDate(row: TravelRequestRow): Date | null {
       />
     </section>
 
-    <p class="mt-6 text-[10px] leading-[12px] text-[#68778D]">
+    <p class="mt-6 text-[10px] leading-[12px] text-[#6C7B7B]">
       <template v-if="recentRows.length">
         Showing the {{ recentRows.length }} most recent request{{ recentRows.length === 1 ? '' : 's' }}.
       </template>
