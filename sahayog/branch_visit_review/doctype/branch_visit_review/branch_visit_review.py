@@ -79,6 +79,12 @@ class BranchVisitReview(Document):
 	def on_submit(self):
 		self.send_pending_from_bm_email_to_visitor()
 
+	def before_update_after_submit(self):
+		# Submitted docs saved via Update bypass validate(); enforce the
+		# same edit locks here.
+		self.validate_department_edit_access()
+		self.validate_edit_allowed_for_status()
+
 	def send_pending_from_bm_email_to_visitor(self):
 		if (self.get("status") or "") != "Pending from BM":
 			return
@@ -215,9 +221,11 @@ class BranchVisitReview(Document):
 		return user == "Administrator" or "CFO" in frappe.get_roles(user)
 
 	def validate_edit_allowed_for_status(self):
-		"""Block non-Administration users from editing once the doc is submitted
-		and status has moved beyond Draft (i.e. Pending from BM / Pending from CFO /
-		Accepted by CFO).  Administration users are always allowed."""
+		"""Block editing once the doc is submitted and status has moved
+		beyond Draft (Pending from BM / Pending from CFO / Accepted by CFO).
+		Only Administrator, the visitor himself, and Administration users
+		may save, and the latter two only for visitor-input changes. The
+		status-transition method saving for BM/CFO bypasses this."""
 		# Only applies to submitted docs
 		if self.docstatus != 1:
 			return
@@ -234,16 +242,87 @@ class BranchVisitReview(Document):
 		if user == "Administrator":
 			return
 
-		user_dept = frappe.db.get_value("Employee", {"user_id": user}, "department")
-		if user_dept in ("Administration", "Admin"):
+		# Visitor himself and Administration-department users may still
+		# correct visitor input (response/observation) after submission.
+		if (self._is_admin_department_user() or self.is_visitor_user()) and self._only_visitor_input_changed():
 			return
 
 		frappe.throw(
-			_("This Branch Visit Review is locked for editing. Only Administration users can make changes at status '{0}'.").format(
+			_("This Branch Visit Review has been submitted and cannot be edited at status '{0}'.").format(
 				self.status
 			),
 			frappe.PermissionError,
 		)
+
+	def _is_admin_department_user(self):
+		user_dept = frappe.db.get_value(
+			"Employee", {"user_id": frappe.session.user}, "department"
+		)
+		return user_dept in ("Administration", "Admin")
+
+	def _only_visitor_input_changed(self):
+		"""True when the only changes vs the saved doc are visitor input
+		(response/observation on Review Responses rows)."""
+		if self.is_new():
+			return True
+
+		previous = self.get_doc_before_save()
+		if not previous:
+			# Outside a save flow _doc_before_save is not populated yet.
+			try:
+				previous = frappe.get_doc(self.doctype, self.name)
+			except frappe.DoesNotExistError:
+				return False
+
+		ignored_parent_fields = {
+			"name", "owner", "creation", "modified", "modified_by",
+			"docstatus", "idx", "amended_from",
+		}
+		for df in self.meta.fields:
+			if df.fieldtype in ("Section Break", "Column Break", "Tab Break", "Table", "HTML"):
+				continue
+			if df.fieldname in ignored_parent_fields or df.get("fetch_from"):
+				continue
+			if previous.get(df.fieldname) != self.get(df.fieldname):
+				return False
+
+		def _rows_as_tuples(rows, fields):
+			return [
+				tuple((row.get(field) or "") for field in fields)
+				for row in (rows or [])
+			]
+
+		action_fields = self.meta.get_field("action_items").options if self.meta.get_field("action_items") else None
+		if action_fields:
+			action_fieldnames = [
+				f.fieldname
+				for f in frappe.get_meta(action_fields).fields
+				if f.fieldname not in ("name", "idx", "parent", "parenttype", "parentfield", "creation", "modified", "modified_by", "owner")
+			]
+			if _rows_as_tuples(previous.get("action_items"), action_fieldnames) != _rows_as_tuples(self.get("action_items"), action_fieldnames):
+				return False
+
+		visitor_response_fields = ("response", "observation")
+		other_response_fields = (
+			"category", "parameter_name", "rating_score", "attachment",
+			"admin_input", "review", "qty", "condition",
+		)
+		previous_by_name = {
+			row.name: row
+			for row in (previous.get("responses") or [])
+			if getattr(row, "name", None)
+		}
+		for row in (self.get("responses") or []):
+			previous_row = previous_by_name.get(getattr(row, "name", None))
+			if previous_row:
+				if any(previous_row.get(field) != row.get(field) for field in other_response_fields):
+					return False
+			else:
+				# Added row: only visitor input fields may carry values.
+				if any(row.get(field) for field in ("rating_score", "attachment", "admin_input", "review", "qty", "condition")):
+					return False
+
+		return True
 
 	def validate_department_edit_access(self):
 		if self.department not in ("Administration", "Admin"):
@@ -255,10 +334,20 @@ class BranchVisitReview(Document):
 		if user == "Administrator":
 			return
 
-		user_dept = frappe.db.get_value("Employee", {"user_id": user}, "department")
-		if user_dept not in ("Administration", "Admin"):
+		if self._is_admin_department_user():
+			return
+
+		# The visitor himself may edit, but only visitor input.
+		if self.is_visitor_user():
+			if self._only_visitor_input_changed():
+				return
 			frappe.throw(
-				_("Only users from the Administration department can edit this Branch Visit Review."),
+				_("Visitor can edit only visitor input on an Administration Branch Visit Review."),
+				frappe.PermissionError,
+			)
+
+		frappe.throw(
+				_("Only the visitor, Administrator, or users from the Administration department can edit this Branch Visit Review."),
 				frappe.PermissionError,
 			)
 
