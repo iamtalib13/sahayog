@@ -445,10 +445,10 @@ function previousPage() {
   <div class="mx-auto hidden w-full max-w-[1220px] px-4 pb-6 pt-5 md:block sm:px-6 lg:px-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="min-w-0">
-        <h1 class="text-[22px] font-semibold leading-7 text-[#172B4D]">
+        <h1 class="text-[22px] font-semibold leading-7 text-[#1D2C2C]">
           My travel requests
         </h1>
-        <p class="mt-0.5 text-[12px] leading-4 text-[#68778D]">
+        <p class="mt-0.5 text-[12px] leading-4 text-[#6C7B7B]">
           Manage and track all your travel requests in one place.
         </p>
       </div>
@@ -464,9 +464,9 @@ function previousPage() {
     </div>
 
     <section
-      class="mt-5 rounded-[9px] border border-[#E5EAF1] bg-white shadow-[0_2px_5px_rgba(23,41,71,0.025)]"
+      class="mt-5 rounded-[9px] border border-[#E5ECEA] bg-white shadow-[0_2px_5px_rgba(29,44,44,0.025)]"
     >
-      <div class="scrollbar-hide relative overflow-x-auto border-b border-[#E5EAF1]">
+      <div class="scrollbar-hide relative overflow-x-auto border-b border-[#E5ECEA]">
         <div class="flex min-w-max items-center gap-7 px-[22px]">
           <button
             v-for="tab in REQUEST_TABS"
@@ -475,8 +475,8 @@ function previousPage() {
             class="relative flex items-center gap-2 pb-3 pt-5 text-[12px] leading-[15px]"
             :class="
               activeTab === tab.key
-                ? 'font-semibold text-[#2563EB]'
-                : 'font-medium text-[#68778D] hover:text-[#172B4D]'
+                ? 'font-semibold text-[#3B7374]'
+                : 'font-medium text-[#6C7B7B] hover:text-[#1D2C2C]'
             "
             @click="activeTab = tab.key"
           >
@@ -485,15 +485,15 @@ function previousPage() {
               class="inline-flex h-[23px] min-w-[27px] items-center justify-center rounded-[5px] px-1.5 text-[10px] font-medium leading-[12px]"
               :class="
                 activeTab === tab.key
-                  ? 'bg-[#EFF5FF] text-[#2563EB]'
-                  : 'bg-[#F1F4F8] text-[#68778D]'
+                  ? 'bg-[#EAF2F1] text-[#3B7374]'
+                  : 'bg-[#EFF3F2] text-[#6C7B7B]'
               "
             >
               {{ String(tabCounts[tab.key] || 0).padStart(2, '0') }}
             </span>
             <span
               v-if="activeTab === tab.key"
-              class="absolute inset-x-0 -bottom-px h-[3px] rounded-[1px] bg-[#2563EB]"
+              class="absolute inset-x-0 -bottom-px h-[3px] rounded-[1px] bg-[#3B7374]"
             />
           </button>
         </div>
@@ -501,7 +501,7 @@ function previousPage() {
           class="pointer-events-none absolute right-0 top-0 h-full w-10 bg-gradient-to-l from-white to-transparent sm:hidden"
         />
       </div>
-      <p class="px-[22px] pb-2 pt-1 text-[10px] leading-[12px] text-[#68778D] sm:hidden">
+      <p class="px-[22px] pb-2 pt-1 text-[10px] leading-[12px] text-[#6C7B7B] sm:hidden">
         Swipe horizontally to see all tabs.
       </p>
 
@@ -509,7 +509,7 @@ function previousPage() {
         <div class="relative w-full sm:w-[422px]">
           <svg
             viewBox="0 0 18 18"
-            class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#68778D]"
+            class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#6C7B7B]"
             fill="none"
             stroke="currentColor"
             stroke-width="1.4"
@@ -522,7 +522,7 @@ function previousPage() {
             v-model="search"
             type="search"
             placeholder="Search by request ID, employee or route"
-            class="h-11 w-full rounded-[6px] border border-[#E5EAF1] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#172B4D] placeholder:text-[#68778D] focus:border-[#2563EB] focus:outline-none sm:h-[38px]"
+            class="h-11 w-full rounded-[6px] border border-[#E5ECEA] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#3B7374] focus:outline-none sm:h-[38px]"
           />
         </div>
 
@@ -557,16 +557,16 @@ function previousPage() {
 
       <div
         v-if="pageRows.length"
-        class="flex flex-wrap items-center gap-3 border-t border-[#E5EAF1] px-[22px] py-4"
+        class="flex flex-wrap items-center gap-3 border-t border-[#E5ECEA] px-[22px] py-4"
       >
-        <p class="text-[11px] leading-[13px] text-[#68778D]">
+        <p class="text-[11px] leading-[13px] text-[#6C7B7B]">
           Showing {{ rangeStart }}–{{ rangeEnd }} of {{ filtered.length }} requests
         </p>
 
         <div class="ml-auto flex items-center gap-2">
           <button
             type="button"
-            class="h-10 rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
+            class="h-10 rounded-[6px] border border-[#E5ECEA] bg-white px-3 text-[12px] font-medium text-[#1D2C2C] disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="page === 1"
             @click="previousPage"
           >
@@ -580,8 +580,8 @@ function previousPage() {
             class="h-10 w-10 rounded-[6px] text-[12px]"
             :class="
               number === page
-                ? 'bg-[#EFF5FF] font-semibold text-[#2563EB]'
-                : 'border border-[#E5EAF1] bg-white font-medium text-[#172B4D] hover:bg-[#F8FAFC]'
+                ? 'bg-[#EAF2F1] font-semibold text-[#3B7374]'
+                : 'border border-[#E5ECEA] bg-white font-medium text-[#1D2C2C] hover:bg-[#F5F8F7]'
             "
             @click="page = number"
           >
@@ -590,7 +590,7 @@ function previousPage() {
 
           <button
             type="button"
-            class="h-10 rounded-[6px] border border-[#E5EAF1] bg-white px-3 text-[12px] font-medium text-[#172B4D] disabled:cursor-not-allowed disabled:opacity-50"
+            class="h-10 rounded-[6px] border border-[#E5ECEA] bg-white px-3 text-[12px] font-medium text-[#1D2C2C] disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="page === pageCount"
             @click="nextPage"
           >
@@ -600,11 +600,11 @@ function previousPage() {
       </div>
     </section>
 
-    <div class="mt-6 rounded-[7px] bg-[#F0F5FC] px-[17px] py-3.5">
-      <p class="text-[12px] font-medium leading-[15px] text-[#172B4D]">
+    <div class="mt-6 rounded-[7px] bg-[#F2F7F6] px-[17px] py-3.5">
+      <p class="text-[12px] font-medium leading-[15px] text-[#1D2C2C]">
         Need to update a request?
       </p>
-      <p class="mt-1.5 text-[11px] leading-[13px] text-[#68778D]">
+      <p class="mt-1.5 text-[11px] leading-[13px] text-[#6C7B7B]">
         You can edit drafts before submitting. For an approved trip, contact your
         travel coordinator.
       </p>
