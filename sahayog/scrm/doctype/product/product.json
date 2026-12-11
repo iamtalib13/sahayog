@@ -19,6 +19,7 @@
   "commission_parameters",
   "commission_type",
   "commission_eligible_amount",
+  "product_gl",
   "slab_1_limit",
   "slab_1_rate",
   "slab_3_rate",
@@ -163,12 +164,17 @@
    "fieldtype": "Table",
    "label": "Deferred Commission Schedule",
    "options": "Deferred Commission Schedule"
+  },
+  {
+   "fieldname": "product_gl",
+   "fieldtype": "Data",
+   "label": "Product GL"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-15 16:03:48.364840",
+ "modified": "2026-12-10 15:37:13.413525",
  "modified_by": "Administrator",
  "module": "SCRM",
  "name": "Product",
