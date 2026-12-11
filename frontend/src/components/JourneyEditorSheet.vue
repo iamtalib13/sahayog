@@ -242,7 +242,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               v-model="draft.travel_from"
               type="text"
               placeholder="Gondia"
-              class="w-full bg-transparent text-[15px] font-medium text-[#1D2C2C] placeholder:text-[#8A96A5] focus:outline-none"
+              class="w-full bg-transparent text-[15px] font-medium text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none"
             />
           </div>
           <p v-if="continuesFromPrev" class="mt-1.5 text-[11px] text-[#6C7B7B]">
@@ -269,7 +269,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               v-model="draft.travel_to"
               type="text"
               placeholder="Nagpur"
-              class="w-full bg-transparent text-[15px] font-medium text-[#1D2C2C] placeholder:text-[#8A96A5] focus:outline-none"
+              class="w-full bg-transparent text-[15px] font-medium text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none"
             />
           </div>
         </div>
@@ -306,7 +306,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               type="number"
               min="0"
               placeholder="0"
-              class="mt-1.5 h-12 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 text-[14px] font-medium text-[#1D2C2C] placeholder:text-[#8A96A5] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+              class="mt-1.5 h-12 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 text-[14px] font-medium text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none focus:ring-1 focus:ring-[#478384]"
             />
           </div>
           <div class="flex flex-col justify-end">
@@ -369,7 +369,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
             v-model="draft.other_details"
             rows="3"
             placeholder="Pickup point, timing or travel preference"
-            class="mt-1.5 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 py-3 text-[14px] text-[#1D2C2C] placeholder:text-[#8A96A5] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+            class="mt-1.5 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 py-3 text-[14px] text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none focus:ring-1 focus:ring-[#478384]"
           />
         </div>
 
