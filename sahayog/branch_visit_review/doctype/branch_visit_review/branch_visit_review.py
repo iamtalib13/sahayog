@@ -629,4 +629,48 @@ class BranchVisitReview(Document):
 			ticket.insert(ignore_permissions=True, ignore_links=True)
 		if frappe.db.has_column("Sahayog Ticket", "tat"):
 			frappe.db.set_value("Sahayog Ticket", ticket.name, "tat", tat_date, update_modified=False)
+		self._seed_ticket_stage_logs(ticket.name, row, employee, responsible_user, tat_date)
 		return ticket.name
+
+	def _seed_ticket_stage_logs(self, ticket_name, row, employee, responsible_user, tat_date):
+		"""Store BVR stage TAT dates + responsible employee on the ticket.
+
+		One Ticket Status Log row per BVR stage date (Stage 1 tat,
+		Stage 2/3/4 TAT) with handled_by_employee = selected Responsible.
+		"""
+		if not ticket_name or not frappe.db.exists("DocType", "Ticket Status Log"):
+			return
+		if not frappe.db.has_column("Ticket Status Log", "stage_tat_date"):
+			return
+
+		stages = [
+			("Stage 1 - Admin", tat_date),
+			("Stage 2 - Manoj Sir", getattr(row, "stage_2_tat", None)),
+			("Stage 3 - CBO Sir", getattr(row, "stage_3_tat", None)),
+			("Stage 4 - CMD Sir", getattr(row, "stage_4_tat", None)),
+		]
+
+		try:
+			for stage_index, (stage, stage_date) in enumerate(stages, start=1):
+				if not stage_date:
+					continue
+				frappe.get_doc(
+					{
+						"doctype": "Ticket Status Log",
+						"idx": stage_index,
+						"parent": ticket_name,
+						"parenttype": "Sahayog Ticket",
+						"parentfield": "status_log",
+						"stage": stage,
+						"stage_tat_date": stage_date,
+						"handled_by_employee": employee or None,
+						"status_change_by": responsible_user or frappe.session.user,
+						"status_change_on": frappe.utils.now_datetime(),
+						"status_remark": f"BVR {stage} TAT",
+					}
+				).insert(ignore_permissions=True)
+		except Exception:
+			frappe.log_error(
+				title="BVR Sahayog Ticket stage log seeding failed",
+				message=frappe.get_traceback(),
+			)
