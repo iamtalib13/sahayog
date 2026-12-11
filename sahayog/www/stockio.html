@@ -15785,6 +15785,11 @@
                 (item) => item.label !== "Outward" || allowedOutward,
               );
 
+              // Hide GL Register from everyone (including admin)
+              filteredItems = filteredItems.filter(
+                (item) => item.label !== "GL Register",
+              );
+
               newSection.items = filteredItems;
             }
 
