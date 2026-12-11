@@ -582,16 +582,19 @@
     }
 
     /* CRM dropdown */
-    #crm-link {
+    #crm-link,
+    #branch-visit-link {
       position: relative;
       z-index: 50;
     }
 
-    #crm-link:has(.crm-dropdown:not(.hidden)) {
+    #crm-link:has(.crm-dropdown:not(.hidden)),
+    #branch-visit-link:has(.branch-visit-dropdown:not(.hidden)) {
       z-index: 9999;
     }
 
-    .crm-dropdown {
+    .crm-dropdown,
+    .branch-visit-dropdown {
       position: absolute;
       top: 72px;
       left: 0;
@@ -607,12 +610,14 @@
       display: block;
     }
 
-    .crm-dropdown.hidden {
+    .crm-dropdown.hidden,
+    .branch-visit-dropdown.hidden {
       display: none !important;
     }
 
     .taskflow-dropdown a,
-    .crm-dropdown a {
+    .crm-dropdown a,
+    .branch-visit-dropdown a {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -629,12 +634,14 @@
     }
 
     .taskflow-dropdown a:not(:last-child),
-    .crm-dropdown a:not(:last-child) {
+    .crm-dropdown a:not(:last-child),
+    .branch-visit-dropdown a:not(:last-child) {
       border-bottom: 1px solid #f3f4f6;
     }
 
     .taskflow-dropdown a:hover,
-    .crm-dropdown a:hover {
+    .crm-dropdown a:hover,
+    .branch-visit-dropdown a:hover {
       background: var(--primary-light);
       color: var(--primary);
     }
@@ -1036,12 +1043,22 @@
           <span class="icon-label">COM Visit Tracker</span>
         </a>
         <!-- Branch Visit -->
-        <a class="icon-item" href="/app/branch-visit/" role="link" tabindex="0">
+        <div class="icon-item" id="branch-visit-link" role="button" tabindex="0">
           <div class="icon-circle bg-amber-100 text-amber-700">
             <i class="fa-solid fa-clipboard-list"></i>
           </div>
           <span class="icon-label">Branch Visit</span>
-        </a>
+          <div id="branch-visit-dropdown" class="branch-visit-dropdown hidden">
+            <a href="/app/branch-visit/" class="branch-visit-option">
+              <i class="fas fa-user-shield text-amber-700"></i>
+              <span>Admin</span>
+            </a>
+            <a href="/app/branch-visit-review?department=%5B%22not+in%22%2C%5B%22Administration%22%5D%5D" class="branch-visit-option">
+              <i class="fas fa-chart-line text-green-600"></i>
+              <span>Sales</span>
+            </a>
+          </div>
+        </div>
         <!-- Double Leg Transaction -->
         <a class="icon-item" href="/double_leg_transaction" role="link" tabindex="0">
           <div class="icon-circle bg-amber-100 text-amber-700">
@@ -1402,6 +1419,21 @@
       }
     }
 
+    function toggleBranchVisitDropdown(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const dropdown = document.getElementById("branch-visit-dropdown");
+      if (!dropdown) return;
+      dropdown.classList.toggle("hidden");
+    }
+
+    function closeBranchVisitDropdown() {
+      const dropdown = document.getElementById("branch-visit-dropdown");
+      if (dropdown) {
+        dropdown.classList.add("hidden");
+      }
+    }
+
     function handleLinkClick(event) {
       event.preventDefault();
       const url = event.currentTarget.getAttribute("href");
@@ -1419,6 +1451,8 @@
       iconItems.forEach((item) => {
         if (item.id === "crm-link") {
           item.addEventListener("click", toggleCRMDropdown);
+        } else if (item.id === "branch-visit-link") {
+          item.addEventListener("click", toggleBranchVisitDropdown);
         } else {
           item.addEventListener("click", handleLinkClick);
         }
@@ -1435,6 +1469,11 @@
         opt.addEventListener("click", handleLinkClick);
       });
 
+      // Add listeners for Branch Visit dropdown options
+      document.querySelectorAll(".branch-visit-option").forEach((opt) => {
+        opt.addEventListener("click", handleLinkClick);
+      });
+
       // Close dropdowns when clicking outside
       window.addEventListener("click", function (event) {
         const crmDropdown = document.getElementById("crm-dropdown");
@@ -1448,11 +1487,24 @@
             closeCRMDropdown();
           }
         }
+
+        const branchVisitDropdown = document.getElementById("branch-visit-dropdown");
+        const branchVisitTrigger = document.getElementById("branch-visit-link");
+        if (
+          branchVisitDropdown &&
+          branchVisitTrigger &&
+          !branchVisitDropdown.classList.contains("hidden")
+        ) {
+          if (!branchVisitTrigger.contains(event.target)) {
+            closeBranchVisitDropdown();
+          }
+        }
       });
 
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") {
           closeCRMDropdown();
+          closeBranchVisitDropdown();
         }
       });
 
