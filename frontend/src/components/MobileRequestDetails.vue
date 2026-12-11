@@ -337,7 +337,7 @@ async function confirmReject() {
     >
       <button
         type="button"
-        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#1D2C2C] active:bg-[#F5F8F7]"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#1D2C2C] active:bg-[#F5F8F7]"
         aria-label="Back"
         @click="$emit('close')"
       >
@@ -353,60 +353,60 @@ async function confirmReject() {
           <path d="m15 18-6-6 6-6" />
         </svg>
       </button>
-      <h1 class="truncate text-[24px] font-semibold leading-[29px] text-[#1D2C2C]">
+      <h1 class="truncate text-[20px] font-semibold leading-[25px] text-[#1D2C2C]">
         {{ headerTitle }}
       </h1>
     </header>
 
     <!-- Scrollable body -->
     <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <div class="space-y-3.5 px-5 pb-6 pt-2">
+      <div class="space-y-3 px-4 pb-6 pt-1.5">
         <!-- State banner -->
-        <div class="rounded-[14px] px-4 py-[15px]" :class="banner.tone">
-          <p class="text-[16px] font-semibold leading-[19px]" :class="banner.titleClass">
+        <div class="rounded-[12px] px-3.5 py-3" :class="banner.tone">
+          <p class="text-[14px] font-semibold leading-[18px]" :class="banner.titleClass">
             {{ banner.title }}
           </p>
-          <p class="mt-1.5 text-[13px] leading-4 text-[#1D2C2C]">
+          <p class="mt-1 text-[12px] leading-4 text-[#1D2C2C]">
             {{ banner.text }}
           </p>
         </div>
 
         <!-- Request summary -->
-        <div class="rounded-[16px] bg-[#F5F8F7] px-4 py-3.5">
+        <div class="rounded-[14px] bg-[#F5F8F7] px-3.5 py-3">
           <div class="flex items-center justify-between gap-2">
-            <p class="text-[12px] font-medium leading-[15px] text-[#5B6B6B]">
+            <p class="text-[11px] font-medium leading-[14px] text-[#5B6B6B]">
               {{ request.name }}
             </p>
             <span
-              class="inline-flex h-6 items-center rounded-[6px] px-2 text-[11px] font-medium leading-[13px]"
+              class="inline-flex h-5 items-center rounded-[5px] px-1.5 text-[10px] font-medium leading-[12px]"
               :class="statusPillClass"
             >
               {{ statusLabel }}
             </span>
           </div>
 
-          <div class="mt-2.5">
-            <p class="text-[12px] font-medium leading-[15px] text-[#5B6B6B]">
+          <div class="mt-2">
+            <p class="text-[11px] font-medium leading-[14px] text-[#5B6B6B]">
               Travel purpose
             </p>
-            <p class="mt-1 text-[20px] font-semibold leading-6 text-[#1D2C2C]">
+            <p class="mt-0.5 text-[16px] font-semibold leading-5 text-[#1D2C2C]">
               {{ purpose }}
             </p>
           </div>
 
-          <div class="my-2.5 h-px bg-[#E5ECEA]" />
+          <div class="my-2 h-px bg-[#E5ECEA]" />
 
           <div
-            class="grid gap-3"
+            class="grid gap-2.5"
             :style="{
               gridTemplateColumns: `repeat(${summaryFacts.length}, minmax(0, 1fr))`,
             }"
           >
             <div v-for="fact in summaryFacts" :key="fact.label" class="min-w-0">
-              <p class="truncate text-[12px] font-medium leading-[15px] text-[#5B6B6B]">
+              <p class="truncate text-[11px] font-medium leading-[14px] text-[#5B6B6B]">
                 {{ fact.label }}
               </p>
-              <p class="mt-1 break-words text-[15px] font-semibold leading-[18px] text-[#1D2C2C]">
+              <p class="mt-0.5 break-words text-[13px] font-medium leading-4 text-[#1D2C2C]">
                 {{ fact.value }}
               </p>
             </div>
@@ -414,38 +414,38 @@ async function confirmReject() {
         </div>
 
         <!-- Itinerary -->
-        <section class="pt-2">
+        <section class="pt-1.5">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
+            <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
               {{ journeyTitle }}
             </h2>
             <span
-              class="inline-flex items-center rounded-[13px] bg-[#EAF2F1] px-[11px] py-[5px] text-[12px] font-semibold leading-[15px] text-[#356C6D]"
+              class="inline-flex items-center rounded-[11px] bg-[#EAF2F1] px-2.5 py-1 text-[11px] font-medium leading-[14px] text-[#356C6D]"
             >
               {{ journeyCountLabel }}
             </span>
           </div>
 
-          <div class="mt-3 space-y-2.5">
+          <div class="mt-2.5 space-y-2">
             <template v-if="legs.length">
               <div
                 v-for="(leg, index) in legs"
                 :key="leg.name || index"
-                class="rounded-[16px] bg-[#F5F8F7] px-4 py-[13px]"
+                class="rounded-[14px] bg-[#F5F8F7] px-3.5 py-3"
               >
                 <p
-                  class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.05em] text-[#5B6B6B]"
+                  class="text-[10px] font-medium uppercase leading-[12px] tracking-[0.04em] text-[#6C7B7B]"
                 >
                   Journey {{ String(index + 1).padStart(2, '0') }}
                 </p>
 
-                <div class="mt-1.5 flex flex-wrap items-center gap-3">
-                  <p class="text-[17px] font-semibold leading-[21px] text-[#1D2C2C]">
+                <div class="mt-1.5 flex flex-wrap items-center gap-2.5">
+                  <p class="text-[15px] font-medium leading-[19px] text-[#1D2C2C]">
                     {{ legName(leg).from }}
                   </p>
                   <svg
                     viewBox="0 0 24 24"
-                    class="h-[18px] w-[18px] shrink-0"
+                    class="h-4 w-4 shrink-0"
                     fill="none"
                     stroke="#478384"
                     stroke-width="1.8"
@@ -456,15 +456,15 @@ async function confirmReject() {
                     <path d="M4 12h15" />
                     <path d="m14 7 5 5-5 5" />
                   </svg>
-                  <p class="text-[17px] font-semibold leading-[21px] text-[#1D2C2C]">
+                  <p class="text-[15px] font-medium leading-[19px] text-[#1D2C2C]">
                     {{ legName(leg).to }}
                   </p>
                 </div>
 
-                <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                <div class="mt-1 flex flex-wrap items-center gap-1.5">
                   <svg
                     viewBox="0 0 24 24"
-                    class="h-[17px] w-[17px] shrink-0"
+                    class="h-[15px] w-[15px] shrink-0"
                     fill="none"
                     stroke="#478384"
                     stroke-width="1.7"
@@ -478,12 +478,12 @@ async function confirmReject() {
                       :d="path"
                     />
                   </svg>
-                  <span class="text-[13px] font-medium leading-4 text-[#356C6D]">
+                  <span class="text-[12px] font-medium leading-4 text-[#356C6D]">
                     {{ legName(leg).mode || 'Travel' }}
                   </span>
                   <template v-if="legName(leg).date">
-                    <span class="text-[13px] leading-4 text-[#5B6B6B]">·</span>
-                    <span class="text-[13px] leading-4 text-[#5B6B6B]">
+                    <span class="text-[12px] leading-4 text-[#5B6B6B]">·</span>
+                    <span class="text-[12px] leading-4 text-[#5B6B6B]">
                       {{ legName(leg).date }}
                     </span>
                   </template>
@@ -491,13 +491,13 @@ async function confirmReject() {
 
                 <p
                   v-if="legName(leg).stay"
-                  class="mt-1.5 text-[12px] font-medium leading-[15px] text-[#5B6B6B]"
+                  class="mt-1 text-[11px] font-medium leading-[14px] text-[#5B6B6B]"
                 >
                   {{ legName(leg).stay }}
                 </p>
                 <p
                   v-if="legName(leg).note"
-                  class="mt-1 text-[12px] font-normal leading-[15px] text-[#5B6B6B]"
+                  class="mt-1 text-[11px] font-normal leading-[14px] text-[#5B6B6B]"
                 >
                   {{ legName(leg).note }}
                 </p>
@@ -506,19 +506,19 @@ async function confirmReject() {
 
             <!-- Requests saved before the itinerary child table existed still
                  carry a single route on the parent document. -->
-            <div v-else class="rounded-[16px] bg-[#F5F8F7] px-4 py-[13px]">
+            <div v-else class="rounded-[14px] bg-[#F5F8F7] px-3.5 py-3">
               <p
-                class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.05em] text-[#5B6B6B]"
+                class="text-[10px] font-medium uppercase leading-[12px] tracking-[0.04em] text-[#6C7B7B]"
               >
                 Journey 01
               </p>
-              <div class="mt-1.5 flex flex-wrap items-center gap-3">
-                <p class="text-[17px] font-semibold leading-[21px] text-[#1D2C2C]">
+              <div class="mt-1.5 flex flex-wrap items-center gap-2.5">
+                <p class="text-[15px] font-medium leading-[19px] text-[#1D2C2C]">
                   {{ request.from_city || '—' }}
                 </p>
                 <svg
                   viewBox="0 0 24 24"
-                  class="h-[18px] w-[18px] shrink-0"
+                  class="h-4 w-4 shrink-0"
                   fill="none"
                   stroke="#478384"
                   stroke-width="1.8"
@@ -529,14 +529,14 @@ async function confirmReject() {
                   <path d="M4 12h15" />
                   <path d="m14 7 5 5-5 5" />
                 </svg>
-                <p class="text-[17px] font-semibold leading-[21px] text-[#1D2C2C]">
+                <p class="text-[15px] font-medium leading-[19px] text-[#1D2C2C]">
                   {{ request.to_city || '—' }}
                 </p>
               </div>
-              <div class="mt-1.5 flex flex-wrap items-center gap-2">
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
                 <svg
                   viewBox="0 0 24 24"
-                  class="h-[17px] w-[17px] shrink-0"
+                  class="h-[15px] w-[15px] shrink-0"
                   fill="none"
                   stroke="#478384"
                   stroke-width="1.7"
@@ -550,12 +550,12 @@ async function confirmReject() {
                     :d="path"
                   />
                 </svg>
-                <span class="text-[13px] font-medium leading-4 text-[#356C6D]">
+                <span class="text-[12px] font-medium leading-4 text-[#356C6D]">
                   {{ request.mode_of_travel || 'Travel' }}
                 </span>
                 <template v-if="legDate(request.departure_date)">
-                  <span class="text-[13px] leading-4 text-[#5B6B6B]">·</span>
-                  <span class="text-[13px] leading-4 text-[#5B6B6B]">
+                  <span class="text-[12px] leading-4 text-[#5B6B6B]">·</span>
+                  <span class="text-[12px] leading-4 text-[#5B6B6B]">
                     {{ legDate(request.departure_date) }}
                   </span>
                 </template>
@@ -565,11 +565,11 @@ async function confirmReject() {
         </section>
 
         <!-- Extra request notes (only when the request actually has them) -->
-        <section v-if="notes.length" class="space-y-2">
+        <section v-if="notes.length" class="space-y-1.5">
           <div
             v-for="(note, index) in notes"
             :key="index"
-            class="rounded-[12px] bg-[#F5F8F7] px-4 py-3 text-[12px] leading-[16px] text-[#5B6B6B]"
+            class="rounded-[10px] bg-[#F5F8F7] px-3.5 py-2.5 text-[12px] leading-[16px] text-[#5B6B6B]"
           >
             {{ note }}
           </div>
@@ -580,7 +580,7 @@ async function confirmReject() {
         <section v-if="isReview">
           <label
             for="mobile-approver-note"
-            class="text-[12px] font-medium leading-[15px] text-[#5B6B6B]"
+            class="text-[11px] font-medium leading-[14px] text-[#5B6B6B]"
           >
             Approver note
             <span class="font-normal text-[#6C7B7B]">(optional)</span>
@@ -590,7 +590,7 @@ async function confirmReject() {
             v-model="remarks"
             rows="2"
             placeholder="Add a note for the employee"
-            class="mt-1.5 w-full resize-none rounded-[12px] bg-[#F5F8F7] px-3.5 py-3 text-[14px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+            class="mt-1 w-full resize-none rounded-[10px] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#478384]"
           />
         </section>
       </div>
@@ -598,22 +598,22 @@ async function confirmReject() {
 
     <!-- Footer actions -->
     <footer
-      class="shrink-0 border-t border-[#E5ECEA] bg-white px-5 pb-[max(10px,env(safe-area-inset-bottom))] pt-3"
+      class="shrink-0 border-t border-[#E5ECEA] bg-white px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5"
     >
       <p
         v-if="actionError && !rejectOpen"
-        class="mb-2 text-[12px] leading-4 text-[#B43930]"
+        class="mb-2 text-[11px] leading-4 text-[#B43930]"
       >
         {{ actionError }}
       </p>
 
       <div
         v-if="rejectAction && primaryAction"
-        class="flex items-center gap-3"
+        class="flex items-center gap-2.5"
       >
         <button
           type="button"
-          class="h-12 flex-1 rounded-[12px] border border-[#E7BDBB] bg-white text-[16px] font-semibold leading-[19px] text-[#A43C38] active:bg-[#FDF4F3] disabled:opacity-50"
+          class="h-11 flex-1 rounded-[10px] border border-[#E7BDBB] bg-white text-[14px] font-medium leading-[18px] text-[#A43C38] active:bg-[#FDF4F3] disabled:opacity-50"
           :disabled="acting"
           @click="openReject"
         >
@@ -621,7 +621,7 @@ async function confirmReject() {
         </button>
         <button
           type="button"
-          class="h-12 flex-1 rounded-[12px] bg-[#3B7374] text-[16px] font-semibold leading-[19px] text-white active:opacity-90 disabled:opacity-50"
+          class="h-11 flex-1 rounded-[10px] bg-[#3B7374] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
           :disabled="acting"
           @click="runPrimary"
         >
@@ -632,7 +632,7 @@ async function confirmReject() {
       <button
         v-else-if="primaryAction"
         type="button"
-        class="h-12 w-full rounded-[12px] bg-[#3B7374] text-[16px] font-semibold leading-[19px] text-white active:opacity-90 disabled:opacity-50"
+        class="h-11 w-full rounded-[10px] bg-[#3B7374] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
         :disabled="acting"
         @click="runPrimary"
       >
@@ -642,7 +642,7 @@ async function confirmReject() {
       <button
         v-else
         type="button"
-        class="h-12 w-full rounded-[12px] bg-[#3B7374] text-[16px] font-semibold leading-[19px] text-white active:opacity-90"
+        class="h-11 w-full rounded-[10px] bg-[#3B7374] text-[14px] font-medium leading-[18px] text-white active:opacity-90"
         @click="$emit('close')"
       >
         {{ isOwnRequest ? 'Back to my requests' : 'Back to team requests' }}
@@ -668,33 +668,33 @@ async function confirmReject() {
           @click.self="closeReject"
         >
           <div
-            class="w-full rounded-t-[24px] bg-white px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-2.5"
+            class="w-full rounded-t-[20px] bg-white px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-2.5"
           >
             <div class="flex justify-center pb-2">
               <span class="h-1 w-[41px] rounded-[2px] bg-[#D7DDE5]" />
             </div>
 
-            <div class="mt-3">
+            <div class="mt-2">
               <h2
                 id="mobile-reject-title"
-                class="text-[22px] font-semibold leading-[27px] text-[#1D2C2C]"
+                class="text-[18px] font-semibold leading-[23px] text-[#1D2C2C]"
               >
                 Reject request?
               </h2>
-              <p class="mt-1.5 text-[13px] font-medium leading-4 text-[#5B6B6B]">
+              <p class="mt-1 text-[12px] font-medium leading-4 text-[#5B6B6B]">
                 {{ request.name }} · {{ purpose }}
               </p>
             </div>
 
-            <div class="mt-4">
+            <div class="mt-3.5">
               <div class="flex items-center justify-between gap-2">
                 <label
                   for="mobile-reject-reason"
-                  class="text-[14px] font-semibold leading-[17px] text-[#1D2C2C]"
+                  class="text-[13px] font-medium leading-[16px] text-[#1D2C2C]"
                 >
                   Reason for rejection
                 </label>
-                <span class="text-[12px] font-medium leading-[15px] text-[#A43C38]">
+                <span class="text-[11px] font-medium leading-[14px] text-[#A43C38]">
                   Required
                 </span>
               </div>
@@ -703,25 +703,25 @@ async function confirmReject() {
                 v-model="remarks"
                 rows="3"
                 placeholder="Why is this request being rejected?"
-                class="mt-2 w-full resize-none rounded-[12px] border border-[#DCE6E4] bg-[#F5F8F7] px-3 py-3 text-[14px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#478384] focus:outline-none"
+                class="mt-1.5 w-full resize-none rounded-[10px] border border-[#DCE6E4] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#478384] focus:outline-none"
               />
             </div>
 
-            <p class="mt-2.5 text-[12px] leading-[15px] text-[#5B6B6B]">
+            <p class="mt-2 text-[11px] leading-[15px] text-[#5B6B6B]">
               {{ employeeName }} will see this reason in My Requests.
             </p>
 
             <p
               v-if="actionError"
-              class="mt-2 rounded-[10px] bg-[#FDECEC] px-3 py-2 text-[12px] leading-4 text-[#B43930]"
+              class="mt-2 rounded-[10px] bg-[#FDECEC] px-3 py-2 text-[11px] leading-4 text-[#B43930]"
             >
               {{ actionError }}
             </p>
 
-            <div class="mt-4 flex items-center gap-3">
+            <div class="mt-3.5 flex items-center gap-2.5">
               <button
                 type="button"
-                class="h-12 flex-1 rounded-[12px] border border-[#DCE6E4] bg-white text-[15px] font-semibold leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
+                class="h-11 flex-1 rounded-[10px] border border-[#DCE6E4] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
                 :disabled="acting"
                 @click="closeReject"
               >
@@ -729,7 +729,7 @@ async function confirmReject() {
               </button>
               <button
                 type="button"
-                class="h-12 flex-1 rounded-[12px] bg-[#A43C38] text-[15px] font-semibold leading-[18px] text-white active:opacity-90 disabled:opacity-50"
+                class="h-11 flex-1 rounded-[10px] bg-[#A43C38] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
                 :disabled="acting"
                 @click="confirmReject"
               >
