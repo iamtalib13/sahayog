@@ -26,7 +26,7 @@ onMounted(() => loadTravel())
 
     <div
       v-else
-      class="flex min-h-screen overflow-x-clip bg-white text-[#1D2C2C] antialiased md:bg-[#F8FAFC] md:text-[#172B4D]"
+      class="flex min-h-screen overflow-x-clip bg-white text-[#1D2C2C] antialiased md:bg-[#F5F8F7] md:text-[#1D2C2C]"
     >
       <AppSidebar :open="navOpen" @close="navOpen = false" />
 
@@ -34,7 +34,7 @@ onMounted(() => loadTravel())
         <AppHeader @toggle-nav="navOpen = !navOpen" />
         <div
           v-if="travelStore.error"
-          class="border-b border-[#F6D5D5] bg-[#FDECEC] px-4 py-2 text-[11px] leading-4 text-[#B42318] sm:px-6 lg:px-8"
+          class="border-b border-[#F6D5D5] bg-[#FDECEC] px-4 py-2 text-[11px] leading-4 text-[#B43930] sm:px-6 lg:px-8"
         >
           Could not load travel requests. {{ travelStore.error }}
         </div>
