@@ -78,7 +78,7 @@ function goBack() {
           <path d="m15 18-6-6 6-6" />
         </svg>
       </button>
-      <h1 class="truncate text-[28px] font-semibold leading-[34px] text-[#1D2C2C]">
+      <h1 class="truncate text-[22px] font-semibold leading-[28px] text-[#1D2C2C]">
         {{ mobileTitle }}
       </h1>
     </div>
@@ -130,12 +130,12 @@ function goBack() {
 
   <!-- Desktop / Tablet header: existing workspace header -->
   <header
-    class="sticky top-0 z-20 hidden h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[#E5EAF1] bg-white/95 px-3 backdrop-blur md:flex sm:px-6 lg:px-8"
+    class="sticky top-0 z-20 hidden h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[#E5ECEA] bg-white/95 px-3 backdrop-blur md:flex sm:px-6 lg:px-8"
   >
     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
       <button
         type="button"
-        class="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC] lg:hidden"
+        class="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-[#6C7B7B] hover:bg-[#F5F8F7] lg:hidden"
         aria-label="Open navigation"
         @click="$emit('toggleNav')"
       >
@@ -152,10 +152,10 @@ function goBack() {
       </button>
 
       <div class="min-w-0">
-        <p class="truncate text-[14px] font-semibold leading-[17px] text-[#172B4D]">
+        <p class="truncate text-[14px] font-semibold leading-[17px] text-[#1D2C2C]">
           Travel management
         </p>
-        <p class="truncate text-[12px] leading-[15px] text-[#68778D]">
+        <p class="truncate text-[12px] leading-[15px] text-[#6C7B7B]">
           Employee workspace
         </p>
       </div>
@@ -163,14 +163,14 @@ function goBack() {
 
     <div class="flex items-center gap-1 sm:gap-3 lg:gap-4">
       <span
-        class="hidden rounded-[4px] bg-[#F1F4F8] px-2 py-1 text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#68778D] sm:inline-flex"
+        class="hidden rounded-[4px] bg-[#EFF3F2] px-2 py-1 text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#6C7B7B] sm:inline-flex"
       >
         Internal
       </span>
 
       <button
         type="button"
-        class="flex h-10 w-10 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC] sm:h-8 sm:w-8"
+        class="flex h-10 w-10 items-center justify-center rounded-md text-[#6C7B7B] hover:bg-[#F5F8F7] sm:h-8 sm:w-8"
         aria-label="Notifications"
       >
         <svg
@@ -189,19 +189,19 @@ function goBack() {
 
       <a
         href="/app/user"
-        class="flex min-h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-md px-1 py-1 hover:bg-[#F8FAFC] sm:min-h-0 sm:min-w-0 sm:justify-start"
+        class="flex min-h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-md px-1 py-1 hover:bg-[#F5F8F7] sm:min-h-0 sm:min-w-0 sm:justify-start"
       >
         <span class="hidden min-w-0 text-right sm:block">
-          <span class="block max-w-[190px] truncate text-[12px] font-medium leading-[15px] text-[#172B4D]">
+          <span class="block max-w-[190px] truncate text-[12px] font-medium leading-[15px] text-[#1D2C2C]">
             {{ employeeName }}
           </span>
-          <span class="block max-w-[190px] truncate text-[10px] leading-[12px] text-[#68778D]">
+          <span class="block max-w-[190px] truncate text-[10px] leading-[12px] text-[#6C7B7B]">
             {{ employeeRole }}
           </span>
         </span>
         <svg
           viewBox="0 0 12 12"
-          class="h-3 w-3 shrink-0 text-[#68778D]"
+          class="h-3 w-3 shrink-0 text-[#6C7B7B]"
           fill="none"
           stroke="currentColor"
           stroke-width="1.4"
@@ -214,7 +214,7 @@ function goBack() {
 
       <a
         href="/app/sahayog-home"
-        class="flex h-10 w-10 items-center justify-center rounded-md text-[#68778D] hover:bg-[#F8FAFC] sm:h-8 sm:w-8"
+        class="flex h-10 w-10 items-center justify-center rounded-md text-[#6C7B7B] hover:bg-[#F5F8F7] sm:h-8 sm:w-8"
         aria-label="Home"
         title="Home"
       >
