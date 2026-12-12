@@ -8973,7 +8973,12 @@
                       [[ assetStatusFilter ]] Asset
                       <span v-if="isAdmin && item.unmatched > 0" style="color: #ef4444; font-weight: 600;"> ([[ item.unmatched ]] unmapped)</span>
                     </div>
-                    <div v-if="item.short_locations && item.short_locations.length" class="card-label" style="font-size: 0.72rem; color: #ef4444; font-weight: 700; margin-top: 4px;">
+                    <div
+                      v-if="item.short_locations && item.short_locations.length"
+                      class="card-label"
+                      style="font-size: 0.72rem; color: #ef4444; font-weight: 700; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                      :title="item.short_locations.join(', ')"
+                    >
                       Short at: [[ item.short_locations.join(', ') ]]
                     </div>
                 </div>
