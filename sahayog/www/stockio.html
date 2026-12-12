@@ -10741,16 +10741,37 @@
       <div class="profile-modal-body" style="padding: 24px;">
         <div style="margin-bottom: 16px;">
           <label class="form-label" style="margin-bottom: 6px;">SOL No</label>
-          <select
-            class="form-input"
-            v-model="glAccountForm.sol_id"
-            @change="onGLSolChange()"
-          >
-            <option value="">Select SOL</option>
-            <option v-for="b in sahayog_branches" :key="b.name" :value="b.name">
-              [[ b.name ]] - [[ b.branch ]]
-            </option>
-          </select>
+          <div class="searchable-select-wrapper" style="width: 100%;">
+            <input
+              type="text"
+              class="form-input searchable-select-input"
+              :class="{ focused: focusedField === 'gl_sol' }"
+              v-model="glSolSearch"
+              @focus="onFocusSearchable('gl_sol')"
+              @blur="onBlurSearchable('gl_sol')"
+              placeholder="Search SOL / branch"
+            />
+            <div
+              class="searchable-select-dropdown"
+              v-if="focusedField === 'gl_sol'"
+            >
+              <div
+                v-for="b in filteredGLSolOptions"
+                :key="b.name"
+                class="searchable-select-option"
+                @mousedown="glAccountForm.sol_id = b.name; glSolSearch = b.name + ' - ' + b.branch; onGLSolChange(); focusedField = null;"
+              >
+                [[ b.name ]] - [[ b.branch ]]
+              </div>
+              <div
+                v-if="!filteredGLSolOptions.length"
+                class="searchable-select-option"
+                style="cursor: default; color: var(--text-muted);"
+              >
+                No matching SOL
+              </div>
+            </div>
+          </div>
         </div>
         <div style="margin-bottom: 16px;">
           <label class="form-label" style="margin-bottom: 6px;">GL No</label>
@@ -14387,6 +14408,7 @@
       receiveLossByItemCode: {},
       showGLAccountCreateModal: false,
       creatingGLAccount: false,
+      glSolSearch: "",
       glAccountForm: { sol_id: "", account_number: "", account_name: "" },
       showEmailPopup: false,
       emailPopupData: {
@@ -17392,6 +17414,7 @@
         const doctype = this.currentView.createDoctype;
         if (doctype === "Account") {
           this.glAccountForm = { sol_id: "", account_number: "", account_name: "" };
+          this.glSolSearch = "";
           this.showGLAccountCreateModal = true;
           return;
         }
@@ -17636,6 +17659,16 @@
         const branchName = br ? br.branch : "";
         this.glAccountForm.account_name = `Stationary-${sol}${branchName ? "-" + branchName : ""}`;
       },
+      get filteredGLSolOptions() {
+        const term = (this.glSolSearch || "").trim().toLowerCase();
+        const list = this.sahayog_branches || [];
+        const filtered = !term
+          ? list
+          : list.filter((b) =>
+              `${b.name || ""} ${b.branch || ""}`.toLowerCase().includes(term),
+            );
+        return filtered.slice(0, 50);
+      },
       async submitGLAccount() {
         const glNo = (this.glAccountForm.account_number || "").trim();
         const accName = (this.glAccountForm.account_name || "").trim();
@@ -17694,6 +17727,7 @@
           frappe.show_alert({ message: "GL Account created", indicator: "green" });
           this.showGLAccountCreateModal = false;
           this.glAccountForm = { sol_id: "", account_number: "", account_name: "" };
+          this.glSolSearch = "";
           await this.fetchData("Account");
         } catch (e) {
           console.error("GL Account create error", e);
