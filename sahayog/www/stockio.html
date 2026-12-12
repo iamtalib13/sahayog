@@ -15675,9 +15675,10 @@
               const fi = fixedAssetItems.find(i => i.name === code);
               return String(inMap || (fi && (fi.item_name || fi.name)) || code).toUpperCase();
             };
-            const systemCodes = Object.keys(summaryMap).filter(code =>
-              SYSTEM_ITEMS.some(s => itemLabel(code).includes(s))
-            );
+            const isSystemItem = (code) =>
+              SYSTEM_ITEMS.includes(itemLabel(code)) ||
+              SYSTEM_ITEMS.includes(String(code).toUpperCase());
+            const systemCodes = Object.keys(summaryMap).filter(isSystemItem);
             if (systemCodes.length) {
               const locOf = (wh) => {
                 if (!wh) return 'Unknown';
