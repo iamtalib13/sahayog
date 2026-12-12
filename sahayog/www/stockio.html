@@ -8973,6 +8973,9 @@
                       [[ assetStatusFilter ]] Asset
                       <span v-if="isAdmin && item.unmatched > 0" style="color: #ef4444; font-weight: 600;"> ([[ item.unmatched ]] unmapped)</span>
                     </div>
+                    <div v-if="item.short_locations && item.short_locations.length" class="card-label" style="font-size: 0.72rem; color: #ef4444; font-weight: 700; margin-top: 4px;">
+                      Short at: [[ item.short_locations.join(', ') ]]
+                    </div>
                 </div>
               </div>
 
@@ -8983,7 +8986,12 @@
                    No [[ assetStatusFilter ]] items
                  </div>
                  <div v-for="item in assetAvailability" :key="item.item_code" class="list-row" @click="openAssetAvailability(item)" style="display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--border-color); cursor: pointer;">
-                     <div style="font-weight: 600;">[[ item.item_name ]]</div>
+                     <div style="font-weight: 600;">
+                       [[ item.item_name ]]
+                       <div v-if="item.short_locations && item.short_locations.length" style="font-size: 0.72rem; color: #ef4444; font-weight: 700;">
+                         Short at: [[ item.short_locations.join(', ') ]]
+                       </div>
+                     </div>
                      <div style="font-weight: 700;" :style="isAdmin && item.unmatched > 0 ? 'color: #ef4444;' : 'color: #369696;'">
                        [[ item.count ]] [[ assetStatusFilter ]]
                        <span v-if="isAdmin && item.unmatched > 0" style="font-weight: 600;"> ([[ item.unmatched ]])</span>
@@ -15654,6 +15662,53 @@
             });
           }
           
+          // Detect shortage across a system's component items (CPU/Monitor/Keyboard/Mouse)
+          if (this.assetStatusFilter === 'Available' && this.assetGroupBy === 'Item') {
+            const SYSTEM_ITEMS = ['CPU', 'MONITOR', 'KEYBOARD', 'MOUSE'];
+            const itemLabel = (code) => {
+              const inMap = summaryMap[code] ? summaryMap[code].item_name : '';
+              const fi = fixedAssetItems.find(i => i.name === code);
+              return String(inMap || (fi && (fi.item_name || fi.name)) || code).toUpperCase();
+            };
+            const systemCodes = Object.keys(summaryMap).filter(code =>
+              SYSTEM_ITEMS.some(s => itemLabel(code).includes(s))
+            );
+            if (systemCodes.length) {
+              const locOf = (wh) => {
+                if (!wh) return 'Unknown';
+                const m = String(wh).match(/\b\d{4}\b/);
+                return m ? m[0] : String(wh);
+              };
+              // counts per item per location from available serials + assets
+              const perItemLoc = {};
+              systemCodes.forEach(code => { perItemLoc[code] = {}; });
+              const addLoc = (code, loc) => {
+                perItemLoc[code][loc] = (perItemLoc[code][loc] || 0) + 1;
+              };
+              this.availableSerials.forEach(sn => {
+                const code = systemCodes.find(c => c === sn.item_code);
+                if (code) addLoc(code, locOf(sn.warehouse));
+              });
+              this.availableAssets.forEach(a => {
+                const code = systemCodes.find(c => c === a.item_code);
+                if (code) addLoc(code, locOf(a.location));
+              });
+              // all locations where any system component exists
+              const allLocs = new Set();
+              systemCodes.forEach(code => Object.keys(perItemLoc[code]).forEach(l => allLocs.add(l)));
+              const totals = {};
+              systemCodes.forEach(code => { totals[code] = summaryMap[code].count; });
+              const maxTotal = Math.max(...Object.values(totals));
+              systemCodes.forEach(code => {
+                if (totals[code] < maxTotal) {
+                  summaryMap[code].short_locations = [...allLocs].filter(loc => !perItemLoc[code][loc]);
+                } else {
+                  summaryMap[code].short_locations = [];
+                }
+              });
+            }
+          }
+
           // this.assetAvailability = Object.values(summaryMap).filter(item => this.isAdmin || item.unmatched < item.count);
           this.assetAvailability = Object.values(summaryMap);
           
