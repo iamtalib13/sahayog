@@ -16673,16 +16673,79 @@
 
         if (defaultItem) {
           await this.setPage(defaultItem);
-          // If a record ID was provided, open it
+          // Restore tabs and create/detail view state from the previous session
+          await this.restoreUIState(!initialRecordId);
+          // If a record ID was provided, open it (fetch by name if not in the first page)
           if (initialRecordId) {
-             const row = this.rows.find(r => r.name === initialRecordId);
-             if (row) await this.openRecord(row);
+             let row = this.rows.find(r => r.name === initialRecordId);
+             if (!row) row = { name: initialRecordId };
+             await this.openRecord(row);
           }
         }
         if (this.activeItem === "Dashboard") {
           await this.fetchRequestStats();
         }
+        window.addEventListener("beforeunload", () => this.saveUIState());
         markStockioAppReady();
+      },
+
+      saveUIState() {
+        try {
+          const createFlags = [
+            this.showEMRCreateView,
+            this.showInwardCreateView,
+            this.showOutwardCreateView,
+            this.showItemCreateView,
+            this.showAssetCreateView,
+            this.showMovementCreateView,
+            this.showAccessCreateView,
+          ];
+          const mode = createFlags.some(Boolean)
+            ? "create"
+            : this.showDetailView
+              ? "detail"
+              : "list";
+          localStorage.setItem(
+            "stockio_ui_state",
+            JSON.stringify({
+              activeItem: this.activeItem,
+              mode,
+              tabs: {
+                serialMode: this.serialMode,
+                itemView: this.itemView,
+                requestItemView: this.requestItemView,
+                branchExpenseMode: this.branchExpenseMode,
+                branchExpenseValueMode: this.branchExpenseValueMode,
+                assetGroupBy: this.assetGroupBy,
+                assetStatusFilter: this.assetStatusFilter,
+                assetViewMode: this.assetViewMode,
+                dashboardDisplayMode: this.dashboardDisplayMode,
+              },
+            }),
+          );
+        } catch (e) {
+          console.warn("saveUIState failed", e);
+        }
+      },
+
+      async restoreUIState(canOpenCreate = true) {
+        try {
+          const raw = localStorage.getItem("stockio_ui_state");
+          if (!raw) return;
+          const s = JSON.parse(raw);
+          if (!s || s.activeItem !== this.activeItem) return;
+          const tabs = s.tabs || {};
+          Object.keys(tabs).forEach((k) => {
+            if (tabs[k] !== undefined && tabs[k] !== null && k in this) {
+              this[k] = tabs[k];
+            }
+          });
+          if (s.mode === "create" && canOpenCreate && this.currentView.createDoctype) {
+            this.handleCreate();
+          }
+        } catch (e) {
+          console.warn("restoreUIState failed", e);
+        }
       },
 
       async setPage(item) {
@@ -22747,8 +22810,11 @@
       },
 
       findSidebarItem(label) {
+        const target = String(label || "").toLowerCase();
         for (const section of this.computedSidebarSections) {
-          const item = section.items.find((entry) => entry.label === label);
+          const item = section.items.find(
+            (entry) => String(entry.label || "").toLowerCase() === target,
+          );
           if (item) return item;
         }
         return null;
