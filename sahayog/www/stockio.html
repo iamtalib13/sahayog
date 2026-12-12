@@ -6988,7 +6988,7 @@
                 <div
                   v-else
                   class="detail-grid"
-                  :style="activeItem === 'Asset Master' ? 'display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px;' : 'display: flex; flex-direction: column; gap: 20px;'"
+                  :style="activeItem === 'Asset Master' ? 'display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px;' : (activeItem === 'GL Account' ? 'display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;' : 'display: flex; flex-direction: column; gap: 20px;')"
                 >
                   <div
                     v-for="field in detailFields"
