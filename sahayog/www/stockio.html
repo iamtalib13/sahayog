@@ -16944,6 +16944,10 @@
             if (doctype === "Serial No" && this.filterForm.item_code) {
               filters.push(["item_code", "=", this.filterForm.item_code]);
             }
+            if (doctype === "Account") {
+              // Only show Stationery accounts
+              filters.push(["account_name", "like", "Stationary%"]);
+            }
             let fields = ["*"];
             if (doctype === "Item") {
               fields = ["name", "item_code", "item_name", "item_group", "stock_uom", "custom_item_department", "description", "image", "disabled"];
