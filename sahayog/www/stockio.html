@@ -6567,7 +6567,7 @@
             <!-- Standard Multi-Column Layout -->
             <div
               v-else-if="detailFields && detailFields.length"
-              :style="activeItem === 'Items' ? 'display: block; overflow-x: hidden; min-height: 500px;' : (activeItem === 'Asset Master' ? 'display: grid; grid-template-columns: 1fr 400px; gap: 24px; overflow-x: auto; min-height: 100%;' : 'display: grid; grid-template-columns: 280px minmax(300px, 1fr) 400px; gap: 24px; overflow-x: auto; min-height: 100%;')"
+              :style="activeItem === 'Items' ? 'display: block; overflow-x: hidden; min-height: 500px;' : (activeItem === 'Asset Master' ? 'display: grid; grid-template-columns: 1fr 400px; gap: 24px; overflow-x: auto; min-height: 100%;' : (hasDetailItems ? 'display: grid; grid-template-columns: 280px minmax(300px, 1fr) 400px; gap: 24px; overflow-x: auto; min-height: 100%;' : 'display: grid; grid-template-columns: minmax(300px, 1fr) 400px; gap: 24px; overflow-x: auto; min-height: 100%;'))"
             >
               <!-- Column 1: Request Detail -->
               <div class="detail-col-1">
@@ -6988,7 +6988,7 @@
                 <div
                   v-else
                   class="detail-grid"
-                  :style="activeItem === 'Asset Master' ? 'display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px;' : 'display: flex; flex-direction: column; gap: 20px;'"
+                  :style="activeItem === 'Asset Master' ? 'display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px;' : (activeItem === 'GL Account' ? 'display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;' : 'display: flex; flex-direction: column; gap: 20px;')"
                 >
                   <div
                     v-for="field in detailFields"
@@ -7637,7 +7637,7 @@
 
               <!-- Column 2: Requested Items -->
               <div
-                v-show="activeItem !== 'Items' && activeItem !== 'Asset Master'"
+                v-show="activeItem !== 'Items' && activeItem !== 'Asset Master' && hasDetailItems"
                 class="detail-col-2"
                 style="
                   border-left: 1px solid var(--border-color);
@@ -8973,6 +8973,15 @@
                       [[ assetStatusFilter ]] Asset
                       <span v-if="isAdmin && item.unmatched > 0" style="color: #ef4444; font-weight: 600;"> ([[ item.unmatched ]] unmapped)</span>
                     </div>
+                    <div
+                      v-if="item.short_locations && item.short_locations.length"
+                      class="card-label"
+                      style="font-size: 0.72rem; color: #ef4444; font-weight: 700; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;"
+                      :title="fmtShortLocations(item)"
+                      @click.stop="openShortagePopup(item)"
+                    >
+                      Short at: [[ fmtShortLocations(item) ]]
+                    </div>
                 </div>
               </div>
 
@@ -8983,7 +8992,16 @@
                    No [[ assetStatusFilter ]] items
                  </div>
                  <div v-for="item in assetAvailability" :key="item.item_code" class="list-row" @click="openAssetAvailability(item)" style="display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--border-color); cursor: pointer;">
-                     <div style="font-weight: 600;">[[ item.item_name ]]</div>
+                     <div style="font-weight: 600;">
+                       [[ item.item_name ]]
+                       <div
+                         v-if="item.short_locations && item.short_locations.length"
+                         style="font-size: 0.72rem; color: #ef4444; font-weight: 700; cursor: pointer;"
+                         @click.stop="openShortagePopup(item)"
+                       >
+                         Short at: [[ fmtShortLocations(item) ]]
+                       </div>
+                     </div>
                      <div style="font-weight: 700;" :style="isAdmin && item.unmatched > 0 ? 'color: #ef4444;' : 'color: #369696;'">
                        [[ item.count ]] [[ assetStatusFilter ]]
                        <span v-if="isAdmin && item.unmatched > 0" style="font-weight: 600;"> ([[ item.unmatched ]])</span>
@@ -10720,6 +10738,133 @@
           </div>
         </div>
         <div v-else class="profile-loading">Loading profile...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortage Details Modal -->
+  <div
+    v-if="showShortageModal"
+    class="profile-modal-overlay"
+    @click.self="showShortageModal = false"
+    style="z-index: 12000;"
+  >
+    <div class="profile-modal" style="width: 560px; max-width: 95vw;">
+      <div class="profile-modal-header">
+        <h3 style="margin:0;">Shortage - [[ shortageModalItem ? shortageModalItem.item_name : '' ]]</h3>
+        <button class="profile-close" @click="showShortageModal = false">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="profile-modal-body" style="padding: 20px 24px; max-height: 60vh; overflow-y: auto;">
+        <table class="items-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th style="padding:10px;">Branch</th>
+              <th style="padding:10px;">SOL</th>
+              <th style="padding:10px; text-align:right;">Not Available</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in shortageModalRows" :key="r.sol">
+              <td style="padding:10px;">[[ r.branch ]]</td>
+              <td style="padding:10px;">[[ r.sol ]]</td>
+              <td style="padding:10px; text-align:right; font-weight:700; color:#dc2626;">[[ r.count ]]</td>
+            </tr>
+            <tr v-if="!shortageModalRows.length">
+              <td colspan="3" style="padding:16px; text-align:center; color:var(--text-muted);">No shortage</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- GL Account Create Modal -->
+  <div
+    v-if="showGLAccountCreateModal"
+    class="profile-modal-overlay"
+    @click.self="showGLAccountCreateModal = false"
+    style="z-index: 12000;"
+  >
+    <div class="profile-modal" style="width: 460px; max-width: 95vw;">
+      <div class="profile-modal-header">
+        <h3 style="margin:0;">New GL Account</h3>
+        <button class="profile-close" @click="showGLAccountCreateModal = false">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="profile-modal-body" style="padding: 24px;">
+        <div style="margin-bottom: 16px;">
+          <label class="form-label" style="margin-bottom: 6px;">SOL No</label>
+          <div class="searchable-select-wrapper" style="width: 100%;">
+            <input
+              type="text"
+              class="form-input searchable-select-input"
+              :class="{ focused: focusedField === 'gl_sol' }"
+              v-model="glSolSearch"
+              @focus="onFocusSearchable('gl_sol')"
+              @blur="onBlurSearchable('gl_sol')"
+              placeholder="Search SOL / branch"
+            />
+            <div
+              class="searchable-select-dropdown"
+              v-if="focusedField === 'gl_sol'"
+            >
+              <div
+                v-for="b in filteredGLSolOptions"
+                :key="b.name"
+                class="searchable-select-option"
+                @mousedown="glAccountForm.sol_id = b.name; glSolSearch = b.name + ' - ' + b.branch; onGLSolChange(); focusedField = null;"
+              >
+                [[ b.name ]] - [[ b.branch ]]
+              </div>
+              <div
+                v-if="!filteredGLSolOptions.length"
+                class="searchable-select-option"
+                style="cursor: default; color: var(--text-muted);"
+              >
+                No matching SOL
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-bottom: 16px;">
+          <label class="form-label" style="margin-bottom: 6px;">GL No</label>
+          <input
+            type="text"
+            class="form-input"
+            maxlength="15"
+            v-model="glAccountForm.account_number"
+            @input="glAccountForm.account_number = String(glAccountForm.account_number || '').replace(/\D/g, '').slice(0, 15)"
+            placeholder="e.g. 100001390030001"
+          />
+        </div>
+        <div style="margin-bottom: 20px;">
+          <label class="form-label" style="margin-bottom: 6px;">Account Name</label>
+          <input
+            type="text"
+            class="form-input"
+            v-model="glAccountForm.account_name"
+            placeholder="Auto: Stationary-SOL-Branch"
+          />
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button
+            class="btn-create-inline"
+            style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color);"
+            @click="showGLAccountCreateModal = false"
+          >
+            Cancel
+          </button>
+          <button
+            class="btn-create-inline"
+            :disabled="creatingGLAccount"
+            @click="submitGLAccount()"
+          >
+            [[ creatingGLAccount ? 'Creating...' : 'Create' ]]
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -14319,6 +14464,13 @@
       seHistoryLoading: false,
       seHistoryDoc: null,
       receiveLossByItemCode: {},
+      showGLAccountCreateModal: false,
+      creatingGLAccount: false,
+      glSolSearch: "",
+      glAccountForm: { sol_id: "", account_number: "", account_name: "" },
+      showShortageModal: false,
+      shortageModalItem: null,
+      shortageModalRows: [],
       showEmailPopup: false,
       emailPopupData: {
         title: '',
@@ -14374,6 +14526,8 @@
                 doctype: "Branch Stock",
               },
               { label: "Branch Exp.", color: "#f97316" },
+              { label: "GL Register", color: "#14b8a6", doctype: "GL Entry" },
+              { label: "GL Account", color: "#0ea5e9", doctype: "Account" },
             ],
           },
           {
@@ -14433,6 +14587,63 @@
               width: 0.5,
               type: "button",
             },
+          ],
+        },
+        "GL Register": {
+          doctype: "GL Entry",
+          emptyIcon: "fa-book",
+          emptyTitle: "No GL entries found",
+          emptyMessage: "No General Ledger entries available.",
+          searchableFields: ["account", "voucher_no", "voucher_type", "remarks", "against", "cost_center"],
+          searchPlaceholder: "Search account, voucher no, remarks...",
+          columns: [
+            { label: "Posting Date", key: "posting_date", width: 1 },
+            { label: "Account", key: "account", width: 2.5 },
+            { label: "Debit", key: "debit", width: 1, getValue(row) { return row.debit ? this.formatCurrency(row.debit) : "-"; } },
+            { label: "Credit", key: "credit", width: 1, getValue(row) { return row.credit ? this.formatCurrency(row.credit) : "-"; } },
+            { label: "Voucher Type", key: "voucher_type", width: 1.5 },
+            { label: "Voucher No", key: "voucher_no", width: 1.5 },
+            { label: "Cost Center", key: "cost_center", width: 1.5 },
+          ],
+          detailFields: [
+            { label: "Posting Date", key: "posting_date" },
+            { label: "Account", key: "account" },
+            { label: "Debit", key: "debit" },
+            { label: "Credit", key: "credit" },
+            { label: "Voucher Type", key: "voucher_type" },
+            { label: "Voucher No", key: "voucher_no" },
+            { label: "Cost Center", key: "cost_center" },
+            { label: "Remarks", key: "remarks" },
+          ],
+        },
+        "GL Account": {
+          doctype: "Account",
+          createDoctype: "Account",
+          createLabel: "GL Account",
+          recordLinkKey: "account_name",
+          emptyIcon: "fa-sitemap",
+          emptyTitle: "No accounts found",
+          emptyMessage: "No chart of accounts entries available.",
+          searchableFields: ["name", "account_name", "account_number", "parent_account", "account_type"],
+          searchPlaceholder: "Search account name, number, parent...",
+          columns: [
+            // { label: "Account", key: "name", width: 2.5, type: "avatar" },
+            { label: "Account Name", key: "account_name", width: 2.5, type: "avatar" },
+            { label: "Number", key: "account_number", width: 1 },
+            { label: "Parent Account", key: "parent_account", width: 2 },
+            { label: "Type", key: "account_type", width: 1.2 },
+            { label: "Group", key: "is_group", width: 0.6, type: "badge", getValue: (row) => (row.is_group ? "Yes" : "No") },
+            { label: "Status", key: "disabled", width: 0.8 },
+          ],
+          detailFields: [
+            { label: "Account", key: "name" },
+            { label: "Account Name", key: "account_name" },
+            { label: "Account Number", key: "account_number" },
+            { label: "Parent Account", key: "parent_account" },
+            { label: "Account Type", key: "account_type" },
+            { label: "Root Type", key: "root_type" },
+            { label: "Is Group", key: "is_group" },
+            { label: "Company", key: "company" },
           ],
         },
         "Branch Stock": {
@@ -15293,6 +15504,7 @@
           }
           
           const summaryMap = {};
+          let availabilityOverride = null;
           
           if (this.assetStatusFilter === 'Available') {
             // Count unassigned Serial Nos
@@ -15502,8 +15714,128 @@
             });
           }
           
+          // Detect shortage across system component items (Computer / CCTV)
+          if ((this.assetStatusFilter === 'Available' || this.assetStatusFilter === 'Assigned') && this.assetGroupBy === 'Item') {
+            // Each group is a list of component slots; a slot may match several item codes
+            // (e.g. DVR or NVR) and its per-location count is the highest of them.
+            const SYSTEM_GROUPS = [
+              [['CPU'], ['MONITOR'], ['KEYBOARD'], ['MOUSE']],
+              [['CCTV MONITOR'], ['DVR', 'NVR'], ['CCTV MOUSE']],
+            ];
+            const norm = (v) =>
+              String(v || '')
+                .toUpperCase()
+                .replace(/\s+/g, ' ')
+                .replace(/\s*[-+]\s*/g, ' ')
+                .trim();
+            const itemLabel = (code) => {
+              const inMap = summaryMap[code] ? summaryMap[code].item_name : '';
+              const fi = fixedAssetItems.find(i => i.name === code);
+              return norm(inMap || (fi && (fi.item_name || fi.name)) || code);
+            };
+            const codeMatches = (code, aliases) =>
+              aliases.some(a => norm(a) === itemLabel(code) || norm(a) === norm(code));
+            const systemCodes = Object.keys(summaryMap).filter(code =>
+              SYSTEM_GROUPS.some(group => group.some(aliases => codeMatches(code, aliases)))
+            );
+            systemCodes.forEach(code => { summaryMap[code].short_locations = []; });
+            if (systemCodes.length) {
+              const locOf = (wh) => {
+                if (!wh) return 'Unknown';
+                const m = String(wh).match(/\b\d{4}\b/);
+                return m ? m[0] : String(wh);
+              };
+              // counts per item per location from available serials + assets
+              const perItemLoc = {};
+              systemCodes.forEach(code => { perItemLoc[code] = {}; });
+              const addLoc = (code, loc) => {
+                perItemLoc[code][loc] = (perItemLoc[code][loc] || 0) + 1;
+              };
+              if (this.assetStatusFilter === 'Available') {
+                this.availableSerials.forEach(sn => {
+                  const code = systemCodes.find(c => c === sn.item_code);
+                  if (code) addLoc(code, locOf(sn.warehouse));
+                });
+                this.availableAssets.forEach(a => {
+                  const code = systemCodes.find(c => c === a.item_code);
+                  if (code) addLoc(code, locOf(a.location));
+                });
+              } else {
+                (this.assignedAssetsList || []).forEach(a => {
+                  const code = systemCodes.find(c => c === a.item_code);
+                  if (code) addLoc(code, locOf(a.location));
+                });
+              }
+
+              SYSTEM_GROUPS.forEach(group => {
+                const slots = group
+                  .map(aliases => ({
+                    aliases,
+                    codes: systemCodes.filter(code => codeMatches(code, aliases)),
+                  }))
+                  .filter(slot => slot.codes.length);
+                if (slots.length < 2) return;
+                const slotCount = (slot, loc) =>
+                  Math.max(...slot.codes.map(code => perItemLoc[code][loc] || 0));
+                const slotTotal = (slot) =>
+                  Math.max(...slot.codes.map(code => summaryMap[code].count || 0));
+                const maxSlotTotal = Math.max(...slots.map(slotTotal));
+                const refSlots = slots.filter(slot => slotTotal(slot) === maxSlotTotal);
+                // locations where the highest component is available
+                const refLocs = new Set();
+                refSlots.forEach(slot => slot.codes.forEach(code =>
+                  Object.keys(perItemLoc[code]).forEach(l => refLocs.add(l))));
+                slots.forEach(slot => {
+                  const shorts = [];
+                  // Total shortage = highest component total - this component total
+                  const globalShort = maxSlotTotal - slotTotal(slot);
+                  if (globalShort > 0) {
+                    // Branch deficits against the highest component, largest first,
+                    // allocated only up to the total shortage so the popup sums correctly.
+                    const candidates = [...refLocs]
+                      .map(loc => {
+                        const refCount = Math.max(...refSlots.map(s => slotCount(s, loc)));
+                        return { location: loc, diff: refCount - slotCount(slot, loc) };
+                      })
+                      .filter(c => c.diff > 0)
+                      .sort((a, b) => b.diff - a.diff);
+                    let remaining = globalShort;
+                    for (const c of candidates) {
+                      if (remaining <= 0) break;
+                      const take = Math.min(c.diff, remaining);
+                      shorts.push({ location: c.location, count: take });
+                      remaining -= take;
+                    }
+                  }
+                  slot.codes.forEach(code => { summaryMap[code].short_locations = shorts; });
+                });
+              });
+
+              // Arrange the system groups adjacent: highest group first,
+              // and within each group highest count first.
+              const availabilityList = Object.values(summaryMap);
+              const orderedGroups = SYSTEM_GROUPS
+                .map(group => availabilityList.filter(i =>
+                  group.some(aliases => codeMatches(i.item_code, aliases))))
+                .filter(codes => codes.length)
+                .sort((a, b) =>
+                  Math.max(...b.map(i => i.count)) - Math.max(...a.map(i => i.count)));
+              const groupedCodes = new Set();
+              orderedGroups.forEach(codes => codes.forEach(i => groupedCodes.add(i.item_code)));
+              const orderedSystems = [];
+              orderedGroups.forEach(codes => {
+                codes.sort((a, b) => b.count - a.count);
+                orderedSystems.push(...codes);
+              });
+              availabilityOverride = [
+                ...orderedSystems,
+                ...availabilityList.filter(i => !groupedCodes.has(i.item_code)),
+              ];
+            }
+          }
+
           // this.assetAvailability = Object.values(summaryMap).filter(item => this.isAdmin || item.unmatched < item.count);
-          this.assetAvailability = Object.values(summaryMap);
+          this.assetAvailability = availabilityOverride || Object.values(summaryMap);
           
           // If Available filter has no data, auto-switch to Assigned
           if (this.assetStatusFilter === 'Available' && this.assetAvailability.length === 0) {
@@ -15755,6 +16087,11 @@
               // Apply existing Outward permission logic
               filteredItems = filteredItems.filter(
                 (item) => item.label !== "Outward" || allowedOutward,
+              );
+
+              // Hide GL Register from everyone (including admin)
+              filteredItems = filteredItems.filter(
+                (item) => item.label !== "GL Register",
               );
 
               newSection.items = filteredItems;
@@ -16323,10 +16660,11 @@
         let initialRecordId = null;
 
         if (hash.length > 1) {
-          const itemLabel = hash[1].toLowerCase();
+          // URL hash encodes spaces/dots (e.g. "branch%20stock"), so decode it
+          const itemLabel = decodeURIComponent(hash[1]).toLowerCase();
           const item = this.findSidebarItem(itemLabel);
           if (item) defaultItemLabel = item.label;
-          if (hash.length > 2) initialRecordId = hash[2];
+          if (hash.length > 2) initialRecordId = decodeURIComponent(hash[2]);
         }
 
         const defaultItem =
@@ -16336,16 +16674,79 @@
 
         if (defaultItem) {
           await this.setPage(defaultItem);
-          // If a record ID was provided, open it
+          // Restore tabs and create/detail view state from the previous session
+          await this.restoreUIState(!initialRecordId);
+          // If a record ID was provided, open it (fetch by name if not in the first page)
           if (initialRecordId) {
-             const row = this.rows.find(r => r.name === initialRecordId);
-             if (row) await this.openRecord(row);
+             let row = this.rows.find(r => r.name === initialRecordId);
+             if (!row) row = { name: initialRecordId };
+             await this.openRecord(row);
           }
         }
         if (this.activeItem === "Dashboard") {
           await this.fetchRequestStats();
         }
+        window.addEventListener("beforeunload", () => this.saveUIState());
         markStockioAppReady();
+      },
+
+      saveUIState() {
+        try {
+          const createFlags = [
+            this.showEMRCreateView,
+            this.showInwardCreateView,
+            this.showOutwardCreateView,
+            this.showItemCreateView,
+            this.showAssetCreateView,
+            this.showMovementCreateView,
+            this.showAccessCreateView,
+          ];
+          const mode = createFlags.some(Boolean)
+            ? "create"
+            : this.showDetailView
+              ? "detail"
+              : "list";
+          localStorage.setItem(
+            "stockio_ui_state",
+            JSON.stringify({
+              activeItem: this.activeItem,
+              mode,
+              tabs: {
+                serialMode: this.serialMode,
+                itemView: this.itemView,
+                requestItemView: this.requestItemView,
+                branchExpenseMode: this.branchExpenseMode,
+                branchExpenseValueMode: this.branchExpenseValueMode,
+                assetGroupBy: this.assetGroupBy,
+                assetStatusFilter: this.assetStatusFilter,
+                assetViewMode: this.assetViewMode,
+                dashboardDisplayMode: this.dashboardDisplayMode,
+              },
+            }),
+          );
+        } catch (e) {
+          console.warn("saveUIState failed", e);
+        }
+      },
+
+      async restoreUIState(canOpenCreate = true) {
+        try {
+          const raw = localStorage.getItem("stockio_ui_state");
+          if (!raw) return;
+          const s = JSON.parse(raw);
+          if (!s || s.activeItem !== this.activeItem) return;
+          const tabs = s.tabs || {};
+          Object.keys(tabs).forEach((k) => {
+            if (tabs[k] !== undefined && tabs[k] !== null && k in this) {
+              this[k] = tabs[k];
+            }
+          });
+          if (s.mode === "create" && canOpenCreate && this.currentView.createDoctype) {
+            this.handleCreate();
+          }
+        } catch (e) {
+          console.warn("restoreUIState failed", e);
+        }
       },
 
       async setPage(item) {
@@ -16786,6 +17187,10 @@
             let filters = [];
             if (doctype === "Serial No" && this.filterForm.item_code) {
               filters.push(["item_code", "=", this.filterForm.item_code]);
+            }
+            if (doctype === "Account") {
+              // Only show Stationery accounts
+              filters.push(["account_name", "like", "Stationary%"]);
             }
             let fields = ["*"];
             if (doctype === "Item") {
@@ -17258,6 +17663,12 @@
       },
       handleCreate() {
         const doctype = this.currentView.createDoctype;
+        if (doctype === "Account") {
+          this.glAccountForm = { sol_id: "", account_number: "", account_name: "" };
+          this.glSolSearch = "";
+          this.showGLAccountCreateModal = true;
+          return;
+        }
         if (doctype === "Employee Material Request") {
           this.showEMRCreateView = true;
           this.showEMRMoreDetails = false;
@@ -17490,6 +17901,109 @@
 
         const slug = doctype.toLowerCase().replace(/\s+/g, "-");
         window.location.href = `/app/${slug}/new`;
+      },
+
+      onGLSolChange() {
+        const sol = this.glAccountForm.sol_id;
+        if (!sol) return;
+        const br = (this.sahayog_branches || []).find((b) => b.name === sol);
+        const branchName = br ? br.branch : "";
+        this.glAccountForm.account_name = `Stationary-${sol}${branchName ? "-" + branchName : ""}`;
+      },
+      fmtShortLocations(item) {
+        return (item.short_locations || [])
+          .map((s) => `${s.location} (${s.count})`)
+          .join(", ");
+      },
+      openShortagePopup(item) {
+        if (!item || !item.short_locations || !item.short_locations.length) return;
+        this.shortageModalItem = item;
+        this.shortageModalRows = item.short_locations.map((s) => {
+          const br = (this.sahayog_branches || []).find((b) => b.name === s.location);
+          return { sol: s.location, branch: br ? br.branch : s.location, count: s.count };
+        });
+        this.showShortageModal = true;
+      },
+      get filteredGLSolOptions() {
+        const term = (this.glSolSearch || "").trim().toLowerCase();
+        const list = this.sahayog_branches || [];
+        const filtered = !term
+          ? list
+          : list.filter((b) =>
+              `${b.name || ""} ${b.branch || ""}`.toLowerCase().includes(term),
+            );
+        return filtered.slice(0, 50);
+      },
+      async submitGLAccount() {
+        const glNo = (this.glAccountForm.account_number || "").trim();
+        const accName = (this.glAccountForm.account_name || "").trim();
+        if (!glNo || !accName) {
+          frappe.msgprint("GL No and Account Name are required");
+          return;
+        }
+        if (!/^\d{1,15}$/.test(glNo)) {
+          frappe.msgprint("GL No must be numeric and at most 15 digits");
+          return;
+        }
+        this.creatingGLAccount = true;
+        try {
+          // Resolve company from existing accounts
+          let company = ((this.rows || []).find((r) => r.company) || {}).company || "";
+          if (!company) {
+            const c = await frappe.call({
+              method: "frappe.client.get_list",
+              args: { doctype: "Account", fields: ["company"], limit_page_length: 1 },
+            });
+            company = (c.message && c.message[0] && c.message[0].company) || "";
+          }
+          if (!company) {
+            frappe.msgprint("Company not found for Account");
+            return;
+          }
+
+          // Preferred parent group: Stock Assets
+          let parent = "";
+          const p1 = await frappe.call({
+            method: "frappe.client.get_value",
+            args: { doctype: "Account", filters: { account_name: "Stock Assets", company }, fieldname: "name" },
+          });
+          parent = (p1.message && p1.message.name) || "";
+          if (!parent) {
+            const p2 = await frappe.call({
+              method: "frappe.client.get_list",
+              args: { doctype: "Account", filters: { is_group: 1, company }, fields: ["name"], limit_page_length: 1 },
+            });
+            parent = (p2.message && p2.message[0] && p2.message[0].name) || "";
+          }
+          if (!parent) {
+            frappe.msgprint("Parent account not found");
+            return;
+          }
+
+          await frappe.call({
+            method: "frappe.client.insert",
+            args: {
+              doc: {
+                doctype: "Account",
+                account_name: accName,
+                account_number: glNo,
+                company,
+                parent_account: parent,
+                is_group: 0,
+              },
+            },
+          });
+          frappe.show_alert({ message: "GL Account created", indicator: "green" });
+          this.showGLAccountCreateModal = false;
+          this.glAccountForm = { sol_id: "", account_number: "", account_name: "" };
+          this.glSolSearch = "";
+          await this.fetchData("Account");
+        } catch (e) {
+          console.error("GL Account create error", e);
+          frappe.msgprint(e.message || "Error creating GL Account");
+        } finally {
+          this.creatingGLAccount = false;
+        }
       },
 
       async submitAccess() {
@@ -22297,8 +22811,11 @@
       },
 
       findSidebarItem(label) {
+        const target = String(label || "").toLowerCase();
         for (const section of this.computedSidebarSections) {
-          const item = section.items.find((entry) => entry.label === label);
+          const item = section.items.find(
+            (entry) => String(entry.label || "").toLowerCase() === target,
+          );
           if (item) return item;
         }
         return null;
@@ -22322,6 +22839,16 @@
 
       get visibleColumns() {
         return (this.currentView && this.currentView.columns) || [];
+      },
+
+      get hasDetailItems() {
+        const d = this.detailRecord || {};
+        return !!(
+          (d.items && d.items.length) ||
+          (d.assets && d.assets.length) ||
+          (d.configuration_table && d.configuration_table.length) ||
+          (d.entries && d.entries.length)
+        );
       },
 
       get visibleReportCards() {

@@ -78,9 +78,11 @@ def apply_asset_action(asset_name, action, custodian=None, location=None):
         asset.reload()
 
     # Update Asset fields
+    has_branch_name = asset.meta.has_field("branch_name")
     if location:
         asset.location = location
-        asset.branch_name = _get_branch_name(location)
+        if has_branch_name:
+            asset.branch_name = _get_branch_name(location)
 
     if action in {"assign", "transfer", "restore_to_previous"}:
         asset.custodian = custodian
@@ -107,8 +109,9 @@ def apply_asset_action(asset_name, action, custodian=None, location=None):
             "status": target_status,
             "custodian": asset.custodian,
             "location": asset.location,
-            "branch_name": asset.branch_name,
         }
+        if has_branch_name:
+            db_values["branch_name"] = asset.branch_name
         if has_workflow_state:
             db_values["workflow_state"] = target_status
         asset.db_set(db_values)
