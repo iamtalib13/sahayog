@@ -15723,6 +15723,9 @@
                 if (slots.length < 2) return;
                 const slotCount = (slot, loc) =>
                   Math.max(...slot.codes.map(code => perItemLoc[code][loc] || 0));
+                const slotTotal = (slot) =>
+                  Math.max(...slot.codes.map(code => summaryMap[code].count || 0));
+                const maxSlotTotal = Math.max(...slots.map(slotTotal));
                 const allLocs = new Set();
                 slots.forEach(slot => slot.codes.forEach(code =>
                   Object.keys(perItemLoc[code]).forEach(l => allLocs.add(l))));
@@ -15732,11 +15735,14 @@
                 );
                 slots.forEach(slot => {
                   const shorts = [];
-                  systemLocs.forEach(loc => {
-                    const locMax = Math.max(...slots.map(s => slotCount(s, loc)));
-                    const diff = locMax - slotCount(slot, loc);
-                    if (diff > 0) shorts.push(`${loc} (${diff})`);
-                  });
+                  // Only the components with the lower total count can be short
+                  if (slotTotal(slot) < maxSlotTotal) {
+                    systemLocs.forEach(loc => {
+                      const locMax = Math.max(...slots.map(s => slotCount(s, loc)));
+                      const diff = locMax - slotCount(slot, loc);
+                      if (diff > 0) shorts.push(`${loc} (${diff})`);
+                    });
+                  }
                   slot.codes.forEach(code => { summaryMap[code].short_locations = shorts; });
                 });
               });
