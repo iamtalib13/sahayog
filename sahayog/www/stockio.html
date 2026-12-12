@@ -15669,25 +15669,27 @@
           
           // Detect shortage across system component items (Computer / CCTV)
           if (this.assetStatusFilter === 'Available' && this.assetGroupBy === 'Item') {
+            // Each group is a list of component slots; a slot may match several item codes
+            // (e.g. DVR or NVR) and its per-location count is the highest of them.
             const SYSTEM_GROUPS = [
-              ['CPU', 'MONITOR', 'KEYBOARD', 'MOUSE'],
-              ['CCTV MONITOR', 'DVR+NVR', 'CCTV MOUSE'],
+              [['CPU'], ['MONITOR'], ['KEYBOARD'], ['MOUSE']],
+              [['CCTV MONITOR'], ['DVR', 'NVR'], ['CCTV MOUSE']],
             ];
             const norm = (v) =>
               String(v || '')
                 .toUpperCase()
                 .replace(/\s+/g, ' ')
-                .replace(/\s*\+\s*/g, '+')
+                .replace(/\s*[-+]\s*/g, ' ')
                 .trim();
             const itemLabel = (code) => {
               const inMap = summaryMap[code] ? summaryMap[code].item_name : '';
               const fi = fixedAssetItems.find(i => i.name === code);
               return norm(inMap || (fi && (fi.item_name || fi.name)) || code);
             };
-            const isSystemItem = (code, group) =>
-              group.includes(itemLabel(code)) || group.includes(norm(code));
+            const codeMatches = (code, aliases) =>
+              aliases.some(a => norm(a) === itemLabel(code) || norm(a) === norm(code));
             const systemCodes = Object.keys(summaryMap).filter(code =>
-              SYSTEM_GROUPS.some(group => isSystemItem(code, group))
+              SYSTEM_GROUPS.some(group => group.some(aliases => codeMatches(code, aliases)))
             );
             systemCodes.forEach(code => { summaryMap[code].short_locations = []; });
             if (systemCodes.length) {
@@ -15710,24 +15712,32 @@
                 const code = systemCodes.find(c => c === a.item_code);
                 if (code) addLoc(code, locOf(a.location));
               });
+
               SYSTEM_GROUPS.forEach(group => {
-                const groupCodes = systemCodes.filter(code => isSystemItem(code, group));
-                if (groupCodes.length < 2) return;
+                const slots = group
+                  .map(aliases => ({
+                    aliases,
+                    codes: systemCodes.filter(code => codeMatches(code, aliases)),
+                  }))
+                  .filter(slot => slot.codes.length);
+                if (slots.length < 2) return;
+                const slotCount = (slot, loc) =>
+                  Math.max(...slot.codes.map(code => perItemLoc[code][loc] || 0));
                 const allLocs = new Set();
-                groupCodes.forEach(code => Object.keys(perItemLoc[code]).forEach(l => allLocs.add(l)));
-                // only consider locations that look like a system (at least 2 different components)
+                slots.forEach(slot => slot.codes.forEach(code =>
+                  Object.keys(perItemLoc[code]).forEach(l => allLocs.add(l))));
+                // only consider locations that look like a system (at least 2 component slots present)
                 const systemLocs = [...allLocs].filter(
-                  loc => groupCodes.filter(c => (perItemLoc[c][loc] || 0) > 0).length >= 2
+                  loc => slots.filter(slot => slotCount(slot, loc) > 0).length >= 2
                 );
-                groupCodes.forEach(code => {
+                slots.forEach(slot => {
                   const shorts = [];
                   systemLocs.forEach(loc => {
-                    const locMax = Math.max(...groupCodes.map(c => perItemLoc[c][loc] || 0));
-                    const mine = perItemLoc[code][loc] || 0;
-                    const diff = locMax - mine;
+                    const locMax = Math.max(...slots.map(s => slotCount(s, loc)));
+                    const diff = locMax - slotCount(slot, loc);
                     if (diff > 0) shorts.push(`${loc} (${diff})`);
                   });
-                  summaryMap[code].short_locations = shorts;
+                  slot.codes.forEach(code => { summaryMap[code].short_locations = shorts; });
                 });
               });
             }
