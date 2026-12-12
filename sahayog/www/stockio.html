@@ -15714,7 +15714,7 @@
           }
           
           // Detect shortage across system component items (Computer / CCTV)
-          if (this.assetStatusFilter === 'Available' && this.assetGroupBy === 'Item') {
+          if ((this.assetStatusFilter === 'Available' || this.assetStatusFilter === 'Assigned') && this.assetGroupBy === 'Item') {
             // Each group is a list of component slots; a slot may match several item codes
             // (e.g. DVR or NVR) and its per-location count is the highest of them.
             const SYSTEM_GROUPS = [
@@ -15750,14 +15750,21 @@
               const addLoc = (code, loc) => {
                 perItemLoc[code][loc] = (perItemLoc[code][loc] || 0) + 1;
               };
-              this.availableSerials.forEach(sn => {
-                const code = systemCodes.find(c => c === sn.item_code);
-                if (code) addLoc(code, locOf(sn.warehouse));
-              });
-              this.availableAssets.forEach(a => {
-                const code = systemCodes.find(c => c === a.item_code);
-                if (code) addLoc(code, locOf(a.location));
-              });
+              if (this.assetStatusFilter === 'Available') {
+                this.availableSerials.forEach(sn => {
+                  const code = systemCodes.find(c => c === sn.item_code);
+                  if (code) addLoc(code, locOf(sn.warehouse));
+                });
+                this.availableAssets.forEach(a => {
+                  const code = systemCodes.find(c => c === a.item_code);
+                  if (code) addLoc(code, locOf(a.location));
+                });
+              } else {
+                (this.assignedAssetsList || []).forEach(a => {
+                  const code = systemCodes.find(c => c === a.item_code);
+                  if (code) addLoc(code, locOf(a.location));
+                });
+              }
 
               SYSTEM_GROUPS.forEach(group => {
                 const slots = group
