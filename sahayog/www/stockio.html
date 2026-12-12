@@ -15696,15 +15696,19 @@
               // all locations where any system component exists
               const allLocs = new Set();
               systemCodes.forEach(code => Object.keys(perItemLoc[code]).forEach(l => allLocs.add(l)));
-              const totals = {};
-              systemCodes.forEach(code => { totals[code] = summaryMap[code].count; });
-              const maxTotal = Math.max(...Object.values(totals));
+              // only consider locations that look like a system (at least 2 different components)
+              const systemLocs = [...allLocs].filter(
+                loc => systemCodes.filter(c => (perItemLoc[c][loc] || 0) > 0).length >= 2
+              );
               systemCodes.forEach(code => {
-                if (totals[code] < maxTotal) {
-                  summaryMap[code].short_locations = [...allLocs].filter(loc => !perItemLoc[code][loc]);
-                } else {
-                  summaryMap[code].short_locations = [];
-                }
+                const shorts = [];
+                systemLocs.forEach(loc => {
+                  const locMax = Math.max(...systemCodes.map(c => perItemLoc[c][loc] || 0));
+                  const mine = perItemLoc[code][loc] || 0;
+                  const diff = locMax - mine;
+                  if (diff > 0) shorts.push(`${loc} (${diff})`);
+                });
+                summaryMap[code].short_locations = shorts;
               });
             }
           }
