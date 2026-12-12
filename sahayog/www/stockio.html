@@ -16660,10 +16660,11 @@
         let initialRecordId = null;
 
         if (hash.length > 1) {
-          const itemLabel = hash[1].toLowerCase();
+          // URL hash encodes spaces/dots (e.g. "branch%20stock"), so decode it
+          const itemLabel = decodeURIComponent(hash[1]).toLowerCase();
           const item = this.findSidebarItem(itemLabel);
           if (item) defaultItemLabel = item.label;
-          if (hash.length > 2) initialRecordId = hash[2];
+          if (hash.length > 2) initialRecordId = decodeURIComponent(hash[2]);
         }
 
         const defaultItem =
