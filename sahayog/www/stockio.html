@@ -15779,14 +15779,25 @@
                   Object.keys(perItemLoc[code]).forEach(l => refLocs.add(l))));
                 slots.forEach(slot => {
                   const shorts = [];
-                  // Only the components with the lower total count can be short;
-                  // compare against the highest component at each location.
-                  if (slotTotal(slot) < maxSlotTotal) {
-                    [...refLocs].forEach(loc => {
-                      const refCount = Math.max(...refSlots.map(s => slotCount(s, loc)));
-                      const diff = refCount - slotCount(slot, loc);
-                      if (diff > 0) shorts.push({ location: loc, count: diff });
-                    });
+                  // Total shortage = highest component total - this component total
+                  const globalShort = maxSlotTotal - slotTotal(slot);
+                  if (globalShort > 0) {
+                    // Branch deficits against the highest component, largest first,
+                    // allocated only up to the total shortage so the popup sums correctly.
+                    const candidates = [...refLocs]
+                      .map(loc => {
+                        const refCount = Math.max(...refSlots.map(s => slotCount(s, loc)));
+                        return { location: loc, diff: refCount - slotCount(slot, loc) };
+                      })
+                      .filter(c => c.diff > 0)
+                      .sort((a, b) => b.diff - a.diff);
+                    let remaining = globalShort;
+                    for (const c of candidates) {
+                      if (remaining <= 0) break;
+                      const take = Math.min(c.diff, remaining);
+                      shorts.push({ location: c.location, count: take });
+                      remaining -= take;
+                    }
                   }
                   slot.codes.forEach(code => { summaryMap[code].short_locations = shorts; });
                 });
