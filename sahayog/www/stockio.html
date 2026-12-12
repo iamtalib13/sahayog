@@ -15726,20 +15726,19 @@
                 const slotTotal = (slot) =>
                   Math.max(...slot.codes.map(code => summaryMap[code].count || 0));
                 const maxSlotTotal = Math.max(...slots.map(slotTotal));
-                const allLocs = new Set();
-                slots.forEach(slot => slot.codes.forEach(code =>
-                  Object.keys(perItemLoc[code]).forEach(l => allLocs.add(l))));
-                // only consider locations that look like a system (at least 2 component slots present)
-                const systemLocs = [...allLocs].filter(
-                  loc => slots.filter(slot => slotCount(slot, loc) > 0).length >= 2
-                );
+                const refSlots = slots.filter(slot => slotTotal(slot) === maxSlotTotal);
+                // locations where the highest component is available
+                const refLocs = new Set();
+                refSlots.forEach(slot => slot.codes.forEach(code =>
+                  Object.keys(perItemLoc[code]).forEach(l => refLocs.add(l))));
                 slots.forEach(slot => {
                   const shorts = [];
-                  // Only the components with the lower total count can be short
+                  // Only the components with the lower total count can be short;
+                  // compare against the highest component at each location.
                   if (slotTotal(slot) < maxSlotTotal) {
-                    systemLocs.forEach(loc => {
-                      const locMax = Math.max(...slots.map(s => slotCount(s, loc)));
-                      const diff = locMax - slotCount(slot, loc);
+                    [...refLocs].forEach(loc => {
+                      const refCount = Math.max(...refSlots.map(s => slotCount(s, loc)));
+                      const diff = refCount - slotCount(slot, loc);
                       if (diff > 0) shorts.push(`${loc} (${diff})`);
                     });
                   }
