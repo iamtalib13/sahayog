@@ -8976,10 +8976,11 @@
                     <div
                       v-if="item.short_locations && item.short_locations.length"
                       class="card-label"
-                      style="font-size: 0.72rem; color: #ef4444; font-weight: 700; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
-                      :title="item.short_locations.join(', ')"
+                      style="font-size: 0.72rem; color: #ef4444; font-weight: 700; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;"
+                      :title="fmtShortLocations(item)"
+                      @click.stop="openShortagePopup(item)"
                     >
-                      Short at: [[ item.short_locations.join(', ') ]]
+                      Short at: [[ fmtShortLocations(item) ]]
                     </div>
                 </div>
               </div>
@@ -8993,8 +8994,12 @@
                  <div v-for="item in assetAvailability" :key="item.item_code" class="list-row" @click="openAssetAvailability(item)" style="display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--border-color); cursor: pointer;">
                      <div style="font-weight: 600;">
                        [[ item.item_name ]]
-                       <div v-if="item.short_locations && item.short_locations.length" style="font-size: 0.72rem; color: #ef4444; font-weight: 700;">
-                         Short at: [[ item.short_locations.join(', ') ]]
+                       <div
+                         v-if="item.short_locations && item.short_locations.length"
+                         style="font-size: 0.72rem; color: #ef4444; font-weight: 700; cursor: pointer;"
+                         @click.stop="openShortagePopup(item)"
+                       >
+                         Short at: [[ fmtShortLocations(item) ]]
                        </div>
                      </div>
                      <div style="font-weight: 700;" :style="isAdmin && item.unmatched > 0 ? 'color: #ef4444;' : 'color: #369696;'">
@@ -10733,6 +10738,44 @@
           </div>
         </div>
         <div v-else class="profile-loading">Loading profile...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortage Details Modal -->
+  <div
+    v-if="showShortageModal"
+    class="profile-modal-overlay"
+    @click.self="showShortageModal = false"
+    style="z-index: 12000;"
+  >
+    <div class="profile-modal" style="width: 560px; max-width: 95vw;">
+      <div class="profile-modal-header">
+        <h3 style="margin:0;">Shortage - [[ shortageModalItem ? shortageModalItem.item_name : '' ]]</h3>
+        <button class="profile-close" @click="showShortageModal = false">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="profile-modal-body" style="padding: 20px 24px; max-height: 60vh; overflow-y: auto;">
+        <table class="items-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th style="padding:10px;">Branch</th>
+              <th style="padding:10px;">SOL</th>
+              <th style="padding:10px; text-align:right;">Not Available</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in shortageModalRows" :key="r.sol">
+              <td style="padding:10px;">[[ r.branch ]]</td>
+              <td style="padding:10px;">[[ r.sol ]]</td>
+              <td style="padding:10px; text-align:right; font-weight:700; color:#dc2626;">[[ r.count ]]</td>
+            </tr>
+            <tr v-if="!shortageModalRows.length">
+              <td colspan="3" style="padding:16px; text-align:center; color:var(--text-muted);">No shortage</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -14425,6 +14468,9 @@
       creatingGLAccount: false,
       glSolSearch: "",
       glAccountForm: { sol_id: "", account_number: "", account_name: "" },
+      showShortageModal: false,
+      shortageModalItem: null,
+      shortageModalRows: [],
       showEmailPopup: false,
       emailPopupData: {
         title: '',
@@ -15739,7 +15785,7 @@
                     [...refLocs].forEach(loc => {
                       const refCount = Math.max(...refSlots.map(s => slotCount(s, loc)));
                       const diff = refCount - slotCount(slot, loc);
-                      if (diff > 0) shorts.push(`${loc} (${diff})`);
+                      if (diff > 0) shorts.push({ location: loc, count: diff });
                     });
                   }
                   slot.codes.forEach(code => { summaryMap[code].short_locations = shorts; });
@@ -17759,6 +17805,20 @@
         const br = (this.sahayog_branches || []).find((b) => b.name === sol);
         const branchName = br ? br.branch : "";
         this.glAccountForm.account_name = `Stationary-${sol}${branchName ? "-" + branchName : ""}`;
+      },
+      fmtShortLocations(item) {
+        return (item.short_locations || [])
+          .map((s) => `${s.location} (${s.count})`)
+          .join(", ");
+      },
+      openShortagePopup(item) {
+        if (!item || !item.short_locations || !item.short_locations.length) return;
+        this.shortageModalItem = item;
+        this.shortageModalRows = item.short_locations.map((s) => {
+          const br = (this.sahayog_branches || []).find((b) => b.name === s.location);
+          return { sol: s.location, branch: br ? br.branch : s.location, count: s.count };
+        });
+        this.showShortageModal = true;
       },
       get filteredGLSolOptions() {
         const term = (this.glSolSearch || "").trim().toLowerCase();
