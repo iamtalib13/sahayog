@@ -10740,6 +10740,19 @@
       </div>
       <div class="profile-modal-body" style="padding: 24px;">
         <div style="margin-bottom: 16px;">
+          <label class="form-label" style="margin-bottom: 6px;">SOL No</label>
+          <select
+            class="form-input"
+            v-model="glAccountForm.sol_id"
+            @change="onGLSolChange()"
+          >
+            <option value="">Select SOL</option>
+            <option v-for="b in sahayog_branches" :key="b.name" :value="b.name">
+              [[ b.name ]] - [[ b.branch ]]
+            </option>
+          </select>
+        </div>
+        <div style="margin-bottom: 16px;">
           <label class="form-label" style="margin-bottom: 6px;">GL No</label>
           <input
             type="text"
@@ -10754,7 +10767,7 @@
             type="text"
             class="form-input"
             v-model="glAccountForm.account_name"
-            placeholder="e.g. Stationary-GL-1000-MAIN BRANCH"
+            placeholder="Auto: Stationary-SOL-Branch"
           />
         </div>
         <div style="display: flex; justify-content: flex-end; gap: 8px;">
@@ -14374,7 +14387,7 @@
       receiveLossByItemCode: {},
       showGLAccountCreateModal: false,
       creatingGLAccount: false,
-      glAccountForm: { account_number: "", account_name: "" },
+      glAccountForm: { sol_id: "", account_number: "", account_name: "" },
       showEmailPopup: false,
       emailPopupData: {
         title: '',
@@ -17378,7 +17391,7 @@
       handleCreate() {
         const doctype = this.currentView.createDoctype;
         if (doctype === "Account") {
-          this.glAccountForm = { account_number: "", account_name: "" };
+          this.glAccountForm = { sol_id: "", account_number: "", account_name: "" };
           this.showGLAccountCreateModal = true;
           return;
         }
@@ -17616,6 +17629,13 @@
         window.location.href = `/app/${slug}/new`;
       },
 
+      onGLSolChange() {
+        const sol = this.glAccountForm.sol_id;
+        if (!sol) return;
+        const br = (this.sahayog_branches || []).find((b) => b.name === sol);
+        const branchName = br ? br.branch : "";
+        this.glAccountForm.account_name = `Stationary-${sol}${branchName ? "-" + branchName : ""}`;
+      },
       async submitGLAccount() {
         const glNo = (this.glAccountForm.account_number || "").trim();
         const accName = (this.glAccountForm.account_name || "").trim();
@@ -17673,7 +17693,7 @@
           });
           frappe.show_alert({ message: "GL Account created", indicator: "green" });
           this.showGLAccountCreateModal = false;
-          this.glAccountForm = { account_number: "", account_name: "" };
+          this.glAccountForm = { sol_id: "", account_number: "", account_name: "" };
           await this.fetchData("Account");
         } catch (e) {
           console.error("GL Account create error", e);
