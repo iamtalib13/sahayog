@@ -10778,7 +10778,9 @@
           <input
             type="text"
             class="form-input"
+            maxlength="15"
             v-model="glAccountForm.account_number"
+            @input="glAccountForm.account_number = String(glAccountForm.account_number || '').replace(/\D/g, '').slice(0, 15)"
             placeholder="e.g. 100001390030001"
           />
         </div>
@@ -17674,6 +17676,10 @@
         const accName = (this.glAccountForm.account_name || "").trim();
         if (!glNo || !accName) {
           frappe.msgprint("GL No and Account Name are required");
+          return;
+        }
+        if (!/^\d{1,15}$/.test(glNo)) {
+          frappe.msgprint("GL No must be numeric and at most 15 digits");
           return;
         }
         this.creatingGLAccount = true;
