@@ -6567,7 +6567,7 @@
             <!-- Standard Multi-Column Layout -->
             <div
               v-else-if="detailFields && detailFields.length"
-              :style="activeItem === 'Items' ? 'display: block; overflow-x: hidden; min-height: 500px;' : (activeItem === 'Asset Master' ? 'display: grid; grid-template-columns: 1fr 400px; gap: 24px; overflow-x: auto; min-height: 100%;' : 'display: grid; grid-template-columns: 280px minmax(300px, 1fr) 400px; gap: 24px; overflow-x: auto; min-height: 100%;')"
+              :style="activeItem === 'Items' ? 'display: block; overflow-x: hidden; min-height: 500px;' : (activeItem === 'Asset Master' ? 'display: grid; grid-template-columns: 1fr 400px; gap: 24px; overflow-x: auto; min-height: 100%;' : (hasDetailItems ? 'display: grid; grid-template-columns: 280px minmax(300px, 1fr) 400px; gap: 24px; overflow-x: auto; min-height: 100%;' : 'display: grid; grid-template-columns: minmax(300px, 1fr) 400px; gap: 24px; overflow-x: auto; min-height: 100%;'))"
             >
               <!-- Column 1: Request Detail -->
               <div class="detail-col-1">
@@ -7637,7 +7637,7 @@
 
               <!-- Column 2: Requested Items -->
               <div
-                v-show="activeItem !== 'Items' && activeItem !== 'Asset Master'"
+                v-show="activeItem !== 'Items' && activeItem !== 'Asset Master' && hasDetailItems"
                 class="detail-col-2"
                 style="
                   border-left: 1px solid var(--border-color);
@@ -22573,6 +22573,16 @@
 
       get visibleColumns() {
         return (this.currentView && this.currentView.columns) || [];
+      },
+
+      get hasDetailItems() {
+        const d = this.detailRecord || {};
+        return !!(
+          (d.items && d.items.length) ||
+          (d.assets && d.assets.length) ||
+          (d.configuration_table && d.configuration_table.length) ||
+          (d.entries && d.entries.length)
+        );
       },
 
       get visibleReportCards() {
