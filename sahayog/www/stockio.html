@@ -15504,6 +15504,7 @@
           }
           
           const summaryMap = {};
+          let availabilityOverride = null;
           
           if (this.assetStatusFilter === 'Available') {
             // Count unassigned Serial Nos
@@ -15809,11 +15810,32 @@
                   slot.codes.forEach(code => { summaryMap[code].short_locations = shorts; });
                 });
               });
+
+              // Arrange the system groups adjacent: highest group first,
+              // and within each group highest count first.
+              const availabilityList = Object.values(summaryMap);
+              const orderedGroups = SYSTEM_GROUPS
+                .map(group => availabilityList.filter(i =>
+                  group.some(aliases => codeMatches(i.item_code, aliases))))
+                .filter(codes => codes.length)
+                .sort((a, b) =>
+                  Math.max(...b.map(i => i.count)) - Math.max(...a.map(i => i.count)));
+              const groupedCodes = new Set();
+              orderedGroups.forEach(codes => codes.forEach(i => groupedCodes.add(i.item_code)));
+              const orderedSystems = [];
+              orderedGroups.forEach(codes => {
+                codes.sort((a, b) => b.count - a.count);
+                orderedSystems.push(...codes);
+              });
+              availabilityOverride = [
+                ...orderedSystems,
+                ...availabilityList.filter(i => !groupedCodes.has(i.item_code)),
+              ];
             }
           }
 
           // this.assetAvailability = Object.values(summaryMap).filter(item => this.isAdmin || item.unmatched < item.count);
-          this.assetAvailability = Object.values(summaryMap);
+          this.assetAvailability = availabilityOverride || Object.values(summaryMap);
           
           // If Available filter has no data, auto-switch to Assigned
           if (this.assetStatusFilter === 'Available' && this.assetAvailability.length === 0) {
