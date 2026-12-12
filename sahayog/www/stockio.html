@@ -15667,18 +15667,29 @@
             });
           }
           
-          // Detect shortage across a system's component items (CPU/Monitor/Keyboard/Mouse)
+          // Detect shortage across system component items (Computer / CCTV)
           if (this.assetStatusFilter === 'Available' && this.assetGroupBy === 'Item') {
-            const SYSTEM_ITEMS = ['CPU', 'MONITOR', 'KEYBOARD', 'MOUSE'];
+            const SYSTEM_GROUPS = [
+              ['CPU', 'MONITOR', 'KEYBOARD', 'MOUSE'],
+              ['CCTV MONITOR', 'DVR+NVR', 'CCTV MOUSE'],
+            ];
+            const norm = (v) =>
+              String(v || '')
+                .toUpperCase()
+                .replace(/\s+/g, ' ')
+                .replace(/\s*\+\s*/g, '+')
+                .trim();
             const itemLabel = (code) => {
               const inMap = summaryMap[code] ? summaryMap[code].item_name : '';
               const fi = fixedAssetItems.find(i => i.name === code);
-              return String(inMap || (fi && (fi.item_name || fi.name)) || code).toUpperCase();
+              return norm(inMap || (fi && (fi.item_name || fi.name)) || code);
             };
-            const isSystemItem = (code) =>
-              SYSTEM_ITEMS.includes(itemLabel(code)) ||
-              SYSTEM_ITEMS.includes(String(code).toUpperCase());
-            const systemCodes = Object.keys(summaryMap).filter(isSystemItem);
+            const isSystemItem = (code, group) =>
+              group.includes(itemLabel(code)) || group.includes(norm(code));
+            const systemCodes = Object.keys(summaryMap).filter(code =>
+              SYSTEM_GROUPS.some(group => isSystemItem(code, group))
+            );
+            systemCodes.forEach(code => { summaryMap[code].short_locations = []; });
             if (systemCodes.length) {
               const locOf = (wh) => {
                 if (!wh) return 'Unknown';
@@ -15699,22 +15710,25 @@
                 const code = systemCodes.find(c => c === a.item_code);
                 if (code) addLoc(code, locOf(a.location));
               });
-              // all locations where any system component exists
-              const allLocs = new Set();
-              systemCodes.forEach(code => Object.keys(perItemLoc[code]).forEach(l => allLocs.add(l)));
-              // only consider locations that look like a system (at least 2 different components)
-              const systemLocs = [...allLocs].filter(
-                loc => systemCodes.filter(c => (perItemLoc[c][loc] || 0) > 0).length >= 2
-              );
-              systemCodes.forEach(code => {
-                const shorts = [];
-                systemLocs.forEach(loc => {
-                  const locMax = Math.max(...systemCodes.map(c => perItemLoc[c][loc] || 0));
-                  const mine = perItemLoc[code][loc] || 0;
-                  const diff = locMax - mine;
-                  if (diff > 0) shorts.push(`${loc} (${diff})`);
+              SYSTEM_GROUPS.forEach(group => {
+                const groupCodes = systemCodes.filter(code => isSystemItem(code, group));
+                if (groupCodes.length < 2) return;
+                const allLocs = new Set();
+                groupCodes.forEach(code => Object.keys(perItemLoc[code]).forEach(l => allLocs.add(l)));
+                // only consider locations that look like a system (at least 2 different components)
+                const systemLocs = [...allLocs].filter(
+                  loc => groupCodes.filter(c => (perItemLoc[c][loc] || 0) > 0).length >= 2
+                );
+                groupCodes.forEach(code => {
+                  const shorts = [];
+                  systemLocs.forEach(loc => {
+                    const locMax = Math.max(...groupCodes.map(c => perItemLoc[c][loc] || 0));
+                    const mine = perItemLoc[code][loc] || 0;
+                    const diff = locMax - mine;
+                    if (diff > 0) shorts.push(`${loc} (${diff})`);
+                  });
+                  summaryMap[code].short_locations = shorts;
                 });
-                summaryMap[code].short_locations = shorts;
               });
             }
           }
