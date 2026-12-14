@@ -26,7 +26,7 @@ def execute(filters=None):
 
 def get_columns():
 	return [
-		{"label": "Employee Number", "fieldname": "employee_name", "fieldtype": "Data", "width": 140},
+		{"label": "Employee Number", "fieldname": "employee_number", "fieldtype": "Data", "width": 140},
 		{"label": "Employee Name", "fieldname": "employee_name", "fieldtype": "Data", "width": 180},
 		{"label": "Designation", "fieldname": "designation", "fieldtype": "Data", "width": 150},
 		{"label": "Gender", "fieldname": "gender", "fieldtype": "Data", "width": 90},
@@ -44,7 +44,7 @@ def get_columns():
 def get_data(filters):
 	if not _has_report_access(frappe.session.user):
 		frappe.throw(_("You don't have permission to get a report on: Employee"))
-
+# filters for the report
 	conditions = []
 	if filters.get("from_date"):
 		conditions.append("e.date_of_joining >= %(from_date)s")
@@ -56,8 +56,6 @@ def get_data(filters):
 		conditions.append("e.status = %(status)s")
 	if filters.get("branch"):
 		conditions.append("e.branch = %(branch)s")
-	if filters.get("department"):
-		conditions.append("e.department = %(department)s")
 	if filters.get("designation"):
 		conditions.append("e.designation = %(designation)s")
 	if filters.get("employee"):
@@ -66,7 +64,7 @@ def get_data(filters):
 	where_clause = " AND ".join(conditions) if conditions else "1=1"
 
 	return frappe.db.sql(
-		f"""SELECT e.employee_name, e.employee_name, e.designation, e.gender, e.branch, e.sol_id, e.date_of_birth,
+		f"""SELECT e.employee_number, e.employee_name, e.designation, e.gender, e.branch, e.sol_id, e.date_of_birth,
 			e.cell_number, e.relieving_date, e.status, e.resignation_letter_date, e.date_of_joining
 		FROM `tabEmployee` e
 		WHERE {where_clause}

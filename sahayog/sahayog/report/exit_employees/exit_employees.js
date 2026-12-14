@@ -5,11 +5,10 @@ frappe.query_reports["Exit Employees"] = {
 	"filters": [
 		{"fieldname": "from_date", "label": __("From Date"), "fieldtype": "Date", "default": frappe.datetime.get_today()},
 		{"fieldname": "to_date", "label": __("To Date"), "fieldtype": "Date", "default": frappe.datetime.get_today()},
-		{"fieldname": "zone", "label": __("Zone"), "fieldtype": "Data"},
 		{"fieldname": "branch", "label": __("Branch"), "fieldtype": "Link", "options": "Sahayog Branch"},
 		{"fieldname": "designation", "label": __("Designation"), "fieldtype": "Link", "options": "Designation"},
 		{"fieldname": "employee", "label": __("Employee"), "fieldtype": "Link", "options": "Employee"},
-		{"fieldname": "status", "label": __("Status"), "fieldtype": "Select", "options": "\nActive\nInactive\Suspend\nLeft"},
+		{"fieldname": "status", "label": __("Status"), "fieldtype": "Select", "options": "\nActive\nInactive\nSuspend\nLeft"},
 		{"fieldname": "relieving_date", "label": __("Relieving Date"), "fieldtype": "Date"}
 	],
 	"onload": function(report){
