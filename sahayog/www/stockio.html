@@ -4123,6 +4123,44 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                   </div>
                 </div>
 
+                <!-- Linked Assets -->
+                <div class="form-group" style="margin-bottom: 16px !important;">
+                  <div style="border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; background: var(--bg-surface);">
+                    <div style="padding: 8px 12px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                      <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em;"><i class="fas fa-link" style="margin-right: 6px;"></i>Linked Assets</span>
+                      <button type="button" @click="addLinkedAssetRow" style="padding: 4px 10px; font-size: 0.7rem; font-weight: 700; border-radius: 4px; border: 1px solid var(--primary-color); background: transparent; color: var(--primary-color); cursor: pointer; transition: all 0.2s;"><i class="fas fa-plus" style="margin-right: 4px;"></i>Add</button>
+                    </div>
+                    <div style="padding: 8px 12px;">
+                      <div v-for="(la, idx) in linkedAssets" :key="idx" style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+                        <div class="searchable-select-wrapper" style="flex: 1;">
+                          <input
+                            type="text"
+                            class="form-input searchable-select-input"
+                            style="padding: 8px 10px !important; font-size: 0.78rem;"
+                            :class="{ focused: focusedField === 'linked_asset_' + idx }"
+                            v-model="la.asset"
+                            @focus="onFocusSearchable('linked_asset_' + idx)"
+                            @blur="onBlurSearchable('linked_asset_' + idx)"
+                            placeholder="Search Asset"
+                          />
+                          <div class="searchable-select-dropdown" v-if="focusedField === 'linked_asset_' + idx">
+                            <div
+                              v-for="a in filteredLinkedAssets(idx)"
+                              :key="a.name"
+                              class="searchable-select-option"
+                              @mousedown="la.asset = a.name; focusedField = null;"
+                            >
+                              [[ a.name ]] - [[ a.item_code ]]
+                            </div>
+                          </div>
+                        </div>
+                        <button type="button" @click="linkedAssets.splice(idx, 1)" style="width: 32px; height: 32px; min-width: 32px; border-radius: 6px; border: 1px solid rgba(239,68,68,0.3); background: rgba(239,68,68,0.08); color: #ef4444; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; transition: all 0.2s;"><i class="fas fa-times"></i></button>
+                      </div>
+                      <div v-if="linkedAssets.length === 0" style="text-align: center; padding: 14px; color: var(--text-muted); font-size: 0.75rem;">No linked assets added. Click <strong>+ Add</strong> to begin.</div>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Zone -->
                 <div class="form-group" style="margin-bottom: 16px !important;">
                   <label class="form-label" style="font-size: 0.85rem !important; margin-bottom: 6px !important;">Zone <span class="form-required">*</span></label>
@@ -15258,6 +15296,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       showAssetCreateView: false,
       showSerialNoChildTable: false,
       serialNoChildItems: [],
+      linkedAssets: [],
       serialNoChildFields: ["Serial No", "MAC Address", "Make", "Model", "Processor", "RAM", "Storage", "OS", "Windows Key", "Office Key", "Warranty Start", "Warranty End"],
       showAssetActions: false,
       showAssetActionModal: false,
@@ -16265,6 +16304,22 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       },
       removeSerialNoChildRow(idx) {
         this.serialNoChildItems.splice(idx, 1);
+      },
+      addLinkedAssetRow() {
+        this.linkedAssets.push({ asset: "" });
+      },
+      filteredLinkedAssets(idx) {
+        const row = (this.linkedAssets || [])[idx] || {};
+        const term = String(row.asset || "").toLowerCase().trim();
+        const list = this.assetsList || [];
+        const filtered = !term
+          ? list
+          : list.filter((a) =>
+              `${a.name || ""} ${a.item_code || ""} ${a.item_name || ""} ${a.asset_name || ""}`
+                .toLowerCase()
+                .includes(term),
+            );
+        return filtered.slice(0, 50);
       },
       get filteredWarehouses() {
         let q = "";
@@ -17826,6 +17881,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           this.showDetailView = false;
           this.showSerialNoChildTable = false;
           this.serialNoChildItems = [];
+          this.linkedAssets = [];
           this.createAssetForm = {
             name: "",
             asset_name: "",
@@ -19547,6 +19603,9 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           gross_purchase_amount:
             this.createAssetForm.gross_purchase_amount || 0,
           serial_no: this.createAssetForm.serial_no,
+          asset_configuration: (this.linkedAssets || [])
+            .filter((r) => r.asset)
+            .map((r) => ({ type: "Linked Asset", linked_asset: r.asset })),
           is_existing_asset: this.createAssetForm.is_existing_asset ? 1 : 0,
           is_composite_asset: this.createAssetForm.is_composite_asset ? 1 : 0,
           booked_fixed_asset: 1,
