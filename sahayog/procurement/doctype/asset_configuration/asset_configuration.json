@@ -7,7 +7,8 @@
  "engine": "InnoDB",
  "field_order": [
   "type",
-  "value"
+  "value",
+  "linked_asset"
  ],
  "fields": [
   {
@@ -16,7 +17,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Type",
-   "options": "\nMAC Address\nModel Number\nOffice Key\nOperating System\nProcessor\nRAM\nSerial Number\nStorage\nVendor\nWarranty Expiry\nWindows Key",
+   "options": "\nMAC Address\nModel Number\nOffice Key\nOperating System\nProcessor\nRAM\nSerial Number\nStorage\nVendor\nWarranty Expiry\nWindows Key\nLinked Asset",
    "reqd": 1
   },
   {
@@ -25,14 +26,23 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Value",
-   "reqd": 1
+   "mandatory_depends_on": "eval:doc.type!='Linked Asset'"
+  },
+  {
+   "columns": 3,
+   "depends_on": "eval:doc.type=='Linked Asset'",
+   "fieldname": "linked_asset",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Linked Asset",
+   "options": "Asset"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-05-25 13:59:03.285277",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Procurement",
  "name": "Asset Configuration",
