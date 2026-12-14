@@ -6791,7 +6791,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                             <button
                               style="background: transparent; border: none; color: #369696; cursor: pointer; padding: 2px 4px; font-size: 0.85rem;"
                               title="View Linked Asset Details"
-                              @click="showLinkedAssetsModal = true"
+                              @click="showLinkedAssetDetails = !showLinkedAssetDetails"
                             >
                               <i class="fas fa-eye"></i>
                             </button>
@@ -7025,6 +7025,41 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                             </tr>
                           </tbody>
                         </table>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Linked Asset Detail Card -->
+                  <div v-if="showLinkedAssetDetails" style="background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-color); overflow: visible; margin-top: 16px;">
+                    <div style="padding: 12px 20px; border-bottom: 1px solid var(--border-color); background: rgba(100, 116, 139, 0.02); display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <i class="fas fa-link" style="color: #369696;"></i>
+                        <span style="font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Linked Asset Detail:</span>
+                        <span style="font-weight: 800; font-size: 0.75rem; color: var(--text-main);">[[ linkedAssetNames(detailRecord).length ]]</span>
+                      </div>
+                      <button
+                        style="background: transparent; border: none; color: #ef4444; font-size: 0.85rem; cursor: pointer; padding: 4px;"
+                        title="Close"
+                        @click="showLinkedAssetDetails = false"
+                      >
+                        <i class="fas fa-times"></i>
+                      </button>
+                    </div>
+                    <div style="padding: 12px 20px;">
+                      <div v-if="!linkedAssetNames(detailRecord).length" style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 12px;">No linked assets.</div>
+                      <div
+                        v-for="la in linkedAssetNames(detailRecord)"
+                        :key="la"
+                        style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color);"
+                      >
+                        <span style="font-weight: 600; font-size: 0.85rem;">[[ la ]]</span>
+                        <button
+                          style="background: transparent; border: none; color: #369696; cursor: pointer; padding: 2px 4px; font-size: 0.85rem;"
+                          title="Open Asset"
+                          @click="openRecord({ name: la })"
+                        >
+                          <i class="fas fa-eye"></i>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -10832,42 +10867,6 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             </tr>
           </tbody>
         </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- Linked Assets Modal -->
-  <div
-    v-if="showLinkedAssetsModal"
-    class="profile-modal-overlay"
-    @click.self="showLinkedAssetsModal = false"
-    style="z-index: 12000;"
-  >
-    <div class="profile-modal" style="width: 520px; max-width: 95vw;">
-      <div class="profile-modal-header">
-        <h3 style="margin:0;">Linked Assets</h3>
-        <button class="profile-close" @click="showLinkedAssetsModal = false">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div class="profile-modal-body" style="padding: 20px 24px; max-height: 60vh; overflow-y: auto;">
-        <div v-if="!linkedAssetNames(detailRecord).length" style="text-align:center; color:var(--text-muted); padding: 20px;">
-          No linked assets.
-        </div>
-        <div
-          v-for="la in linkedAssetNames(detailRecord)"
-          :key="la"
-          style="padding: 10px 12px; border-bottom: 1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;"
-        >
-          <span style="font-weight:600;">[[ la ]]</span>
-          <button
-            style="background: transparent; border: none; color: #369696; cursor: pointer;"
-            title="Open Asset"
-            @click="showLinkedAssetsModal = false; openRecord({ name: la })"
-          >
-            <i class="fas fa-eye"></i>
-          </button>
-        </div>
       </div>
     </div>
   </div>
@@ -15352,7 +15351,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       linkedAssets: [],
       serialNoChildFields: ["Serial No", "MAC Address", "Make", "Model", "Processor", "RAM", "Storage", "OS", "Windows Key", "Office Key", "Warranty Start", "Warranty End"],
       showAssetActions: false,
-      showLinkedAssetsModal: false,
+      showLinkedAssetDetails: false,
       showAssetActionModal: false,
       showBulkAssetSubmitModal: false,
       bulkAssetSubmitRows: [],
@@ -22366,6 +22365,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.receiveLossByItemCode = {};
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
+        this.showLinkedAssetDetails = false;
         this.isAddingSerialInline = false;
         this.tempSerialNo = '';
         this.isAddingVarientInline = false;
@@ -22796,6 +22796,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.showDispatchHistory = false;
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
+        this.showLinkedAssetDetails = false;
         // Update URL to remove record ID
         window.history.pushState(null, '', '/stockio#/' + this.activeItem.toLowerCase());
         
