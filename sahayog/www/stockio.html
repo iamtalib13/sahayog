@@ -1,5 +1,6 @@
-{% extends "templates/web.html" %} {% set full_width = 1 %} {% set no_footer = 1
-%} {% block navbar %}{% endblock %} {% block content %}
+{% extends "templates/web.html" %} {% block title %}StockIO{% endblock %} {%
+set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
+{% block content %}
 <!-- Google Fonts: Inter -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18950,8 +18951,9 @@
           if (this.branchExpenseOnlyActive) {
             const used = Number(b.used_total || 0);
             const purchased = Number(b.purchased_total || 0);
-            const unused = Number(b.unused_requested || 0);
-            if (!used && !purchased && !unused) return false;
+            const stock = Number(b.closing_total || 0) || Number(b.closing_total_qty || 0);
+            // Branches with only pending EMMR requests (no stock/activity) are hidden
+            if (!used && !purchased && !stock) return false;
           }
           return true;
         });
