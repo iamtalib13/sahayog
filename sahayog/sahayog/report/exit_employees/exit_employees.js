@@ -12,13 +12,23 @@ frappe.query_reports["Exit Employees"] = {
 		{"fieldname": "relieving_date", "label": __("Relieving Date"), "fieldtype": "Date"}
 	],
 	"onload": function(report){
+		if (!document.getElementById('exit-employees-btn-styles')) {
+			$('<style id="exit-employees-btn-styles">' +
+				'.exit-emp-btn { --btn-bg: #fff5f5; --btn-color: #c53030; --btn-border: #feb2b2; --btn-hover-bg: #c53030; --btn-shadow: rgba(197, 48, 48, 0.35); position: relative; overflow: hidden; background-color: var(--btn-bg) !important; color: var(--btn-color) !important; border: 1px solid var(--btn-border) !important; transition: all 0.2s ease; }' +
+				'.exit-emp-download { --btn-bg: #ebf8ff; --btn-color: #2b6cb0; --btn-border: #90cdf4; --btn-hover-bg: #2b6cb0; --btn-shadow: rgba(43, 108, 176, 0.35); }' +
+				'.exit-emp-btn::before { content: ""; position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(120deg, transparent, rgba(255,255,255,0.6), transparent); transition: left 1.1s ease; }' +
+				'.exit-emp-btn:hover::before { left: 120%; }' +
+				'.exit-emp-btn:hover { background-color: var(--btn-hover-bg) !important; color: #ffffff !important; border-color: var(--btn-hover-bg) !important; box-shadow: 0 2px 8px var(--btn-shadow); }' +
+			'</style>').appendTo('head');
+		}
 		// Add a button to clear filters
-		report.page.add_inner_button(__('Clear Filters'), function(){
+		let $clear_btn = report.page.add_inner_button(__('Clear Filters'), function(){
 			report.filters.forEach(f => f.set_value(''));
 			report.refresh();
 		});
+		$clear_btn.addClass('exit-emp-btn');
 		// add a button to download the report
-		report.page.add_inner_button(__('Download Report'), function(){
+		let $download_btn = report.page.add_inner_button(__('Download Report'), function(){
 			let filters = report.get_values();
 			frappe.call({
 				method: "sahayog.sahayog.report.exit_employees.exit_employees.download_csv",
@@ -33,7 +43,8 @@ frappe.query_reports["Exit Employees"] = {
 					}
 				}
 			});
-	});
+		});
+		$download_btn.addClass('exit-emp-btn exit-emp-download');
 	// Hide Frappe standard Actions dropdown button
 		let hide_actions_interval = setInterval(() => {
 			let $actions = report.page.wrapper.find('.actions-btn-group, [data-label="Actions"]');
