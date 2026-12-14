@@ -4123,6 +4123,44 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                   </div>
                 </div>
 
+                <!-- Linked Assets -->
+                <div class="form-group" style="margin-bottom: 16px !important;">
+                  <div style="border: 1px solid var(--border-color); border-radius: 10px; overflow: visible; background: var(--bg-surface);">
+                    <div style="padding: 8px 12px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                      <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em;"><i class="fas fa-link" style="margin-right: 6px;"></i>Linked Assets</span>
+                      <button type="button" @click="addLinkedAssetRow" style="padding: 4px 10px; font-size: 0.7rem; font-weight: 700; border-radius: 4px; border: 1px solid var(--primary-color); background: transparent; color: var(--primary-color); cursor: pointer; transition: all 0.2s;"><i class="fas fa-plus" style="margin-right: 4px;"></i>Add</button>
+                    </div>
+                    <div style="padding: 8px 12px;">
+                      <div v-for="(la, idx) in linkedAssets" :key="idx" style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+                        <div class="searchable-select-wrapper" style="flex: 1;">
+                          <input
+                            type="text"
+                            class="form-input searchable-select-input"
+                            style="padding: 8px 10px !important; font-size: 0.78rem;"
+                            :class="{ focused: focusedField === 'linked_asset_' + idx }"
+                            v-model="la.asset"
+                            @focus="onFocusSearchable('linked_asset_' + idx)"
+                            @blur="onBlurSearchable('linked_asset_' + idx)"
+                            placeholder="Search Asset"
+                          />
+                          <div class="searchable-select-dropdown" v-if="focusedField === 'linked_asset_' + idx">
+                            <div
+                              v-for="a in filteredLinkedAssets(idx)"
+                              :key="a.name"
+                              class="searchable-select-option"
+                              @mousedown="la.asset = a.name; focusedField = null;"
+                            >
+                              [[ a.name ]] - [[ a.item_code ]]
+                            </div>
+                          </div>
+                        </div>
+                        <button type="button" @click="linkedAssets.splice(idx, 1)" style="width: 32px; height: 32px; min-width: 32px; border-radius: 6px; border: 1px solid rgba(239,68,68,0.3); background: rgba(239,68,68,0.08); color: #ef4444; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; transition: all 0.2s;"><i class="fas fa-times"></i></button>
+                      </div>
+                      <div v-if="linkedAssets.length === 0" style="text-align: center; padding: 14px; color: var(--text-muted); font-size: 0.75rem;">No linked assets added. Click <strong>+ Add</strong> to begin.</div>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Zone -->
                 <div class="form-group" style="margin-bottom: 16px !important;">
                   <label class="form-label" style="font-size: 0.85rem !important; margin-bottom: 6px !important;">Zone <span class="form-required">*</span></label>
@@ -6745,6 +6783,23 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                       </div>
 
                       <div class="info-item">
+                        <div class="info-icon"><i class="fas fa-link"></i></div>
+                        <div class="info-content" style="width: 100%;">
+                          <span class="info-label">Linked Asset</span>
+                          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;">
+                            <span class="info-value">[[ linkedAssetNames(detailRecord).length ]]</span>
+                            <button
+                              style="background: transparent; border: none; color: #369696; cursor: pointer; padding: 2px 4px; font-size: 0.85rem;"
+                              title="View Linked Asset Details"
+                              @click="showLinkedAssetDetails = !showLinkedAssetDetails"
+                            >
+                              <i class="fas fa-eye"></i>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="info-item">
                         <div class="info-icon"><i class="fas fa-fingerprint"></i></div>
                         <div class="info-content">
                           <span class="info-label">Item Code</span>
@@ -6970,6 +7025,90 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                             </tr>
                           </tbody>
                         </table>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Linked Asset Detail Card -->
+                  <div v-if="showLinkedAssetDetails" style="background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-color); overflow: visible; margin-top: 16px;">
+                    <div style="padding: 12px 20px; border-bottom: 1px solid var(--border-color); background: rgba(100, 116, 139, 0.02); display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <i class="fas fa-link" style="color: #369696;"></i>
+                        <span style="font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Linked Asset Detail:</span>
+                        <span style="font-weight: 800; font-size: 0.75rem; color: var(--text-main);">[[ linkedAssetNames(detailRecord).length ]]</span>
+                      </div>
+                      <div style="display: flex; align-items: center; gap: 0;">
+                        <button
+                          class="btn-create-inline"
+                          style="padding: 4px 10px !important; font-size: 0.75rem !important; margin-right: 0 !important;"
+                          title="Add Linked Asset"
+                          @click="addingLinkedAsset = !addingLinkedAsset"
+                        >
+                          <i class="fas fa-plus"></i> Add
+                        </button>
+                        <button
+                          style="background: transparent; border: none; color: #ef4444; font-size: 0.85rem; cursor: pointer; padding: 4px; margin-left: 0;"
+                          title="Close"
+                          @click="showLinkedAssetDetails = false"
+                        >
+                          <i class="fas fa-times"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div style="padding: 12px 20px;">
+                      <div v-if="!linkedAssetNames(detailRecord).length" style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 12px;">No linked assets.</div>
+                      <div
+                        v-for="la in linkedAssetNames(detailRecord)"
+                        :key="la"
+                        style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color);"
+                      >
+                        <span style="font-weight: 600; font-size: 0.85rem;">[[ la ]]</span>
+                        <button
+                          style="background: transparent; border: none; color: #369696; cursor: pointer; padding: 2px 4px; font-size: 0.85rem;"
+                          title="Open Asset"
+                          @click="openRecord({ name: la })"
+                        >
+                          <i class="fas fa-eye"></i>
+                        </button>
+                      </div>
+                      <div v-if="addingLinkedAsset" style="display: flex; gap: 8px; align-items: center; padding-top: 10px;">
+                        <div class="searchable-select-wrapper" style="flex: 1;">
+                          <input
+                            type="text"
+                            class="form-input searchable-select-input"
+                            style="padding: 8px 10px !important; font-size: 0.78rem;"
+                            :class="{ focused: focusedField === 'new_linked_asset' }"
+                            v-model="newLinkedAsset"
+                            @focus="onFocusSearchable('new_linked_asset')"
+                            @blur="onBlurSearchable('new_linked_asset')"
+                            placeholder="Search Asset"
+                          />
+                          <div class="searchable-select-dropdown" v-if="focusedField === 'new_linked_asset'">
+                            <div
+                              v-for="a in filteredNewLinkedAssets"
+                              :key="a.name"
+                              class="searchable-select-option"
+                              @mousedown="newLinkedAsset = a.name; focusedField = null;"
+                            >
+                              [[ a.name ]] - [[ a.item_code ]]
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          style="width: 32px; height: 32px; min-width: 32px; border-radius: 6px; border: 1px solid rgba(22,163,74,0.3); background: rgba(22,163,74,0.08); color: #16a34a; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.8rem;"
+                          title="Save Linked Asset"
+                          :disabled="!newLinkedAsset"
+                          @click="saveLinkedAsset()"
+                        >
+                          <i class="fas fa-check"></i>
+                        </button>
+                        <button
+                          style="width: 32px; height: 32px; min-width: 32px; border-radius: 6px; border: 1px solid rgba(239,68,68,0.3); background: rgba(239,68,68,0.08); color: #ef4444; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.8rem;"
+                          title="Cancel"
+                          @click="addingLinkedAsset = false; newLinkedAsset = ''"
+                        >
+                          <i class="fas fa-times"></i>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -9565,9 +9704,19 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                  <button @click="itemView = 'card'" :style="{ padding: '4px 10px', fontSize: '0.75rem', border: 'none', borderRadius: '4px', background: itemView === 'card' ? '#369696' : 'transparent', color: itemView === 'card' ? 'white' : 'var(--text-muted)', cursor: 'pointer' }">Card</button>
                  <button @click="itemView = 'list'" :style="{ padding: '4px 10px', fontSize: '0.75rem', border: 'none', borderRadius: '4px', background: itemView === 'list' ? '#369696' : 'transparent', color: itemView === 'list' ? 'white' : 'var(--text-muted)', cursor: 'pointer' }">List</button>
               </div>
-              <div v-if="activeItem === 'Asset Master'" @click="showBulkAssetModal = true" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; box-shadow: 0 2px 8px rgba(139,92,246,0.3); transition: all 0.2s; margin-left: auto;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 12px rgba(139,92,246,0.4)'" onmouseout="this.style.transform='none';this.style.boxShadow='0 2px 8px rgba(139,92,246,0.3)'">
-                <i class="fas fa-layer-group"></i>
-                <span>Bulk Actions</span>
+              <div v-if="activeItem === 'Asset Master'" style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+                <button
+                  class="btn-create-inline"
+                  style="margin: 0; padding: 6px 14px; font-size: 0.85rem;"
+                  @click="openLinkAssetModal()"
+                >
+                  <i class="fas fa-link"></i>
+                  <span>Link Asset</span>
+                </button>
+                <div @click="showBulkAssetModal = true" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; box-shadow: 0 2px 8px rgba(139,92,246,0.3); transition: all 0.2s;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 12px rgba(139,92,246,0.4)'" onmouseout="this.style.transform='none';this.style.boxShadow='0 2px 8px rgba(139,92,246,0.3)'">
+                  <i class="fas fa-layer-group"></i>
+                  <span>Bulk Actions</span>
+                </div>
               </div>
               <button
                 v-if="activeItem === 'Inward'"
@@ -10777,6 +10926,85 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             </tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Link Asset Modal -->
+  <div
+    v-if="showLinkAssetModal"
+    class="profile-modal-overlay"
+    @click.self="showLinkAssetModal = false"
+    style="z-index: 12000;"
+  >
+    <div class="profile-modal" style="width: 620px; max-width: 95vw;">
+      <div class="profile-modal-header">
+        <h3 style="margin:0;">Link Assets</h3>
+        <button class="profile-close" @click="showLinkAssetModal = false">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="profile-modal-body" style="padding: 20px 24px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;">
+          <span style="font-size: 0.8rem; color: var(--text-muted);">
+            Column 1 = parent Asset Code, following columns = Asset Codes to link.
+          </span>
+          <button
+            class="btn-create-inline"
+            style="margin: 0; padding: 4px 10px !important; font-size: 0.75rem !important; white-space: nowrap;"
+            @click="downloadLinkAssetTemplate()"
+          >
+            <i class="fas fa-download"></i> Template
+          </button>
+        </div>
+        <input
+          type="file"
+          class="form-input"
+          accept=".csv,.xlsx,.xls"
+          @change="onLinkAssetFileChange"
+          style="padding: 10px !important;"
+        />
+
+        <div v-if="linkAssetFileName" style="margin-top: 16px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px;">
+            <div style="font-weight: 700; font-size: 0.85rem; color: var(--text-main); word-break: break-all;">
+              <i class="fas fa-file" style="margin-right: 6px; color: #369696;"></i>
+              [[ linkAssetFileName ]]
+            </div>
+            <span class="badge active" style="border-radius: 20px; white-space: nowrap;">
+              [[ linkAssetRows.length ]] rows
+            </span>
+          </div>
+          <div style="max-height: 320px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+            <table class="items-table" style="width: 100%; margin: 0;">
+              <thead>
+                <tr>
+                  <th style="padding: 8px 12px; width: 90px;">Row No</th>
+                  <th style="padding: 8px 12px;">Asset Code</th>
+                  <th style="padding: 8px 12px;">Linked Assets</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in linkAssetRows" :key="r.row_no">
+                  <td style="padding: 8px 12px;">[[ r.row_no ]]</td>
+                  <td style="padding: 8px 12px; font-weight: 600;">[[ r.asset ]]</td>
+                  <td style="padding: 8px 12px;">[[ (r.linked || []).join(', ') ]]</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+            <button
+              class="btn-create-inline"
+              style="margin: 0;"
+              :disabled="linkingAssets || !linkAssetRows.length"
+              @click="linkAssetsFromFile()"
+            >
+              <i class="fas fa-link"></i>
+              <span>[[ linkingAssets ? 'Linking...' : 'Link' ]]</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -15258,8 +15486,16 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       showAssetCreateView: false,
       showSerialNoChildTable: false,
       serialNoChildItems: [],
+      linkedAssets: [],
       serialNoChildFields: ["Serial No", "MAC Address", "Make", "Model", "Processor", "RAM", "Storage", "OS", "Windows Key", "Office Key", "Warranty Start", "Warranty End"],
       showAssetActions: false,
+      showLinkedAssetDetails: false,
+      addingLinkedAsset: false,
+      newLinkedAsset: "",
+      showLinkAssetModal: false,
+      linkAssetFileName: "",
+      linkAssetRows: [],
+      linkingAssets: false,
       showAssetActionModal: false,
       showBulkAssetSubmitModal: false,
       bulkAssetSubmitRows: [],
@@ -16265,6 +16501,190 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       },
       removeSerialNoChildRow(idx) {
         this.serialNoChildItems.splice(idx, 1);
+      },
+      addLinkedAssetRow() {
+        this.linkedAssets.push({ asset: "" });
+      },
+      linkedAssetNames(doc) {
+        const rows = (doc && doc.asset_configuration) || [];
+        return rows
+          .filter((r) => (r.type || "").trim() === "Linked Asset" && r.linked_asset)
+          .map((r) => r.linked_asset);
+      },
+      openLinkAssetModal() {
+        this.showLinkAssetModal = true;
+        this.linkAssetFileName = "";
+        this.linkAssetRows = [];
+      },
+      downloadLinkAssetTemplate() {
+        const rows = [
+          ["Asset Code", "Linked Asset 1", "Linked Asset 2", "Linked Asset 3"],
+          [
+            "SMCCSL/Z1/MH/1000/MULTI/MON/LENOVO/001",
+            "SMCCSL/Z1/MH/1000/MULTI/CPU/DELL/001",
+            "SMCCSL/Z1/MH/1000/MULTI/KEY/LENOVO/001",
+            "",
+          ],
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Linked Assets");
+        XLSX.writeFile(wb, "linked_assets_template.xlsx");
+      },
+      async onLinkAssetFileChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        this.linkAssetFileName = file.name;
+        this.linkAssetRows = [];
+        try {
+          let rows = [];
+          if (/\.(xlsx|xls)$/i.test(file.name)) {
+            const data = await file.arrayBuffer();
+            const wb = XLSX.read(data, { type: "array" });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const sheetRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            rows = sheetRows.map((r, i) => ({
+              row_no: i + 1,
+              asset: String((r && r[0]) || "").trim(),
+              linked: (r || []).slice(1).map((v) => String(v || "").trim()).filter(Boolean),
+            }));
+          } else {
+            const text = await file.text();
+            rows = text.split(/\r?\n/).map((line, i) => {
+              const cells = line.split(",").map((c) => c.replace(/"/g, "").trim());
+              return {
+                row_no: i + 1,
+                asset: cells[0] || "",
+                linked: cells.slice(1).filter(Boolean),
+              };
+            });
+          }
+          // skip header row if present
+          if (rows.length && ["id", "asset", "asset id", "asset code", "name"].includes(String(rows[0].asset).toLowerCase())) {
+            rows = rows.slice(1);
+          }
+          this.linkAssetRows = rows.filter((r) => r.asset);
+        } catch (err) {
+          console.error("File parse error", err);
+          frappe.msgprint(err.message || "Error reading file");
+        }
+      },
+      async linkAssetsFromFile() {
+        const rows = (this.linkAssetRows || []).filter(
+          (r) => r.asset && (r.linked || []).length,
+        );
+        if (!rows.length) {
+          frappe.msgprint("No asset codes found to link");
+          return;
+        }
+        this.linkingAssets = true;
+        let linkedParents = 0;
+        const failed = [];
+        try {
+          for (const r of rows) {
+            try {
+              const res = await frappe.call({
+                method: "frappe.client.get",
+                args: { doctype: "Asset", name: r.asset },
+              });
+              const doc = res.message;
+              doc.asset_configuration = doc.asset_configuration || [];
+              const existing = new Set(
+                doc.asset_configuration
+                  .filter((x) => (x.type || "").trim() === "Linked Asset" && x.linked_asset)
+                  .map((x) => x.linked_asset),
+              );
+              let added = 0;
+              for (const code of r.linked) {
+                if (code === r.asset || existing.has(code)) continue;
+                doc.asset_configuration.push({
+                  doctype: "Asset Configuration",
+                  type: "Linked Asset",
+                  linked_asset: code,
+                });
+                existing.add(code);
+                added++;
+              }
+              if (added) {
+                await frappe.call({ method: "frappe.client.save", args: { doc } });
+                linkedParents++;
+              }
+            } catch (err) {
+              failed.push(`${r.asset}: ${err.message || err}`);
+            }
+          }
+        } finally {
+          this.linkingAssets = false;
+        }
+        frappe.msgprint(
+          `Linked assets for ${linkedParents} parent asset(s).` +
+            (failed.length ? ` ${failed.length} failed.` : ""),
+        );
+        if (failed.length) console.warn("Link asset failures:", failed);
+        if (linkedParents) {
+          this.showLinkAssetModal = false;
+          await this.fetchData("Asset");
+        }
+      },
+      get filteredNewLinkedAssets() {
+        const term = String(this.newLinkedAsset || "").toLowerCase().trim();
+        const list = this.assetsList || [];
+        const filtered = !term
+          ? list
+          : list.filter((a) =>
+              `${a.name || ""} ${a.item_code || ""} ${a.item_name || ""} ${a.asset_name || ""}`
+                .toLowerCase()
+                .includes(term),
+            );
+        return filtered.slice(0, 50);
+      },
+      async saveLinkedAsset() {
+        const assetName = (this.newLinkedAsset || "").trim();
+        if (!assetName || !this.detailRecord || !this.detailRecord.name) return;
+        if (this.linkedAssetNames(this.detailRecord).includes(assetName)) {
+          frappe.msgprint("Asset already linked");
+          return;
+        }
+        try {
+          const res = await frappe.call({
+            method: "frappe.client.get",
+            args: { doctype: "Asset", name: this.detailRecord.name },
+          });
+          const doc = res.message;
+          doc.asset_configuration = doc.asset_configuration || [];
+          doc.asset_configuration.push({
+            doctype: "Asset Configuration",
+            type: "Linked Asset",
+            linked_asset: assetName,
+          });
+          await frappe.call({ method: "frappe.client.save", args: { doc } });
+
+          const fresh = await frappe.call({
+            method: "frappe.client.get",
+            args: { doctype: "Asset", name: this.detailRecord.name },
+          });
+          this.detailRecord = fresh.message;
+          this.detailRecord._originalName = fresh.message.name;
+          this.addingLinkedAsset = false;
+          this.newLinkedAsset = "";
+          frappe.show_alert({ message: "Linked asset added", indicator: "green" });
+        } catch (e) {
+          console.error("saveLinkedAsset error", e);
+          frappe.msgprint(e.message || "Error adding linked asset");
+        }
+      },
+      filteredLinkedAssets(idx) {
+        const row = (this.linkedAssets || [])[idx] || {};
+        const term = String(row.asset || "").toLowerCase().trim();
+        const list = this.assetsList || [];
+        const filtered = !term
+          ? list
+          : list.filter((a) =>
+              `${a.name || ""} ${a.item_code || ""} ${a.item_name || ""} ${a.asset_name || ""}`
+                .toLowerCase()
+                .includes(term),
+            );
+        return filtered.slice(0, 50);
       },
       get filteredWarehouses() {
         let q = "";
@@ -17826,6 +18246,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           this.showDetailView = false;
           this.showSerialNoChildTable = false;
           this.serialNoChildItems = [];
+          this.linkedAssets = [];
           this.createAssetForm = {
             name: "",
             asset_name: "",
@@ -19547,6 +19968,9 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           gross_purchase_amount:
             this.createAssetForm.gross_purchase_amount || 0,
           serial_no: this.createAssetForm.serial_no,
+          asset_configuration: (this.linkedAssets || [])
+            .filter((r) => r.asset)
+            .map((r) => ({ type: "Linked Asset", linked_asset: r.asset })),
           is_existing_asset: this.createAssetForm.is_existing_asset ? 1 : 0,
           is_composite_asset: this.createAssetForm.is_composite_asset ? 1 : 0,
           booked_fixed_asset: 1,
@@ -22247,6 +22671,9 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.receiveLossByItemCode = {};
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
+        this.showLinkedAssetDetails = false;
+        this.addingLinkedAsset = false;
+        this.newLinkedAsset = "";
         this.isAddingSerialInline = false;
         this.tempSerialNo = '';
         this.isAddingVarientInline = false;
@@ -22677,6 +23104,9 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.showDispatchHistory = false;
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
+        this.showLinkedAssetDetails = false;
+        this.addingLinkedAsset = false;
+        this.newLinkedAsset = "";
         // Update URL to remove record ID
         window.history.pushState(null, '', '/stockio#/' + this.activeItem.toLowerCase());
         
