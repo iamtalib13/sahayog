@@ -7037,21 +7037,23 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                         <span style="font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Linked Asset Detail:</span>
                         <span style="font-weight: 800; font-size: 0.75rem; color: var(--text-main);">[[ linkedAssetNames(detailRecord).length ]]</span>
                       </div>
-                      <button
-                        class="btn-create-inline"
-                        style="padding: 4px 10px !important; font-size: 0.75rem !important;"
-                        title="Add Linked Asset"
-                        @click="addingLinkedAsset = !addingLinkedAsset"
-                      >
-                        <i class="fas fa-plus"></i> Add
-                      </button>
-                      <button
-                        style="background: transparent; border: none; color: #ef4444; font-size: 0.85rem; cursor: pointer; padding: 4px;"
-                        title="Close"
-                        @click="showLinkedAssetDetails = false"
-                      >
-                        <i class="fas fa-times"></i>
-                      </button>
+                      <div style="display: flex; align-items: center; gap: 0;">
+                        <button
+                          class="btn-create-inline"
+                          style="padding: 4px 10px !important; font-size: 0.75rem !important; margin-right: 0 !important;"
+                          title="Add Linked Asset"
+                          @click="addingLinkedAsset = !addingLinkedAsset"
+                        >
+                          <i class="fas fa-plus"></i> Add
+                        </button>
+                        <button
+                          style="background: transparent; border: none; color: #ef4444; font-size: 0.85rem; cursor: pointer; padding: 4px; margin-left: 0;"
+                          title="Close"
+                          @click="showLinkedAssetDetails = false"
+                        >
+                          <i class="fas fa-times"></i>
+                        </button>
+                      </div>
                     </div>
                     <div style="padding: 12px 20px;">
                       <div v-if="!linkedAssetNames(detailRecord).length" style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 12px;">No linked assets.</div>
