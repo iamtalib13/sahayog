@@ -91,3 +91,4 @@ sahayog.patches.travel.enable_travel_itinerary
 sahayog.patches.custom_fields.add_role_to_employee
 sahayog.patches.migrate_training_title_division_link
 sahayog.patches.sync_training_title_master
+sahayog.patches.remove_dot_last_name_support_staff
