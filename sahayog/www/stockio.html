@@ -7044,6 +7044,13 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                       >
                         <i class="fas fa-times"></i>
                       </button>
+                      <button
+                        style="background: transparent; border: none; color: #369696; font-size: 0.85rem; cursor: pointer; padding: 4px;"
+                        title="Add Linked Asset"
+                        @click="addingLinkedAsset = !addingLinkedAsset"
+                      >
+                        <i class="fas fa-plus"></i>
+                      </button>
                     </div>
                     <div style="padding: 12px 20px;">
                       <div v-if="!linkedAssetNames(detailRecord).length" style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 12px;">No linked assets.</div>
@@ -7059,6 +7066,45 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                           @click="openRecord({ name: la })"
                         >
                           <i class="fas fa-eye"></i>
+                        </button>
+                      </div>
+                      <div v-if="addingLinkedAsset" style="display: flex; gap: 8px; align-items: center; padding-top: 10px;">
+                        <div class="searchable-select-wrapper" style="flex: 1;">
+                          <input
+                            type="text"
+                            class="form-input searchable-select-input"
+                            style="padding: 8px 10px !important; font-size: 0.78rem;"
+                            :class="{ focused: focusedField === 'new_linked_asset' }"
+                            v-model="newLinkedAsset"
+                            @focus="onFocusSearchable('new_linked_asset')"
+                            @blur="onBlurSearchable('new_linked_asset')"
+                            placeholder="Search Asset"
+                          />
+                          <div class="searchable-select-dropdown" v-if="focusedField === 'new_linked_asset'">
+                            <div
+                              v-for="a in filteredNewLinkedAssets"
+                              :key="a.name"
+                              class="searchable-select-option"
+                              @mousedown="newLinkedAsset = a.name; focusedField = null;"
+                            >
+                              [[ a.name ]] - [[ a.item_code ]]
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          style="width: 32px; height: 32px; min-width: 32px; border-radius: 6px; border: 1px solid rgba(22,163,74,0.3); background: rgba(22,163,74,0.08); color: #16a34a; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.8rem;"
+                          title="Save Linked Asset"
+                          :disabled="!newLinkedAsset"
+                          @click="saveLinkedAsset()"
+                        >
+                          <i class="fas fa-check"></i>
+                        </button>
+                        <button
+                          style="width: 32px; height: 32px; min-width: 32px; border-radius: 6px; border: 1px solid rgba(239,68,68,0.3); background: rgba(239,68,68,0.08); color: #ef4444; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.8rem;"
+                          title="Cancel"
+                          @click="addingLinkedAsset = false; newLinkedAsset = ''"
+                        >
+                          <i class="fas fa-times"></i>
                         </button>
                       </div>
                     </div>
@@ -15352,6 +15398,8 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       serialNoChildFields: ["Serial No", "MAC Address", "Make", "Model", "Processor", "RAM", "Storage", "OS", "Windows Key", "Office Key", "Warranty Start", "Warranty End"],
       showAssetActions: false,
       showLinkedAssetDetails: false,
+      addingLinkedAsset: false,
+      newLinkedAsset: "",
       showAssetActionModal: false,
       showBulkAssetSubmitModal: false,
       bulkAssetSubmitRows: [],
@@ -16366,6 +16414,53 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         return rows
           .filter((r) => (r.type || "").trim() === "Linked Asset" && r.linked_asset)
           .map((r) => r.linked_asset);
+      },
+      get filteredNewLinkedAssets() {
+        const term = String(this.newLinkedAsset || "").toLowerCase().trim();
+        const list = this.assetsList || [];
+        const filtered = !term
+          ? list
+          : list.filter((a) =>
+              `${a.name || ""} ${a.item_code || ""} ${a.item_name || ""} ${a.asset_name || ""}`
+                .toLowerCase()
+                .includes(term),
+            );
+        return filtered.slice(0, 50);
+      },
+      async saveLinkedAsset() {
+        const assetName = (this.newLinkedAsset || "").trim();
+        if (!assetName || !this.detailRecord || !this.detailRecord.name) return;
+        if (this.linkedAssetNames(this.detailRecord).includes(assetName)) {
+          frappe.msgprint("Asset already linked");
+          return;
+        }
+        try {
+          const res = await frappe.call({
+            method: "frappe.client.get",
+            args: { doctype: "Asset", name: this.detailRecord.name },
+          });
+          const doc = res.message;
+          doc.asset_configuration = doc.asset_configuration || [];
+          doc.asset_configuration.push({
+            doctype: "Asset Configuration",
+            type: "Linked Asset",
+            linked_asset: assetName,
+          });
+          await frappe.call({ method: "frappe.client.save", args: { doc } });
+
+          const fresh = await frappe.call({
+            method: "frappe.client.get",
+            args: { doctype: "Asset", name: this.detailRecord.name },
+          });
+          this.detailRecord = fresh.message;
+          this.detailRecord._originalName = fresh.message.name;
+          this.addingLinkedAsset = false;
+          this.newLinkedAsset = "";
+          frappe.show_alert({ message: "Linked asset added", indicator: "green" });
+        } catch (e) {
+          console.error("saveLinkedAsset error", e);
+          frappe.msgprint(e.message || "Error adding linked asset");
+        }
       },
       filteredLinkedAssets(idx) {
         const row = (this.linkedAssets || [])[idx] || {};
@@ -22366,6 +22461,8 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
         this.showLinkedAssetDetails = false;
+        this.addingLinkedAsset = false;
+        this.newLinkedAsset = "";
         this.isAddingSerialInline = false;
         this.tempSerialNo = '';
         this.isAddingVarientInline = false;
@@ -22797,6 +22894,8 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
         this.showLinkedAssetDetails = false;
+        this.addingLinkedAsset = false;
+        this.newLinkedAsset = "";
         // Update URL to remove record ID
         window.history.pushState(null, '', '/stockio#/' + this.activeItem.toLowerCase());
         
