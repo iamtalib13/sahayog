@@ -6790,9 +6790,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                             <span class="info-value">[[ linkedAssetNames(detailRecord).length ]]</span>
                             <button
                               style="background: transparent; border: none; color: #369696; cursor: pointer; padding: 2px 4px; font-size: 0.85rem;"
-                              :style="!linkedAssetNames(detailRecord).length ? 'opacity: 0.4; cursor: not-allowed;' : ''"
-                              title="View Linked Assets"
-                              :disabled="!linkedAssetNames(detailRecord).length"
+                              title="View Linked Asset Details"
                               @click="showLinkedAssetsModal = true"
                             >
                               <i class="fas fa-eye"></i>
