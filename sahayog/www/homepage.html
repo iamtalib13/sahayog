@@ -587,13 +587,15 @@
 
     /* CRM dropdown */
     #crm-link,
-    #branch-visit-link {
+    #branch-visit-link,
+    #edr-report-shortcut {
       position: relative;
       z-index: 50;
     }
 
     #crm-link:has(.crm-dropdown:not(.hidden)),
-    #branch-visit-link:has(.branch-visit-dropdown:not(.hidden)) {
+    #branch-visit-link:has(.branch-visit-dropdown:not(.hidden)),
+    #edr-report-shortcut:has(.crm-dropdown:not(.hidden)) {
       z-index: 9999;
     }
 
@@ -1012,13 +1014,24 @@
           </div>
           <span class="icon-label">Value Dated TTUM</span>
         </a>
-        <!-- EDR Report -->
-        <a class="icon-item" href="/app/query-report/EDR%20Report" role="link" tabindex="0">
+        <!-- Employee Reports (EDR Report & Exit Employees) -->
+        <div class="icon-item" id="edr-report-shortcut" role="button" tabindex="0"
+             onclick="var d=this.querySelector('.crm-dropdown');d.classList.toggle('hidden');">
           <div class="icon-circle bg-[#f0f4ff] text-[#1e40af]">
             <i class="fas fa-chart-column"></i>
           </div>
-          <span class="icon-label">EDR Report</span>
-        </a>
+          <span class="icon-label">Employee Reports</span>
+          <div id="edr-dropdown" class="crm-dropdown hidden">
+            <a href="/app/query-report/EDR%20Report" class="crm-option" onclick="event.stopPropagation()">
+              <i class="fas fa-chart-column text-blue-500"></i>
+              <span>EDR Report</span>
+            </a>
+            <a href="/app/query-report/Exit%20Employees" class="crm-option" onclick="event.stopPropagation()">
+              <i class="fas fa-user-slash text-red-500"></i>
+              <span>Exit Employees</span>
+            </a>
+          </div>
+        </div>
         <!-- Branch Scorecard -->
         <a class="icon-item" href="/app/branch-scorecard" role="link" tabindex="0">
           <div class="icon-circle bg-[#f0f4ff] text-[#1e40af]">
