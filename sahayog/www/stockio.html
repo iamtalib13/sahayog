@@ -10945,6 +10945,18 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         </button>
       </div>
       <div class="profile-modal-body" style="padding: 20px 24px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;">
+          <span style="font-size: 0.8rem; color: var(--text-muted);">
+            Column 1 = parent Asset Code, following columns = Asset Codes to link.
+          </span>
+          <button
+            class="btn-create-inline"
+            style="margin: 0; padding: 4px 10px !important; font-size: 0.75rem !important; white-space: nowrap;"
+            @click="downloadLinkAssetTemplate()"
+          >
+            <i class="fas fa-download"></i> Template
+          </button>
+        </div>
         <input
           type="file"
           class="form-input"
@@ -10969,15 +10981,28 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                 <tr>
                   <th style="padding: 8px 12px; width: 90px;">Row No</th>
                   <th style="padding: 8px 12px;">Asset Code</th>
+                  <th style="padding: 8px 12px;">Linked Assets</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="r in linkAssetRows" :key="r.row_no">
                   <td style="padding: 8px 12px;">[[ r.row_no ]]</td>
                   <td style="padding: 8px 12px; font-weight: 600;">[[ r.asset ]]</td>
+                  <td style="padding: 8px 12px;">[[ (r.linked || []).join(', ') ]]</td>
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+            <button
+              class="btn-create-inline"
+              style="margin: 0;"
+              :disabled="linkingAssets || !linkAssetRows.length"
+              @click="linkAssetsFromFile()"
+            >
+              <i class="fas fa-link"></i>
+              <span>[[ linkingAssets ? 'Linking...' : 'Link' ]]</span>
+            </button>
           </div>
         </div>
       </div>
@@ -15470,6 +15495,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       showLinkAssetModal: false,
       linkAssetFileName: "",
       linkAssetRows: [],
+      linkingAssets: false,
       showAssetActionModal: false,
       showBulkAssetSubmitModal: false,
       bulkAssetSubmitRows: [],
@@ -16490,6 +16516,21 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.linkAssetFileName = "";
         this.linkAssetRows = [];
       },
+      downloadLinkAssetTemplate() {
+        const rows = [
+          ["Asset Code", "Linked Asset 1", "Linked Asset 2", "Linked Asset 3"],
+          [
+            "SMCCSL/Z1/MH/1000/MULTI/MON/LENOVO/001",
+            "SMCCSL/Z1/MH/1000/MULTI/CPU/DELL/001",
+            "SMCCSL/Z1/MH/1000/MULTI/KEY/LENOVO/001",
+            "",
+          ],
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Linked Assets");
+        XLSX.writeFile(wb, "linked_assets_template.xlsx");
+      },
       async onLinkAssetFileChange(e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -16505,13 +16546,18 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             rows = sheetRows.map((r, i) => ({
               row_no: i + 1,
               asset: String((r && r[0]) || "").trim(),
+              linked: (r || []).slice(1).map((v) => String(v || "").trim()).filter(Boolean),
             }));
           } else {
             const text = await file.text();
-            rows = text.split(/\r?\n/).map((line, i) => ({
-              row_no: i + 1,
-              asset: (line.split(",")[0] || "").replace(/"/g, "").trim(),
-            }));
+            rows = text.split(/\r?\n/).map((line, i) => {
+              const cells = line.split(",").map((c) => c.replace(/"/g, "").trim());
+              return {
+                row_no: i + 1,
+                asset: cells[0] || "",
+                linked: cells.slice(1).filter(Boolean),
+              };
+            });
           }
           // skip header row if present
           if (rows.length && ["id", "asset", "asset id", "asset code", "name"].includes(String(rows[0].asset).toLowerCase())) {
@@ -16521,6 +16567,63 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         } catch (err) {
           console.error("File parse error", err);
           frappe.msgprint(err.message || "Error reading file");
+        }
+      },
+      async linkAssetsFromFile() {
+        const rows = (this.linkAssetRows || []).filter(
+          (r) => r.asset && (r.linked || []).length,
+        );
+        if (!rows.length) {
+          frappe.msgprint("No asset codes found to link");
+          return;
+        }
+        this.linkingAssets = true;
+        let linkedParents = 0;
+        const failed = [];
+        try {
+          for (const r of rows) {
+            try {
+              const res = await frappe.call({
+                method: "frappe.client.get",
+                args: { doctype: "Asset", name: r.asset },
+              });
+              const doc = res.message;
+              doc.asset_configuration = doc.asset_configuration || [];
+              const existing = new Set(
+                doc.asset_configuration
+                  .filter((x) => (x.type || "").trim() === "Linked Asset" && x.linked_asset)
+                  .map((x) => x.linked_asset),
+              );
+              let added = 0;
+              for (const code of r.linked) {
+                if (code === r.asset || existing.has(code)) continue;
+                doc.asset_configuration.push({
+                  doctype: "Asset Configuration",
+                  type: "Linked Asset",
+                  linked_asset: code,
+                });
+                existing.add(code);
+                added++;
+              }
+              if (added) {
+                await frappe.call({ method: "frappe.client.save", args: { doc } });
+                linkedParents++;
+              }
+            } catch (err) {
+              failed.push(`${r.asset}: ${err.message || err}`);
+            }
+          }
+        } finally {
+          this.linkingAssets = false;
+        }
+        frappe.msgprint(
+          `Linked assets for ${linkedParents} parent asset(s).` +
+            (failed.length ? ` ${failed.length} failed.` : ""),
+        );
+        if (failed.length) console.warn("Link asset failures:", failed);
+        if (linkedParents) {
+          this.showLinkAssetModal = false;
+          await this.fetchData("Asset");
         }
       },
       get filteredNewLinkedAssets() {
