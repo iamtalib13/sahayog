@@ -6783,6 +6783,25 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                       </div>
 
                       <div class="info-item">
+                        <div class="info-icon"><i class="fas fa-link"></i></div>
+                        <div class="info-content" style="width: 100%;">
+                          <span class="info-label">Linked Asset</span>
+                          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;">
+                            <span class="info-value">[[ linkedAssetNames(detailRecord).length ]]</span>
+                            <button
+                              style="background: transparent; border: none; color: #369696; cursor: pointer; padding: 2px 4px; font-size: 0.85rem;"
+                              :style="!linkedAssetNames(detailRecord).length ? 'opacity: 0.4; cursor: not-allowed;' : ''"
+                              title="View Linked Assets"
+                              :disabled="!linkedAssetNames(detailRecord).length"
+                              @click="showLinkedAssetsModal = true"
+                            >
+                              <i class="fas fa-eye"></i>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="info-item">
                         <div class="info-icon"><i class="fas fa-fingerprint"></i></div>
                         <div class="info-content">
                           <span class="info-label">Item Code</span>
@@ -10815,6 +10834,42 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             </tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Linked Assets Modal -->
+  <div
+    v-if="showLinkedAssetsModal"
+    class="profile-modal-overlay"
+    @click.self="showLinkedAssetsModal = false"
+    style="z-index: 12000;"
+  >
+    <div class="profile-modal" style="width: 520px; max-width: 95vw;">
+      <div class="profile-modal-header">
+        <h3 style="margin:0;">Linked Assets</h3>
+        <button class="profile-close" @click="showLinkedAssetsModal = false">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="profile-modal-body" style="padding: 20px 24px; max-height: 60vh; overflow-y: auto;">
+        <div v-if="!linkedAssetNames(detailRecord).length" style="text-align:center; color:var(--text-muted); padding: 20px;">
+          No linked assets.
+        </div>
+        <div
+          v-for="la in linkedAssetNames(detailRecord)"
+          :key="la"
+          style="padding: 10px 12px; border-bottom: 1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;"
+        >
+          <span style="font-weight:600;">[[ la ]]</span>
+          <button
+            style="background: transparent; border: none; color: #369696; cursor: pointer;"
+            title="Open Asset"
+            @click="showLinkedAssetsModal = false; openRecord({ name: la })"
+          >
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -15299,6 +15354,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       linkedAssets: [],
       serialNoChildFields: ["Serial No", "MAC Address", "Make", "Model", "Processor", "RAM", "Storage", "OS", "Windows Key", "Office Key", "Warranty Start", "Warranty End"],
       showAssetActions: false,
+      showLinkedAssetsModal: false,
       showAssetActionModal: false,
       showBulkAssetSubmitModal: false,
       bulkAssetSubmitRows: [],
@@ -16307,6 +16363,12 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       },
       addLinkedAssetRow() {
         this.linkedAssets.push({ asset: "" });
+      },
+      linkedAssetNames(doc) {
+        const rows = (doc && doc.asset_configuration) || [];
+        return rows
+          .filter((r) => (r.type || "").trim() === "Linked Asset" && r.linked_asset)
+          .map((r) => r.linked_asset);
       },
       filteredLinkedAssets(idx) {
         const row = (this.linkedAssets || [])[idx] || {};
