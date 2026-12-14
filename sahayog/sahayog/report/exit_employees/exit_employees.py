@@ -27,7 +27,7 @@ def execute(filters=None):
 def get_columns():
 	return [
 		{"label": "Employee Number", "fieldname": "employee_name", "fieldtype": "Data", "width": 140},
-		{"label": "Employee Name", "fieldname": "employee_full_name", "fieldtype": "Data", "width": 180},
+		{"label": "Employee Name", "fieldname": "employee_name", "fieldtype": "Data", "width": 180},
 		{"label": "Designation", "fieldname": "designation", "fieldtype": "Data", "width": 150},
 		{"label": "Gender", "fieldname": "gender", "fieldtype": "Data", "width": 90},
 		{"label": "Branch", "fieldname": "branch", "fieldtype": "Data", "width": 150},
@@ -66,7 +66,7 @@ def get_data(filters):
 	where_clause = " AND ".join(conditions) if conditions else "1=1"
 
 	return frappe.db.sql(
-		f"""SELECT e.employee_name, e.employee_full_name, e.designation, e.gender, e.branch, e.sol_id, e.date_of_birth,
+		f"""SELECT e.employee_name, e.employee_name, e.designation, e.gender, e.branch, e.sol_id, e.date_of_birth,
 			e.cell_number, e.relieving_date, e.status, e.resignation_letter_date, e.date_of_joining
 		FROM `tabEmployee` e
 		WHERE {where_clause}
