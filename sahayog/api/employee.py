@@ -179,6 +179,8 @@ def create_support_staff(data):
     first = (data.get("first_name") or "").strip()
     middle = (data.get("middle_name") or "").strip()
     last = (data.get("last_name") or "").strip()
+    if last == ".":
+        last = ""
 
     # Check 1: full name (first + middle + last) — exact duplicate
     parts = [p for p in [first, middle, last] if p]
@@ -239,7 +241,7 @@ def create_support_staff(data):
         "employee_number": data.get("employee_number"),
         "first_name": data.get("first_name"),
         "middle_name": data.get("middle_name"),
-        "last_name": data.get("last_name"),
+        "last_name": last or None,
         "gender": data.get("gender"),
         "date_of_birth": _parse_date(data.get("date_of_birth")),
         "date_of_joining": _parse_date(data.get("date_of_joining")),
@@ -326,7 +328,6 @@ def bulk_import_employees(rows, mode="insert", force_update=0):
     # ── Only these fields are validated as mandatory during import ────────────
     MANDATORY_FIELDS = {
         "first_name": "First Name",
-        "last_name": "Last Name",
         "gender": "Gender",
         "date_of_joining": "Date of Joining",
         "designation": "Designation",
@@ -496,7 +497,7 @@ def bulk_import_employees(rows, mode="insert", force_update=0):
                     field_map = {
                         "first_name": ("first_name", lambda v: v.strip()),
                         "middle_name": ("middle_name", lambda v: v.strip()),
-                        "last_name": ("last_name", lambda v: v.strip()),
+                        "last_name": ("last_name", lambda v: "" if v.strip() == "." else v.strip()),
                         "gender": ("gender", lambda v: v.strip()),
                         "date_of_birth": ("date_of_birth", lambda v: _parse_date(v)),
                         "date_of_joining": ("date_of_joining", lambda v: _parse_date(v)),
@@ -665,12 +666,15 @@ def bulk_import_employees(rows, mode="insert", force_update=0):
                     else "Active"
                 )
 
+            _last_name = (row.get("last_name") or "").strip()
+            if _last_name == ".":
+                _last_name = ""
             emp_data = {
                 "doctype": "Employee",
                 "employee_number": new_code or None,
                 "first_name": row.get("first_name"),
                 "middle_name": row.get("middle_name"),
-                "last_name": row.get("last_name"),
+                "last_name": _last_name or None,
                 "gender": row.get("gender"),
                 "date_of_birth": parsed_dob,
                 "date_of_joining": parsed_doj,
