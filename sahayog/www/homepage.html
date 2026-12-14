@@ -1016,7 +1016,7 @@
         </a>
         <!-- Employee Reports (EDR Report & Exit Employees) -->
         <div class="icon-item" id="edr-report-shortcut" role="button" tabindex="0"
-             onclick="var d=this.querySelector('.crm-dropdown');d.classList.toggle('hidden');">
+             onclick="event.stopPropagation();var el=this,d=el.querySelector('.crm-dropdown');d.classList.toggle('hidden');if(!d.classList.contains('hidden')){var fn=function(e){if(!e.composedPath().includes(el)){d.classList.add('hidden');document.removeEventListener('click',fn);}};setTimeout(function(){document.addEventListener('click',fn);},0);}">
           <div class="icon-circle bg-[#f0f4ff] text-[#1e40af]">
             <i class="fas fa-chart-column"></i>
           </div>
