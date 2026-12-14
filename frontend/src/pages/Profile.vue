@@ -21,6 +21,27 @@ const designation = computed(
 
 const managerId = computed(() => travelStore.employee?.reports_to || '')
 
+const branch = computed(
+  () =>
+    travelStore.employee?.branch ||
+    travelStore.employee?.sahayog_branch ||
+    '',
+)
+
+const zone = computed(() => travelStore.employee?.custom_zone || '')
+
+const region = computed(() => travelStore.employee?.custom_region || '')
+
+const mobile = computed(() => travelStore.employee?.cell_number || '')
+
+const email = computed(
+  () =>
+    travelStore.employee?.company_email ||
+    travelStore.employee?.personal_email ||
+    travelStore.employee?.prefered_email ||
+    '',
+)
+
 watch(
   managerId,
   async (id) => {
@@ -60,7 +81,7 @@ watch(
 
       <div class="my-4 h-px bg-[#E5ECEA]" />
 
-      <dl class="grid grid-cols-2 gap-3 text-[12px]">
+      <dl class="grid grid-cols-2 gap-x-3 gap-y-4 text-[12px]">
         <div>
           <dt class="text-[11px] font-medium text-[#6C7B7B]">Department</dt>
           <dd class="mt-0.5 font-medium text-[#1D2C2C]">
@@ -73,10 +94,54 @@ watch(
             {{ managerName || 'Not mapped' }}
           </dd>
         </div>
-        <div class="col-span-2">
+        <div>
+          <dt class="text-[11px] font-medium text-[#6C7B7B]">Branch</dt>
+          <dd class="mt-0.5 font-medium text-[#1D2C2C]">
+            {{ branch || '—' }}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-medium text-[#6C7B7B]">Zone</dt>
+          <dd class="mt-0.5 font-medium text-[#1D2C2C]">
+            {{ zone || '—' }}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-medium text-[#6C7B7B]">Region</dt>
+          <dd class="mt-0.5 font-medium text-[#1D2C2C]">
+            {{ region || '—' }}
+          </dd>
+        </div>
+        <div>
           <dt class="text-[11px] font-medium text-[#6C7B7B]">Company</dt>
           <dd class="mt-0.5 font-medium text-[#1D2C2C]">
             {{ travelStore.employee?.company || '—' }}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-medium text-[#6C7B7B]">Mobile</dt>
+          <dd class="mt-0.5 font-medium text-[#1D2C2C]">
+            <a
+              v-if="mobile"
+              :href="`tel:${mobile}`"
+              class="text-[#356C6D] active:underline"
+            >
+              {{ mobile }}
+            </a>
+            <span v-else>—</span>
+          </dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="text-[11px] font-medium text-[#6C7B7B]">Email</dt>
+          <dd class="mt-0.5 break-all font-medium text-[#1D2C2C]">
+            <a
+              v-if="email"
+              :href="`mailto:${email}`"
+              class="text-[#356C6D] active:underline"
+            >
+              {{ email }}
+            </a>
+            <span v-else>—</span>
           </dd>
         </div>
       </dl>
@@ -110,13 +175,6 @@ watch(
         class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-[#EAF2F1]"
       >
         <span>Back to Sahayog Home</span>
-        <span class="text-[#356C6D]">↗</span>
-      </a>
-      <a
-        href="/app/user"
-        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-[#EAF2F1]"
-      >
-        <span>Account settings</span>
         <span class="text-[#356C6D]">↗</span>
       </a>
     </section>

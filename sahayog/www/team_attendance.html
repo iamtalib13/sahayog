@@ -2193,12 +2193,11 @@
                           />
                         </div>
                         <div>
-                          <label>Last Name *</label
+                          <label>Last Name</label
                           ><input
                             type="text"
                             name="last_name"
                             class="member-select"
-                            required
                             oninput="
                               this.value = this.value.replace(
                                 /[^a-zA-Z\s.\-']/g,
@@ -4845,6 +4844,10 @@
       }
 
       function validateName(value, fieldLabel) {
+        if (value && !/[a-zA-Z]/.test(value)) {
+          showToast(fieldLabel + " cannot contain only symbols.");
+          return false;
+        }
         if (/[0-9]/.test(value)) {
           showToast(fieldLabel + " cannot contain numbers.");
           return false;
@@ -4868,7 +4871,7 @@
 
         if (!validateName(firstName, "First Name")) return;
         if (middleName && !validateName(middleName, "Middle Name")) return;
-        if (!validateName(lastName, "Last Name")) return;
+        if (lastName && !validateName(lastName, "Last Name")) return;
 
         if (dob && doj) {
           const birthDate = new Date(dob);
@@ -7630,7 +7633,7 @@
                 <div><label style="font-size:11px;color:var(--muted);">Employee Code</label>${ro(e.employee_number || e.name)}</div>
                 <div><label style="font-size:11px;color:var(--muted);">First Name *</label>${nameInp("first_name", e.first_name, true)}</div>
                 <div><label style="font-size:11px;color:var(--muted);">Middle Name</label>${nameInp("middle_name", e.middle_name, false)}</div>
-                <div><label style="font-size:11px;color:var(--muted);">Last Name *</label>${nameInp("last_name", e.last_name, true)}</div>
+                <div><label style="font-size:11px;color:var(--muted);">Last Name</label>${nameInp("last_name", e.last_name, false)}</div>
                 <div>
                   <label style="font-size:11px;color:var(--muted);">Employee Name (Full)
                     <span style="font-size:9px;background:#f1f5f9;color:#94a3b8;padding:1px 5px;border-radius:4px;margin-left:4px;">Auto-filled</span>
@@ -8010,7 +8013,7 @@
 
         if (!validateName(firstName, "First Name")) return;
         if (middleName && !validateName(middleName, "Middle Name")) return;
-        if (!validateName(lastName, "Last Name")) return;
+        if (lastName && !validateName(lastName, "Last Name")) return;
 
         // Auto-update employee_name from name parts
         data.employee_name = [firstName, middleName, lastName]

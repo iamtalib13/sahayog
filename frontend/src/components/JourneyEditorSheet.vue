@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
+import AppDatePicker from '../components/AppDatePicker.vue'
 import { MODES_OF_TRAVEL } from '../lib/travel'
 
 export interface JourneyDraft {
@@ -241,7 +242,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               v-model="draft.travel_from"
               type="text"
               placeholder="Gondia"
-              class="w-full bg-transparent text-[15px] font-medium text-[#1D2C2C] placeholder:text-[#8A96A5] focus:outline-none"
+              class="w-full bg-transparent text-[15px] font-medium text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none"
             />
           </div>
           <p v-if="continuesFromPrev" class="mt-1.5 text-[11px] text-[#6C7B7B]">
@@ -268,7 +269,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               v-model="draft.travel_to"
               type="text"
               placeholder="Nagpur"
-              class="w-full bg-transparent text-[15px] font-medium text-[#1D2C2C] placeholder:text-[#8A96A5] focus:outline-none"
+              class="w-full bg-transparent text-[15px] font-medium text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none"
             />
           </div>
         </div>
@@ -277,19 +278,21 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="text-[13px] font-medium text-[#6C7B7B]">Departure date *</label>
-            <input
+            <AppDatePicker
               v-model="draft.departure_date"
-              type="date"
-              class="mt-1.5 h-12 w-full rounded-[12px] bg-[#F5F8F7] px-3 text-[13px] font-medium text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+              class="mt-1.5"
+              trigger-variant="mobile"
+              placeholder="Select departure date"
             />
           </div>
           <div>
             <label class="text-[13px] font-medium text-[#6C7B7B]">Arrival date</label>
-            <input
+            <AppDatePicker
               v-model="draft.arrival_date"
-              type="date"
+              class="mt-1.5"
+              trigger-variant="mobile"
               :min="draft.departure_date || undefined"
-              class="mt-1.5 h-12 w-full rounded-[12px] bg-[#F5F8F7] px-3 text-[13px] font-medium text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+              placeholder="Select arrival date"
             />
           </div>
         </div>
@@ -303,7 +306,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               type="number"
               min="0"
               placeholder="0"
-              class="mt-1.5 h-12 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 text-[14px] font-medium text-[#1D2C2C] placeholder:text-[#8A96A5] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+              class="mt-1.5 h-12 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 text-[14px] font-medium text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none focus:ring-1 focus:ring-[#478384]"
             />
           </div>
           <div class="flex flex-col justify-end">
@@ -338,19 +341,19 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="text-[12px] font-medium text-[#6C7B7B]">Check-in</label>
-              <input
+              <AppDatePicker
                 v-model="draft.check_in_date"
-                type="date"
-                class="mt-1 h-11 w-full rounded-[10px] bg-white px-2.5 text-[13px] text-[#1D2C2C] focus:outline-none"
+                class="mt-1"
+                placeholder="Check-in"
               />
             </div>
             <div>
               <label class="text-[12px] font-medium text-[#6C7B7B]">Check-out</label>
-              <input
+              <AppDatePicker
                 v-model="draft.check_out_date"
-                type="date"
+                class="mt-1"
                 :min="draft.check_in_date || undefined"
-                class="mt-1 h-11 w-full rounded-[10px] bg-white px-2.5 text-[13px] text-[#1D2C2C] focus:outline-none"
+                placeholder="Check-out"
               />
             </div>
           </div>
@@ -366,7 +369,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
             v-model="draft.other_details"
             rows="3"
             placeholder="Pickup point, timing or travel preference"
-            class="mt-1.5 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 py-3 text-[14px] text-[#1D2C2C] placeholder:text-[#8A96A5] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+            class="mt-1.5 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 py-3 text-[14px] text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none focus:ring-1 focus:ring-[#478384]"
           />
         </div>
 
