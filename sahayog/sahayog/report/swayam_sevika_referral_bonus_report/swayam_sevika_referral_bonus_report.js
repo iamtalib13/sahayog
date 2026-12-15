@@ -1,7 +1,7 @@
 // Copyright (c) 2026, Developer Team and contributors
 // For license information, please see license.txt
 
-frappe.query_reports["Swayam Sevika Referral Bonus report"] = {
+frappe.query_reports["Swayam Sevika Referral Bonus Report"] = {
 	onload(report) {
 		report.page.add_inner_button(__("Download"), () => {
 			// Opens the standard export dialog with CSV / Excel (and other) formats

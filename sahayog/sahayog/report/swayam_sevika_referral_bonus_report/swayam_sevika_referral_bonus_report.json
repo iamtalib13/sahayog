@@ -12,14 +12,14 @@
  "idx": 0,
  "is_standard": "Yes",
  "letter_head": null,
- "modified": "2026-12-15 16:54:35.396452",
+ "modified": "2026-12-15 17:45:00.000000",
  "modified_by": "Administrator",
  "module": "Sahayog",
- "name": "Swayam Sevika Referral Bonus report",
+ "name": "Swayam Sevika Referral Bonus Report",
  "owner": "Administrator",
  "prepared_report": 0,
  "ref_doctype": "Swayam Sevika Referral Bonus",
- "report_name": "Swayam Sevika Referral Bonus report",
+ "report_name": "Swayam Sevika Referral Bonus Report",
  "report_type": "Script Report",
  "roles": [
   {
