@@ -50,7 +50,6 @@ PARENT_SCALARS = (
 	"visit_to_date",
 	"purpose",
 	"follow_up_status",
-	"next_review_date",
 	"training_requirements",
 	"trainer_recommendation",
 )
@@ -118,7 +117,6 @@ def _serialize(doc):
 		"purpose": doc.purpose,
 		"status": doc.status,
 		"follow_up_status": doc.follow_up_status,
-		"next_review_date": _date_str(doc.next_review_date),
 		"training_requirements": doc.training_requirements,
 		"trainer_recommendation": doc.trainer_recommendation,
 		"details": [
@@ -381,7 +379,6 @@ def list_reports(**kwargs):
 			"purpose",
 			"status",
 			"follow_up_status",
-			"next_review_date",
 			"modified",
 		],
 		order_by="visit_from_date desc, modified desc",
@@ -455,18 +452,19 @@ def export_report(name):
 	visit_date = fmt_date(doc.visit_from_date)
 	if doc.visit_to_date and doc.visit_to_date != doc.visit_from_date:
 		visit_date += " to " + fmt_date(doc.visit_to_date)
-	for k1, v1, k2, v2 in [
+	for row in [
 		("Branch Name", doc.branch_name or doc.branch or "", "Branch Code", doc.branch_code or ""),
 		("District", doc.district or "", "Region / Zone", "{} / {}".format(doc.region or "", doc.zone or "")),
 		("Branch Manager", doc.branch_manager or "", "Trainer", doc.trainer_name or doc.trainer or ""),
 		("Visit Date", visit_date, "Purpose of Visit", doc.purpose or ""),
-		("Follow-up Status", doc.follow_up_status or "", "Next Review Date", fmt_date(doc.next_review_date)),
+		("Follow-up Status", doc.follow_up_status or ""),
 		("Report No.", doc.name, "Status", doc.status or ""),
 	]:
-		put(r, 1, k1, bold=True, fill=head_fill)
-		put(r, 2, v1)
-		put(r, 3, k2, bold=True, fill=head_fill)
-		put(r, 4, v2)
+		put(r, 1, row[0], bold=True, fill=head_fill)
+		put(r, 2, row[1])
+		if len(row) > 2:
+			put(r, 3, row[2], bold=True, fill=head_fill)
+			put(r, 4, row[3])
 		r += 1
 	r += 1
 
