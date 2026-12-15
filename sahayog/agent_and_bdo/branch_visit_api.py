@@ -98,6 +98,14 @@ def _date_str(value):
 	return str(value) if value else ""
 
 
+def _derive_follow_up(rec):
+	# Safety net for docs saved before the auto follow-up logic existed.
+	fu = rec.get("follow_up_status")
+	if fu:
+		return fu
+	return "Closed" if rec.get("status") == "Submitted" else "Open"
+
+
 def _serialize(doc):
 	return {
 		"name": doc.name,
@@ -116,7 +124,7 @@ def _serialize(doc):
 		"visit_to_date": _date_str(doc.visit_to_date),
 		"purpose": doc.purpose,
 		"status": doc.status,
-		"follow_up_status": doc.follow_up_status,
+		"follow_up_status": _derive_follow_up(doc),
 		"training_requirements": doc.training_requirements,
 		"trainer_recommendation": doc.trainer_recommendation,
 		"details": [
@@ -384,6 +392,8 @@ def list_reports(**kwargs):
 		order_by="visit_from_date desc, modified desc",
 		limit_page_length=500,
 	)
+	for row in rows:
+		row["follow_up_status"] = _derive_follow_up(row)
 	return {"rows": rows, "total": len(rows)}
 
 # ---------------------------------------------------------------------------
