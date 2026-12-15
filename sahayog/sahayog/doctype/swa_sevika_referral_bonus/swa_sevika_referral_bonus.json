@@ -7,6 +7,7 @@
  "field_order": [
   "maker_id",
   "column_break_uwcg",
+  "form_status",
   "section_break_hzeq",
   "sub_field"
  ],
@@ -16,6 +17,13 @@
    "fieldtype": "Link",
    "label": "Maker ID",
    "options": "Employee"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "form_status",
+   "fieldtype": "Select",
+   "label": "Form Status",
+   "options": "Draft\nPending Under Verification\nApproved\nRejected\nBonus Credited"
   },
   {
    "fieldname": "sub_field",
@@ -35,7 +43,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-15 16:21:23.153079",
+ "modified": "2026-12-15 16:26:37.333649",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "Swa Sevika Referral Bonus",
