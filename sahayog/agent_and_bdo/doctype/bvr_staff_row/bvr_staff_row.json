@@ -1,0 +1,65 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-15 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee_name",
+  "designation",
+  "tenure",
+  "key_strength",
+  "training_required"
+ ],
+ "fields": [
+  {
+   "columns": 3,
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Employee Name"
+  },
+  {
+   "columns": 2,
+   "fieldname": "designation",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Designation"
+  },
+  {
+   "columns": 2,
+   "fieldname": "tenure",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Tenure"
+  },
+  {
+   "columns": 2,
+   "fieldname": "key_strength",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Key Strength"
+  },
+  {
+   "columns": 2,
+   "fieldname": "training_required",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Training Required"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-15 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Agent and BDO",
+ "name": "BVR Staff Row",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
