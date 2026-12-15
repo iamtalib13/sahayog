@@ -41,6 +41,13 @@ INTERVENTIONS = (
 METHODS = ("Explanation", "Demonstration", "Practice", "Teach-Back", "Coaching")
 
 
+def canon_geo(value):
+    """'Zone -1' / 'ZONE-1' / 'zone-1' -> 'ZONE-1' (canonical zone/region form)."""
+    if not value:
+        return ""
+    return "".join(str(value).split()).upper()
+
+
 def _rows(items):
     """[(label, value_options, status_options), ...] -> row dicts."""
     out = []
