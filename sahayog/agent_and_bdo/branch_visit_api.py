@@ -402,15 +402,15 @@ def list_reports(**kwargs):
 	)
 	return {"rows": rows, "total": len(rows)}
 
-
 # ---------------------------------------------------------------------------
-# Excel export (single report, full detail)
+# Excel export (single report, mirrors the print format)
 # ---------------------------------------------------------------------------
 @frappe.whitelist()
 def export_report(name):
 	_require_user()
 	try:
 		from openpyxl import Workbook
+		from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 	except Exception:
 		frappe.throw(_("Excel export is not available right now."))
 
@@ -421,83 +421,141 @@ def export_report(name):
 			frappe.PermissionError,
 		)
 
+	def fmt_date(value):
+		if not value:
+			return ""
+		if hasattr(value, "strftime"):
+			return value.strftime("%d-%m-%Y")
+		return str(value)
+
+	HDR = {
+		"value": "Value / Current Status",
+		"status": "Status / Rating",
+		"responsible": "Responsible",
+		"row_date": "Date",
+		"remarks": "Remarks",
+	}
+	thin = Side(style="thin", color="B7C3D6")
+	border = Border(left=thin, right=thin, top=thin, bottom=thin)
+	title_fill = PatternFill("solid", fgColor="1F3864")
+	head_fill = PatternFill("solid", fgColor="EEF2F9")
+
 	wb = Workbook()
-
-	# Sheet 1: report summary (key-value)
 	ws = wb.active
-	ws.title = "Visit Report"
-	ws.append(["Field", "Detail"])
-	for key, value in [
-		("Report No.", doc.name),
-		("Division", doc.division),
-		("Branch Name", doc.branch_name or doc.branch),
-		("Branch Code", doc.branch_code),
-		("District", doc.district),
-		("Zone", doc.zone),
-		("Region", doc.region),
-		("Branch Manager", doc.branch_manager),
-		("Trainer", doc.trainer_name or doc.trainer),
-		("Visit From", _date_str(doc.visit_from_date)),
-		("Visit To", _date_str(doc.visit_to_date)),
-		("Purpose of Visit", doc.purpose),
-		("Status", doc.status),
-		("Overall Rating", doc.overall_rating),
-		("Branch Rating", doc.branch_rating),
-		("Follow-up Status", doc.follow_up_status),
-		("Next Review Date", _date_str(doc.next_review_date)),
-		("Training Requirements", doc.training_requirements),
-		("Trainer Recommendation", doc.trainer_recommendation),
+	ws.title = "Branch Visit Report"
+	for col, width in zip("ABCDEF", [34, 26, 20, 24, 14, 38]):
+		ws.column_dimensions[col].width = width
+
+	def put(row, col, value, bold=False, fill=None):
+		cell = ws.cell(row=row, column=col, value=value)
+		cell.border = border
+		cell.alignment = Alignment(vertical="center", wrap_text=True)
+		if bold or fill:
+			cell.font = Font(bold=bold, size=11)
+		if fill:
+			cell.fill = fill
+		return cell
+
+	r = 1
+	ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=6)
+	c = ws.cell(row=r, column=1, value="BRANCH VISIT REPORT")
+	c.font = Font(bold=True, size=15, color="1F3864")
+	r += 1
+	ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=6)
+	ws.cell(row=r, column=1, value=doc.division or "").font = Font(size=10, color="444444")
+	r += 2
+
+	visit_date = fmt_date(doc.visit_from_date)
+	if doc.visit_to_date and doc.visit_to_date != doc.visit_from_date:
+		visit_date += " to " + fmt_date(doc.visit_to_date)
+	for k1, v1, k2, v2 in [
+		("Branch Name", doc.branch_name or doc.branch or "", "Branch Code", doc.branch_code or ""),
+		("District", doc.district or "", "Region / Zone", "{} / {}".format(doc.region or "", doc.zone or "")),
+		("Branch Manager", doc.branch_manager or "", "Trainer", doc.trainer_name or doc.trainer or ""),
+		("Visit Date", visit_date, "Purpose of Visit", doc.purpose or ""),
+		("Overall Rating", doc.overall_rating or "", "Branch Rating", doc.branch_rating or ""),
+		("Follow-up Status", doc.follow_up_status or "", "Next Review Date", fmt_date(doc.next_review_date)),
+		("Report No.", doc.name, "Status", doc.status or ""),
 	]:
-		ws.append([key, value or ""])
-	ws.column_dimensions["A"].width = 24
-	ws.column_dimensions["B"].width = 52
-	ws.freeze_panes = "A2"
+		put(r, 1, k1, bold=True, fill=head_fill)
+		put(r, 2, v1)
+		put(r, 3, k2, bold=True, fill=head_fill)
+		put(r, 4, v2)
+		r += 1
+	r += 1
 
-	# Sheet 2: full checklist (spec sections + saved rows, form order)
-	ws2 = wb.create_sheet("Checklist")
-	ws2.append(
-		["Section", "Particulars", "Value / Current Status", "Status / Rating", "Responsible / Target", "Date", "Remarks"]
-	)
+	def section_title(title, ncols):
+		nonlocal r
+		ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=ncols)
+		c = ws.cell(row=r, column=1, value=title)
+		c.font = Font(bold=True, size=11, color="FFFFFF")
+		c.fill = title_fill
+		r += 1
+
+	def grid(headers, rows):
+		nonlocal r
+		for ci, h in enumerate(headers, start=1):
+			put(r, ci, h, bold=True, fill=head_fill)
+		r += 1
+		if rows:
+			for row in rows:
+				for ci, v in enumerate(row, start=1):
+					put(r, ci, v)
+				r += 1
+		else:
+			ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=len(headers))
+			c = ws.cell(row=r, column=1, value="Not recorded")
+			c.border = border
+			c.font = Font(italic=True, color="888888")
+			r += 1
+		r += 1
+
 	for sec in build_sections(doc):
+		fields = [f for f in sec.get("fields") or [] if f != "label"]
+		headers = ["Parameter" if "label" in (sec.get("fields") or []) else "Particulars"] + [
+			HDR.get(f, f) for f in fields
+		]
+		section_title(sec.get("title") or "", len(headers))
+		rows = []
 		for row in sec.get("rows") or []:
-			ws2.append(
-				[
-					sec.get("title"),
-					row.get("label") or "",
-					row.get("value") or "",
-					row.get("status") or "",
-					row.get("responsible") or "",
-					_date_str(row.get("row_date")),
-					row.get("remarks") or "",
-				]
-			)
-	for col, width in zip("ABCDEFG", [36, 54, 24, 18, 22, 12, 38]):
-		ws2.column_dimensions[col].width = width
-	ws2.freeze_panes = "A2"
+			vals = [row.get("label") or ""]
+			for f in fields:
+				v = row.get(f)
+				vals.append(fmt_date(v) if f == "row_date" else (v or ""))
+			rows.append(vals)
+		grid(headers, rows)
 
-	# Sheet 3: staff (JLL manpower) — only when present
-	if doc.staff:
-		ws3 = wb.create_sheet("Staff")
-		ws3.append(["Employee Name", "Designation", "Tenure", "Key Strength", "Training Required"])
-		for r in doc.staff:
-			ws3.append(
-				[r.employee_name or "", r.designation or "", r.tenure or "", r.key_strength or "", r.training_required or ""]
-			)
-		for col, width in zip("ABCDE", [24, 20, 14, 32, 32]):
-			ws3.column_dimensions[col].width = width
-		ws3.freeze_panes = "A2"
+		if (sec.get("title") or "").startswith("3."):
+			if doc.staff:
+				section_title("Employee / Manpower Status", 5)
+				grid(
+					["Employee Name", "Designation", "Tenure", "Key Strength", "Training Required"],
+					[
+						[x.employee_name or "", x.designation or "", x.tenure or "", x.key_strength or "", x.training_required or ""]
+						for x in doc.staff
+					],
+				)
+			if doc.center_visits:
+				section_title("Center / Field Visit Observation", 5)
+				grid(
+					["Activity", "Center Name / ID", "Total / Present Client", "As Per Process", "Observation"],
+					[
+						[x.activity_type or "", x.center_name or "", x.clients or "", x.as_per_process or "", x.remarks or ""]
+						for x in doc.center_visits
+					],
+				)
 
-	# Sheet 4: center visits (JLL field visits) — only when present
-	if doc.center_visits:
-		ws4 = wb.create_sheet("Center Visits")
-		ws4.append(["Activity", "Center Name / ID", "Total / Present Client", "As Per Process", "Remarks"])
-		for r in doc.center_visits:
-			ws4.append(
-				[r.activity_type or "", r.center_name or "", r.clients or "", r.as_per_process or "", r.remarks or ""]
-			)
-		for col, width in zip("ABCDE", [26, 24, 20, 16, 38]):
-			ws4.column_dimensions[col].width = width
-		ws4.freeze_panes = "A2"
+	section_title("Training Requirement & Recommendation", 2)
+	for label, value in [
+		("Training Requirements", doc.training_requirements or ""),
+		("Recommendation by the Trainer", doc.trainer_recommendation or ""),
+	]:
+		put(r, 1, label, bold=True, fill=head_fill)
+		ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=6)
+		c = ws.cell(row=r, column=2, value=value)
+		c.border = border
+		c.alignment = Alignment(vertical="center", wrap_text=True)
+		r += 1
 
 	from io import BytesIO
 
