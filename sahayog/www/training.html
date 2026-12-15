@@ -20625,10 +20625,7 @@
           out.push(dateFld("Visit To", "visit_to_date"));
           out.push(fld("Purpose of Visit *", selectField("bvF-purpose", "purpose", boot().purposes, "Select purpose")));
           out.push(
-            fld(
-              "Follow-up Status",
-              selectField("bvF-follow_up_status", "follow_up_status", boot().follow_ups, "Select status"),
-            ),
+            fld("Follow-up Status", ro(r.follow_up_status || "—")),
           );
           out.push("</div>");
           out.push("</div>");
