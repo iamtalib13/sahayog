@@ -20589,6 +20589,14 @@
               esc(r.status || "Draft") +
               "</span>",
           );
+          if (r.follow_up_status)
+            out.push(
+              '<span class="bv-badge' +
+                (r.follow_up_status === "Closed" ? " ok" : " warn") +
+                '" style="margin-left:2px;">' +
+                esc(r.follow_up_status) +
+                "</span>",
+            );
           if (!S.editable)
             out.push(
               '<span class="bv-badge">Read only</span>',
