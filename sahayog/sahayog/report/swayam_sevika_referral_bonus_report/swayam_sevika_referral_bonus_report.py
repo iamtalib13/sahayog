@@ -72,6 +72,13 @@ def execute(filters=None):
 	if filters.get("form_status"):
 		parent_filters["form_status"] = filters["form_status"]
 
+	# Zone / Region / District / Branch are child table fields
+	child_extra_filters = {
+		key: filters[key]
+		for key in ("zone", "region", "district", "branch")
+		if filters.get(key)
+	}
+
 	parents = frappe.get_all(
 		"Swayam Sevika Referral Bonus",
 		fields=["name", "maker_id", "form_status"],
@@ -87,6 +94,7 @@ def execute(filters=None):
 			filters={
 				"parent": parent.name,
 				"parenttype": "Swayam Sevika Referral Bonus",
+				**child_extra_filters,
 			},
 			fields=child_fields,
 			order_by="idx",
@@ -95,7 +103,7 @@ def execute(filters=None):
 		if children:
 			for child in children:
 				data.append({**parent, **child})
-		else:
+		elif not child_extra_filters:
 			data.append({**parent})
 
 	return columns, data
