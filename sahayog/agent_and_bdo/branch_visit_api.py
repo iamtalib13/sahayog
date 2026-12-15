@@ -404,86 +404,100 @@ def list_reports(**kwargs):
 
 
 # ---------------------------------------------------------------------------
-# MIS export (Excel)
+# Excel export (single report, full detail)
 # ---------------------------------------------------------------------------
 @frappe.whitelist()
-def export_mis(**kwargs):
+def export_report(name):
 	_require_user()
 	try:
 		from openpyxl import Workbook
 	except Exception:
 		frappe.throw(_("Excel export is not available right now."))
 
-	rows = frappe.get_list(
-		DOC,
-		filters=_list_filters(**kwargs),
-		fields=[
-			"name",
-			"division",
-			"branch",
-			"branch_name",
-			"branch_code",
-			"zone",
-			"region",
-			"trainer",
-			"trainer_name",
-			"visit_from_date",
-			"visit_to_date",
-			"purpose",
-			"status",
-			"overall_rating",
-			"branch_rating",
-			"follow_up_status",
-			"next_review_date",
-		],
-		order_by="visit_from_date desc, modified desc",
-		limit_page_length=2000,
-	)
+	doc = frappe.get_doc(DOC, name)
+	if not frappe.has_permission(DOC, "read", doc=doc):
+		frappe.throw(
+			_("Not permitted to export this Branch Visit Report."),
+			frappe.PermissionError,
+		)
 
 	wb = Workbook()
+
+	# Sheet 1: report summary (key-value)
 	ws = wb.active
-	ws.title = "Branch Visit Reports"
-	headers = [
-		"Report",
-		"Division",
-		"Branch Name",
-		"Branch Code",
-		"Zone",
-		"Region",
-		"Trainer",
-		"Visit From",
-		"Visit To",
-		"Purpose",
-		"Status",
-		"Overall Rating",
-		"Branch Rating",
-		"Follow-up Status",
-		"Next Review Date",
-	]
-	ws.append(headers)
-	for row in rows:
-		ws.append(
-			[
-				row.get("name"),
-				row.get("division"),
-				row.get("branch_name") or row.get("branch"),
-				row.get("branch_code"),
-				row.get("zone"),
-				row.get("region"),
-				row.get("trainer_name") or row.get("trainer"),
-				_date_str(row.get("visit_from_date")),
-				_date_str(row.get("visit_to_date")),
-				row.get("purpose"),
-				row.get("status"),
-				row.get("overall_rating"),
-				row.get("branch_rating"),
-				row.get("follow_up_status"),
-				_date_str(row.get("next_review_date")),
-			]
-		)
-	for idx, width in enumerate([16, 22, 28, 14, 14, 14, 24, 12, 12, 22, 12, 16, 14, 16, 16], start=1):
-		ws.column_dimensions[ws.cell(row=1, column=idx).column_letter].width = width
-	wb.freeze_panes = "A2"
+	ws.title = "Visit Report"
+	ws.append(["Field", "Detail"])
+	for key, value in [
+		("Report No.", doc.name),
+		("Division", doc.division),
+		("Branch Name", doc.branch_name or doc.branch),
+		("Branch Code", doc.branch_code),
+		("District", doc.district),
+		("Zone", doc.zone),
+		("Region", doc.region),
+		("Branch Manager", doc.branch_manager),
+		("Trainer", doc.trainer_name or doc.trainer),
+		("Visit From", _date_str(doc.visit_from_date)),
+		("Visit To", _date_str(doc.visit_to_date)),
+		("Purpose of Visit", doc.purpose),
+		("Status", doc.status),
+		("Overall Rating", doc.overall_rating),
+		("Branch Rating", doc.branch_rating),
+		("Follow-up Status", doc.follow_up_status),
+		("Next Review Date", _date_str(doc.next_review_date)),
+		("Training Requirements", doc.training_requirements),
+		("Trainer Recommendation", doc.trainer_recommendation),
+	]:
+		ws.append([key, value or ""])
+	ws.column_dimensions["A"].width = 24
+	ws.column_dimensions["B"].width = 52
+	ws.freeze_panes = "A2"
+
+	# Sheet 2: full checklist (spec sections + saved rows, form order)
+	ws2 = wb.create_sheet("Checklist")
+	ws2.append(
+		["Section", "Particulars", "Value / Current Status", "Status / Rating", "Responsible / Target", "Date", "Remarks"]
+	)
+	for sec in build_sections(doc):
+		for row in sec.get("rows") or []:
+			ws2.append(
+				[
+					sec.get("title"),
+					row.get("label") or "",
+					row.get("value") or "",
+					row.get("status") or "",
+					row.get("responsible") or "",
+					_date_str(row.get("row_date")),
+					row.get("remarks") or "",
+				]
+			)
+	for col, width in zip("ABCDEFG", [36, 54, 24, 18, 22, 12, 38]):
+		ws2.column_dimensions[col].width = width
+	ws2.freeze_panes = "A2"
+
+	# Sheet 3: staff (JLL manpower) — only when present
+	if doc.staff:
+		ws3 = wb.create_sheet("Staff")
+		ws3.append(["Employee Name", "Designation", "Tenure", "Key Strength", "Training Required"])
+		for r in doc.staff:
+			ws3.append(
+				[r.employee_name or "", r.designation or "", r.tenure or "", r.key_strength or "", r.training_required or ""]
+			)
+		for col, width in zip("ABCDE", [24, 20, 14, 32, 32]):
+			ws3.column_dimensions[col].width = width
+		ws3.freeze_panes = "A2"
+
+	# Sheet 4: center visits (JLL field visits) — only when present
+	if doc.center_visits:
+		ws4 = wb.create_sheet("Center Visits")
+		ws4.append(["Activity", "Center Name / ID", "Total / Present Client", "As Per Process", "Remarks"])
+		for r in doc.center_visits:
+			ws4.append(
+				[r.activity_type or "", r.center_name or "", r.clients or "", r.as_per_process or "", r.remarks or ""]
+			)
+		for col, width in zip("ABCDE", [26, 24, 20, 16, 38]):
+			ws4.column_dimensions[col].width = width
+		ws4.freeze_panes = "A2"
 
 	from io import BytesIO
 
@@ -491,9 +505,9 @@ def export_mis(**kwargs):
 
 	buffer = BytesIO()
 	wb.save(buffer)
-	fname = f"Branch_Visit_Reports_{nowdate()}.xlsx"
+	fname = doc.name + ".xlsx"
 	file_doc = save_file(fname, buffer.getvalue(), None, None, is_private=0)
-	return {"file_url": file_doc.file_url, "file_name": file_doc.file_name, "count": len(rows)}
+	return {"file_url": file_doc.file_url, "file_name": file_doc.file_name}
 
 
 # ---------------------------------------------------------------------------
