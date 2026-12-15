@@ -20583,7 +20583,7 @@
               "</div>",
           );
           out.push(
-            '<span class="bv-pill' +
+            '<span style="display:inline-flex;gap:4px;align-items:center;"><span class="bv-pill' +
               (r.status === "Submitted" ? " submitted" : "") +
               '">' +
               esc(r.status || "Draft") +
@@ -20593,7 +20593,7 @@
             out.push(
               '<span class="bv-badge' +
                 (r.follow_up_status === "Closed" ? " ok" : " warn") +
-                '" style="margin-left:2px;">' +
+                '">' +
                 esc(r.follow_up_status) +
                 "</span>",
             );
@@ -20601,7 +20601,7 @@
             out.push(
               '<span class="bv-badge">Read only</span>',
             );
-          out.push("</div>");
+          out.push("</span></div>");
 
           out.push('<div class="bv-card"><div class="bv-h">Visit Details</div><div class="bv-grid">');
           out.push(fld("Division", ro(r.division)));
