@@ -6707,6 +6707,10 @@
               </div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+              <button class="btn" id="bvRefreshBtn" type="button" title="Refresh">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 3v5h5" /></svg>
+                Refresh
+              </button>
               <div id="bvDivCapsules" style="display:flex;gap:6px;align-items:center;">
                 <button type="button" class="bv-cap active" data-bv-divcap="" title="All Divisions">All</button>
                 <button type="button" class="bv-cap" data-bv-divcap="Retail Branch Banking" title="Retail Branch Banking">RBB</button>
@@ -20764,7 +20768,9 @@
           if (wrap) wrap.classList.remove("open");
         }
 
-        function openReport(name) {
+        function openReport(name, keepScroll) {
+          var fv0 = document.getElementById("bvFormView");
+          var prevScroll = (fv0 && fv0.scrollTop) || 0;
           api("get_report", { name: name })
             .then(function (rep) {
               return api("get_form_spec", { division: rep.division }).then(function (spec) {
@@ -20773,7 +20779,7 @@
                 S.editable = !!boot().can_edit && rep.status !== "Submitted";
                 renderForm();
                 var fvEl = document.getElementById("bvFormView");
-                if (fvEl) fvEl.scrollTop = 0;
+                if (fvEl) fvEl.scrollTop = keepScroll ? prevScroll : 0;
               });
             })
             .catch(function (e) {
@@ -21050,6 +21056,26 @@
         }
 
         /* ---------------- public entry ---------------- */
+        function refreshView() {
+          // Stay where the user is: reopen the current record (keeping
+          // scroll) when a form is open, otherwise reload list + lookups.
+          if (S.inForm && S.report) {
+            if (S.report.name) openReport(S.report.name, true);
+            else renderForm();
+            return;
+          }
+          api("get_bootstrap")
+            .then(function (b) {
+              S.boot = b;
+              fillFilters();
+              showList();
+              loadList();
+            })
+            .catch(function (e) {
+              toast(e.message, true);
+            });
+        }
+
         function bvOpen() {
           if (S.boot) {
             if (!S.inForm) loadList();
@@ -21071,6 +21097,8 @@
         document.addEventListener("DOMContentLoaded", function () {
           var newBtn = document.getElementById("bvNewBtn");
           if (newBtn) newBtn.addEventListener("click", openDivisionModal);
+          var refBtn = document.getElementById("bvRefreshBtn");
+          if (refBtn) refBtn.addEventListener("click", refreshView);
           var reset = document.getElementById("bvFilterReset");
           if (reset)
             reset.addEventListener("click", function () {
