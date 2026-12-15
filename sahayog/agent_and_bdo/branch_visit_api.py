@@ -18,6 +18,7 @@ from sahayog.agent_and_bdo.branch_visit_spec import (
 	PURPOSES,
 	RATINGS,
 	build_sections,
+	canon_geo,
 	division_choices,
 	get_spec,
 	seed_details,
@@ -187,8 +188,10 @@ def get_bootstrap():
 		"ratings": list(RATINGS),
 		"branch_ratings": list(BRANCH_RATINGS),
 		"follow_ups": list(FOLLOW_UPS),
-		"zones": sorted({b.get("zone") for b in branches if b.get("zone")}),
-		"regions": sorted({b.get("region") for b in branches if b.get("region")}),
+		"zones": sorted({canon_geo(b.get("zone")) for b in branches if canon_geo(b.get("zone"))}),
+		"regions": sorted(
+			{canon_geo(b.get("region")) for b in branches if canon_geo(b.get("region"))}
+		),
 		"branches": branches,
 		"employee": {
 			"name": emp.get("name") if emp else None,
@@ -516,12 +519,16 @@ def get_report_permission_query(user=None, doctype=None):
 		if employee_name:
 			conds.append(f"{t}.branch_manager = {frappe.db.escape(employee_name)}")
 		if (emp.get("designation") or "") in LEADERSHIP_DESIGNATIONS:
-			region = (emp.get("custom_region") or "").strip()
-			zone = (emp.get("custom_zone") or "").strip()
+			region = canon_geo(emp.get("custom_region"))
+			zone = canon_geo(emp.get("custom_zone"))
 			if region:
-				conds.append(f"{t}.region = {frappe.db.escape(region)}")
+				conds.append(
+					f"replace(lower({t}.region), ' ', '') = {frappe.db.escape(region.lower())}"
+				)
 			if zone:
-				conds.append(f"{t}.zone = {frappe.db.escape(zone)}")
+				conds.append(
+					f"replace(lower({t}.zone), ' ', '') = {frappe.db.escape(zone.lower())}"
+				)
 
 	return "(" + " or ".join(conds) + ")"
 
@@ -551,10 +558,10 @@ def has_report_permission(doc, ptype=None, user=None):
 	if employee_name and (_get("branch_manager") or "").strip() == employee_name:
 		return True
 	if (emp.get("designation") or "") in LEADERSHIP_DESIGNATIONS:
-		region = (emp.get("custom_region") or "").strip()
-		zone = (emp.get("custom_zone") or "").strip()
-		if region and (_get("region") or "").strip() == region:
+		region = canon_geo(emp.get("custom_region"))
+		zone = canon_geo(emp.get("custom_zone"))
+		if region and canon_geo(_get("region")) == region:
 			return True
-		if zone and (_get("zone") or "").strip() == zone:
+		if zone and canon_geo(_get("zone")) == zone:
 			return True
 	return False
