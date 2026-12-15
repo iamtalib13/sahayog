@@ -30,8 +30,19 @@ class BranchVisitReport(Document):
 		self.set_trainer_name()
 		if self.status not in ("Draft", "Submitted"):
 			self.status = "Draft"
+		self.set_follow_up_status()
 		if self.status == "Submitted":
 			self.validate_submission()
+
+	def set_follow_up_status(self):
+		# Auto-derived (read-only in the portal): first draft save -> Open,
+		# later draft saves -> In Progress, submit -> Closed.
+		if self.status == "Submitted":
+			self.follow_up_status = "Closed"
+		elif self.is_new():
+			self.follow_up_status = "Open"
+		elif self.follow_up_status != "Closed":
+			self.follow_up_status = "In Progress"
 
 	def validate_division_change(self):
 		if self.is_new() or not self.has_value_changed("division"):
