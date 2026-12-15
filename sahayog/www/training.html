@@ -20390,6 +20390,7 @@
         function sectionsHtml() {
           var spec = S.spec || { sections: [] };
           var out = [];
+          var insertedCards = false;
           (spec.sections || []).forEach(function (sec) {
             var cols = sec.fields.filter(function (f) {
               return f !== "label";
@@ -20430,7 +20431,13 @@
               });
             }
             out.push("</tbody></table></div></div>");
+            if (!insertedCards && sec.title.indexOf("3.") === 0) {
+              insertedCards = true;
+              out.push(staffHtml());
+              out.push(centerHtml());
+            }
           });
+          if (!insertedCards) out.push(staffHtml() + centerHtml());
           return out.join("");
         }
 
@@ -20695,8 +20702,6 @@
           body.innerHTML =
             headerHtml() +
             sectionsHtml() +
-            staffHtml() +
-            centerHtml() +
             footerHtml();
           var lv = document.getElementById("bvListView");
           if (lv) lv.style.display = "none";
