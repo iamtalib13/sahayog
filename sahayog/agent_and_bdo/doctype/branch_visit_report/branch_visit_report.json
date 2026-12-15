@@ -25,8 +25,6 @@
   "purpose",
   "status",
   "column_break_trainer",
-  "overall_rating",
-  "branch_rating",
   "follow_up_status",
   "next_review_date",
   "section_break_notes",
@@ -165,20 +163,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "overall_rating",
-   "fieldtype": "Select",
-   "in_standard_filter": 1,
-   "label": "Overall Rating",
-   "options": "\nExcellent\nGood\nSatisfactory\nNeeds Improvement"
-  },
-  {
-   "fieldname": "branch_rating",
-   "fieldtype": "Select",
-   "in_standard_filter": 1,
-   "label": "Branch Rating",
-   "options": "\nGreen\nAmber\nRed"
-  },
-  {
    "fieldname": "follow_up_status",
    "fieldtype": "Select",
    "in_standard_filter": 1,
@@ -241,7 +225,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2027-01-01 00:00:00.000000",
+ "modified": "2027-08-01 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Agent and BDO",
  "name": "Branch Visit Report",
