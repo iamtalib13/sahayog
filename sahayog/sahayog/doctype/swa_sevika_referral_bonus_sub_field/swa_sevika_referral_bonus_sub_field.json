@@ -18,6 +18,7 @@
   "new_ss_creation_date",
   "ss_creation_form",
   "ss_new_opened",
+  "total_account",
   "status",
   "remark",
   "referral_amount",
@@ -100,6 +101,11 @@
    "label": "SS New Opened"
   },
   {
+   "fieldname": "total_account",
+   "fieldtype": "Data",
+   "label": "Total Account"
+  },
+  {
    "default": "Pending",
    "fieldname": "status",
    "fieldtype": "Select",
@@ -128,7 +134,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-15 16:10:00.000000",
+ "modified": "2026-12-15 16:25:00.000000",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "Swa Sevika Referral Bonus Sub Field",
