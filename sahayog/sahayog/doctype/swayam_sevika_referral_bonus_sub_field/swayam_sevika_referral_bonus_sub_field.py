@@ -5,5 +5,5 @@
 from frappe.model.document import Document
 
 
-class SwaSevikaReferralBonusSubField(Document):
+class SwayamSevikaReferralBonusSubField(Document):
 	pass
