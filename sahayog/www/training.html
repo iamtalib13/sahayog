@@ -6736,9 +6736,6 @@
                 <option value="Draft">Draft</option>
                 <option value="Submitted">Submitted</option>
               </select>
-              <select class="field-select" id="bvFilterRating" style="width:auto;">
-                <option value="">All Ratings</option>
-              </select>
               <select class="field-select" id="bvFilterFollowUp" style="width:auto;">
                 <option value="">All Follow-ups</option>
               </select>
@@ -6762,7 +6759,6 @@
                     <th>Trainer</th>
                     <th>Visit Date</th>
                     <th>Status</th>
-                    <th>Rating</th>
                     <th>Follow-up</th>
                     <th class="th-actions">Actions</th>
                   </tr>
@@ -19899,7 +19895,6 @@
           "bvFilterBranch",
           "bvFilterTrainer",
           "bvFilterStatus",
-          "bvFilterRating",
           "bvFilterFollowUp",
           "bvFilterFrom",
           "bvFilterTo",
@@ -20017,8 +20012,6 @@
           if (trainer) out.trainer = trainer;
           var status = val("bvFilterStatus");
           if (status) out.status = status;
-          var rating = val("bvFilterRating");
-          if (rating) out.rating = rating;
           var fu = val("bvFilterFollowUp");
           if (fu) out.follow_up = fu;
           var from = val("bvFilterFrom");
@@ -20087,23 +20080,13 @@
                 })
                 .join("");
           }
-          var rtSel = document.getElementById("bvFilterRating");
-          if (rtSel) {
-            rtSel.innerHTML =
-              '<option value="">All Ratings</option>' +
-              (b.ratings || [])
-                .map(function (f) {
-                  return '<option value="' + esc(f) + '">' + esc(f) + "</option>";
-                })
-                .join("");
-          }
         }
 
         function loadList() {
           var body = document.getElementById("bvListBody");
           if (body)
             body.innerHTML =
-              '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:24px;">Loading…</td></tr>';
+              '<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:24px;">Loading…</td></tr>';
           api("list_reports", filters())
             .then(function (res) {
               renderList((res && res.rows) || []);
@@ -20111,7 +20094,7 @@
             .catch(function (e) {
               if (body)
                 body.innerHTML =
-                  '<tr><td colspan="9" style="text-align:center;color:#b91c1c;padding:24px;">' +
+                  '<tr><td colspan="8" style="text-align:center;color:#b91c1c;padding:24px;">' +
                   esc(e.message) +
                   "</td></tr>";
             });
@@ -20163,9 +20146,6 @@
                 '">' +
                 esc(r.status || "") +
                 "</span></td>" +
-                "<td>" +
-                esc(r.overall_rating || "—") +
-                "</td>" +
                 "<td>" +
                 followUp +
                 "</td>" +
@@ -20645,12 +20625,6 @@
           out.push(dateFld("Visit To", "visit_to_date"));
           out.push(fld("Purpose of Visit *", selectField("bvF-purpose", "purpose", boot().purposes, "Select purpose")));
           out.push(
-            fld("Overall Rating *", selectField("bvF-overall_rating", "overall_rating", boot().ratings, "Select rating")),
-          );
-          out.push(
-            fld(r.division === "JLL" ? "Branch Rating *" : "Branch Rating", selectField("bvF-branch_rating", "branch_rating", boot().branch_ratings, "Select rating")),
-          );
-          out.push(
             fld(
               "Follow-up Status",
               selectField("bvF-follow_up_status", "follow_up_status", boot().follow_ups, "Select status"),
@@ -20732,8 +20706,6 @@
             visit_from_date: today(),
             visit_to_date: today(),
             purpose: "",
-            overall_rating: "",
-            branch_rating: "",
             follow_up_status: "",
             next_review_date: "",
             training_requirements: "",
@@ -21008,10 +20980,6 @@
           if (!r.visit_from_date) return toast("Please select the visit from date.", true);
           if (!r.purpose) return toast("Please select the purpose of visit.", true);
           if (status === "Submitted") {
-            if (!r.overall_rating)
-              return toast("Please select the Overall Rating before submitting.", true);
-            if (r.division === "JLL" && !r.branch_rating)
-              return toast("Please select the Branch Rating before submitting.", true);
             var filled = (r.details || []).some(function (row) {
               return (
                 (row.value || "").trim() ||
