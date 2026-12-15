@@ -6759,7 +6759,6 @@
                     <th>Trainer</th>
                     <th>Visit Date</th>
                     <th>Status</th>
-                    <th>Follow-up</th>
                     <th class="th-actions">Actions</th>
                   </tr>
                 </thead>
@@ -20086,7 +20085,7 @@
           var body = document.getElementById("bvListBody");
           if (body)
             body.innerHTML =
-              '<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:24px;">Loading…</td></tr>';
+              '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">Loading…</td></tr>';
           api("list_reports", filters())
             .then(function (res) {
               renderList((res && res.rows) || []);
@@ -20094,7 +20093,7 @@
             .catch(function (e) {
               if (body)
                 body.innerHTML =
-                  '<tr><td colspan="8" style="text-align:center;color:#b91c1c;padding:24px;">' +
+                  '<tr><td colspan="7" style="text-align:center;color:#b91c1c;padding:24px;">' +
                   esc(e.message) +
                   "</td></tr>";
             });
@@ -20145,8 +20144,7 @@
                 statusCls +
                 '">' +
                 esc(r.status || "") +
-                "</span></td>" +
-                "<td>" +
+                "</span> " +
                 followUp +
                 "</td>" +
                 '<td class="td-actions"><span class="td-actions-wrap">' +
