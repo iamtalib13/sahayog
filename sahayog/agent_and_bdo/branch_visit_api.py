@@ -12,11 +12,9 @@ from frappe import _
 from frappe.utils import getdate, nowdate
 
 from sahayog.agent_and_bdo.branch_visit_spec import (
-	BRANCH_RATINGS,
 	DIVISIONS,
 	FOLLOW_UPS,
 	PURPOSES,
-	RATINGS,
 	build_sections,
 	canon_geo,
 	division_choices,
@@ -51,8 +49,6 @@ PARENT_SCALARS = (
 	"visit_from_date",
 	"visit_to_date",
 	"purpose",
-	"overall_rating",
-	"branch_rating",
 	"follow_up_status",
 	"next_review_date",
 	"training_requirements",
@@ -121,8 +117,6 @@ def _serialize(doc):
 		"visit_to_date": _date_str(doc.visit_to_date),
 		"purpose": doc.purpose,
 		"status": doc.status,
-		"overall_rating": doc.overall_rating,
-		"branch_rating": doc.branch_rating,
 		"follow_up_status": doc.follow_up_status,
 		"next_review_date": _date_str(doc.next_review_date),
 		"training_requirements": doc.training_requirements,
@@ -185,8 +179,6 @@ def get_bootstrap():
 	return {
 		"divisions": division_choices(),
 		"purposes": list(PURPOSES),
-		"ratings": list(RATINGS),
-		"branch_ratings": list(BRANCH_RATINGS),
 		"follow_ups": list(FOLLOW_UPS),
 		"zones": sorted({canon_geo(b.get("zone")) for b in branches if canon_geo(b.get("zone"))}),
 		"regions": sorted(
@@ -341,7 +333,6 @@ def _list_filters(
 	trainer=None,
 	from_date=None,
 	to_date=None,
-	rating=None,
 	follow_up=None,
 	status=None,
 	**_ignored,
@@ -361,8 +352,6 @@ def _list_filters(
 		filters.append([DOC, "visit_from_date", ">=", from_date])
 	if to_date:
 		filters.append([DOC, "visit_from_date", "<=", to_date])
-	if rating:
-		filters.append([DOC, "overall_rating", "=", rating])
 	if follow_up:
 		filters.append([DOC, "follow_up_status", "=", follow_up])
 	if status:
@@ -391,8 +380,6 @@ def list_reports(**kwargs):
 			"visit_to_date",
 			"purpose",
 			"status",
-			"overall_rating",
-			"branch_rating",
 			"follow_up_status",
 			"next_review_date",
 			"modified",
@@ -473,7 +460,6 @@ def export_report(name):
 		("District", doc.district or "", "Region / Zone", "{} / {}".format(doc.region or "", doc.zone or "")),
 		("Branch Manager", doc.branch_manager or "", "Trainer", doc.trainer_name or doc.trainer or ""),
 		("Visit Date", visit_date, "Purpose of Visit", doc.purpose or ""),
-		("Overall Rating", doc.overall_rating or "", "Branch Rating", doc.branch_rating or ""),
 		("Follow-up Status", doc.follow_up_status or "", "Next Review Date", fmt_date(doc.next_review_date)),
 		("Report No.", doc.name, "Status", doc.status or ""),
 	]:
