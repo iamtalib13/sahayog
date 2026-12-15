@@ -20631,28 +20631,6 @@
             ),
           );
           out.push("</div>");
-          out.push(
-            '<div class="bv-grid" style="margin-top:10px;">' +
-              fld(
-                "Training Requirements",
-                '<textarea class="field-input" id="bvF-training_requirements" style="height:64px;padding:6px 9px;"' +
-                  (S.editable ? "" : " disabled") +
-                  ">" +
-                  esc(r.training_requirements || "") +
-                  "</textarea>",
-                2,
-              ) +
-              fld(
-                "Recommendation by the Trainer",
-                '<textarea class="field-input" id="bvF-trainer_recommendation" style="height:64px;padding:6px 9px;"' +
-                  (S.editable ? "" : " disabled") +
-                  ">" +
-                  esc(r.trainer_recommendation || "") +
-                  "</textarea>",
-                2,
-              ) +
-              "</div>",
-          );
           out.push("</div>");
           return out.join("");
         }
@@ -20681,12 +20659,46 @@
           return out.join("");
         }
 
+        function tailHtml() {
+          var r = S.report;
+          var out = [];
+          out.push(
+            '<div class="bv-card"><div class="bv-h">Training Requirement &amp; Recommendation</div>',
+          );
+          out.push('<div class="bv-grid" style="margin-top:10px;">');
+          out.push(
+            fld(
+              "Training Requirements",
+              '<textarea class="field-input" id="bvF-training_requirements" style="height:64px;padding:6px 9px;"' +
+                (S.editable ? "" : " disabled") +
+                ">" +
+                esc(r.training_requirements || "") +
+                "</textarea>",
+              2,
+            ),
+          );
+          out.push(
+            fld(
+              "Recommendation by the Trainer",
+              '<textarea class="field-input" id="bvF-trainer_recommendation" style="height:64px;padding:6px 9px;"' +
+                (S.editable ? "" : " disabled") +
+                ">" +
+                esc(r.trainer_recommendation || "") +
+                "</textarea>",
+              2,
+            ),
+          );
+          out.push("</div></div>");
+          return out.join("");
+        }
+
         function renderForm() {
           var body = document.getElementById("bvFormBody");
           if (!body || !S.report) return;
           body.innerHTML =
             headerHtml() +
             sectionsHtml() +
+            tailHtml() +
             footerHtml();
           var lv = document.getElementById("bvListView");
           if (lv) lv.style.display = "none";
