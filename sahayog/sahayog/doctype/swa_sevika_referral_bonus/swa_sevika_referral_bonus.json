@@ -6,6 +6,8 @@
  "engine": "InnoDB",
  "field_order": [
   "maker_id",
+  "column_break_uwcg",
+  "section_break_hzeq",
   "sub_field"
  ],
  "fields": [
@@ -18,14 +20,22 @@
   {
    "fieldname": "sub_field",
    "fieldtype": "Table",
-   "label": "Sub Field",
+   "label": "Swa Sevika Referral Bonus Form",
    "options": "Swa Sevika Referral Bonus Sub Field"
+  },
+  {
+   "fieldname": "column_break_uwcg",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_hzeq",
+   "fieldtype": "Section Break"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-15 16:10:00.000000",
+ "modified": "2026-12-15 16:21:23.153079",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "Swa Sevika Referral Bonus",
