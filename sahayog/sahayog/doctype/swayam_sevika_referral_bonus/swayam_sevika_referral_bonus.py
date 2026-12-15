@@ -10,6 +10,27 @@ LOCKED_CHILD_FIELDS = ("remark", "referral_amount", "credit_date")
 class SwayamSevikaReferralBonus(Document):
 	def validate(self):
 		self.enforce_locked_fields()
+		self.validate_form_status()
+
+	def validate_form_status(self):
+		"""Approved / Bonus Credited is allowed only when every child row
+		is Completed or Rejected."""
+		if self.form_status not in ("Approved", "Bonus Credited"):
+			return
+		pending_rows = [
+			str(row.idx)
+			for row in (self.get("sub_field") or [])
+			if (row.status or "Pending") not in ("Completed", "Rejected")
+		]
+		if pending_rows:
+			frappe.throw(
+				frappe._(
+					"Form Status cannot be {0} until all rows are Completed or Rejected. Pending row(s): {1}"
+				).format(
+					frappe.bold(self.form_status),
+					frappe.bold(", ".join(pending_rows)),
+				)
+			)
 
 	def enforce_locked_fields(self):
 		"""Form Status and child Remark/Referral Amount/Credit Date
