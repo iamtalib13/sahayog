@@ -2,6 +2,12 @@
 // For license information, please see license.txt
 
 frappe.query_reports["Swayam Sevika Referral Bonus report"] = {
+	onload(report) {
+		report.page.add_inner_button(__("Download"), () => {
+			// Opens the standard export dialog with CSV / Excel (and other) formats
+			report.export_report();
+		});
+	},
 	filters: [
 		{
 			fieldname: "zone",
