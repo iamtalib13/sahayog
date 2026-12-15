@@ -6712,9 +6712,6 @@
                 <button type="button" class="bv-cap" data-bv-divcap="Retail Branch Banking" title="Retail Branch Banking">RBB</button>
                 <button type="button" class="bv-cap" data-bv-divcap="JLL" title="JLL">JLL</button>
               </div>
-              <button class="btn" id="bvExportBtn" type="button" title="Export filtered list to Excel">
-                Export Excel
-              </button>
               <button class="btn btn-primary" id="bvNewBtn" type="button">
                 + New Report
               </button>
@@ -20179,7 +20176,10 @@
                 '<button class="tr-icon-btn" type="button" data-bv-print="' +
                 esc(r.name) +
                 '" title="Print / PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>' +
-                "</span></td>" +
+                '<button class="tr-icon-btn" type="button" data-bv-excel="' +
+                esc(r.name) +
+                '" title="Export Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg></button>' +
+                                "</span></td>" +
                 "</tr>"
               );
             })
@@ -20686,12 +20686,18 @@
 
         function footerHtml() {
           var out = ['<div class="bv-foot">'];
-          if (S.report.name)
+          if (S.report.name) {
             out.push(
               '<button class="btn" type="button" data-bv-print="' +
                 esc(S.report.name) +
                 '">Print / PDF</button>',
             );
+            out.push(
+              '<button class="btn" type="button" data-bv-excel="' +
+                esc(S.report.name) +
+                '">Export Excel</button>',
+            );
+          }
           if (S.editable) {
             out.push('<button class="btn" type="button" data-bv-save="Draft">Save Draft</button>');
             out.push(
@@ -20985,6 +20991,11 @@
               printReport(pr.getAttribute("data-bv-print"));
               return;
             }
+            var ex = t.closest && t.closest("[data-bv-excel]");
+            if (ex) {
+              exportReport(ex.getAttribute("data-bv-excel"));
+              return;
+            }
           });
         }
 
@@ -21051,12 +21062,13 @@
           );
         }
 
-        function exportMis() {
-          api("export_mis", filters())
+        function exportReport(name) {
+          if (!name) return;
+          api("export_report", { name: name })
             .then(function (res) {
               if (res && res.file_url) {
                 window.open(res.file_url, "_blank");
-                toast("Exported " + res.count + " report(s).");
+                toast("Excel exported.");
               }
             })
             .catch(function (e) {
@@ -21086,8 +21098,6 @@
         document.addEventListener("DOMContentLoaded", function () {
           var newBtn = document.getElementById("bvNewBtn");
           if (newBtn) newBtn.addEventListener("click", openDivisionModal);
-          var expBtn = document.getElementById("bvExportBtn");
-          if (expBtn) expBtn.addEventListener("click", exportMis);
           var reset = document.getElementById("bvFilterReset");
           if (reset)
             reset.addEventListener("click", function () {
@@ -21157,7 +21167,12 @@
                 return;
               }
               var pr = e.target.closest("[data-bv-print]");
-              if (pr) printReport(pr.getAttribute("data-bv-print"));
+              if (pr) {
+                printReport(pr.getAttribute("data-bv-print"));
+                return;
+              }
+              var ex = e.target.closest("[data-bv-excel]");
+              if (ex) exportReport(ex.getAttribute("data-bv-excel"));
             });
 
           bindFormEvents();
