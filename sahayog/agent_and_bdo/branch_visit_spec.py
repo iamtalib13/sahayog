@@ -13,7 +13,7 @@ PURPOSES = (
     "Field Observation",
     "Process Observation",
     "Training Need Identification",
-    "Follow-up",
+    "Training",
 )
 
 RATINGS = ("Excellent", "Good", "Satisfactory", "Needs Improvement")
