@@ -90,6 +90,10 @@ class BranchVisitReport(Document):
 			missing.append(_("Visit From Date"))
 		if not self.purpose:
 			missing.append(_("Purpose of Visit"))
+		if not self.overall_rating:
+			missing.append(_("Overall Rating"))
+		if self.division == "JLL" and not self.branch_rating:
+			missing.append(_("Branch Rating"))
 		if missing:
 			frappe.throw(
 				_("Please fill the following before submitting: {0}").format(", ".join(missing))
