@@ -60,12 +60,16 @@
   {
    "fieldname": "referrer_ss_name",
    "fieldtype": "Data",
-   "label": "Referrer SS Name"
+   "label": "Referrer SS Name",
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "rm_id",
    "fieldtype": "Data",
-   "label": "RM ID"
+   "label": "RM ID",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "savings_account",
@@ -75,17 +79,23 @@
   {
    "fieldname": "new_ss_name",
    "fieldtype": "Data",
-   "label": "New SS Name"
+   "label": "New SS Name",
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "new_ss_rm_id",
    "fieldtype": "Data",
-   "label": "New SS RM ID"
+   "label": "New SS RM ID",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "new_ss_creation_date",
    "fieldtype": "Date",
-   "label": "New SS Creation Date"
+   "label": "New SS Creation Date",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "ss_creation_form",
@@ -110,7 +120,8 @@
    "in_list_view": 1,
    "label": "Status",
    "options": "Pending\nCompleted",
-   "reqd": 1
+   "reqd": 1,
+   "columns": 1
   },
   {
    "fieldname": "remark",
@@ -132,7 +143,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-15 16:36:01.109200",
+ "modified": "2026-12-15 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "Swayam Sevika Referral Bonus Sub Field",
