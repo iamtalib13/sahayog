@@ -28,8 +28,8 @@
   {
    "fieldname": "sub_field",
    "fieldtype": "Table",
-   "label": "Swa Sevika Referral Bonus Form",
-   "options": "Swa Sevika Referral Bonus Sub Field"
+   "label": "Swayam Sevika Referral Bonus Form",
+   "options": "Swayam Sevika Referral Bonus Sub Field"
   },
   {
    "fieldname": "column_break_uwcg",
@@ -46,7 +46,7 @@
  "modified": "2026-12-15 16:26:37.333649",
  "modified_by": "Administrator",
  "module": "Sahayog",
- "name": "Swa Sevika Referral Bonus",
+ "name": "Swayam Sevika Referral Bonus",
  "owner": "Administrator",
  "permissions": [
   {
