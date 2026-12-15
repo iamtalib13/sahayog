@@ -145,7 +145,7 @@
    "fieldtype": "Select",
    "in_standard_filter": 1,
    "label": "Purpose of Visit",
-   "options": "\nBranch Visit\nField Observation\nProcess Observation\nTraining Need Identification\nFollow-up"
+   "options": "\nBranch Visit\nField Observation\nProcess Observation\nTraining Need Identification\nTraining"
   },
   {
    "default": "Draft",
@@ -219,7 +219,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2027-09-01 00:00:00.000000",
+ "modified": "2027-10-01 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Agent and BDO",
  "name": "Branch Visit Report",
