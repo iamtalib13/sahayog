@@ -1,0 +1,299 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "format:BVR-{#####}",
+ "creation": "2026-12-15 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_visit",
+  "division",
+  "branch",
+  "branch_name",
+  "branch_code",
+  "column_break_visit",
+  "district",
+  "zone",
+  "region",
+  "branch_manager",
+  "section_break_trainer",
+  "trainer",
+  "trainer_name",
+  "visit_from_date",
+  "visit_to_date",
+  "purpose",
+  "status",
+  "column_break_trainer",
+  "overall_rating",
+  "branch_rating",
+  "follow_up_status",
+  "next_review_date",
+  "section_break_notes",
+  "training_requirements",
+  "trainer_recommendation",
+  "section_break_details",
+  "details",
+  "section_break_staff",
+  "staff",
+  "section_break_center",
+  "center_visits"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_visit",
+   "fieldtype": "Section Break",
+   "label": "Visit Details"
+  },
+  {
+   "fieldname": "division",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Division",
+   "options": "Division",
+   "reqd": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Branch",
+   "options": "Sahayog Branch",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "branch.branch",
+   "fieldname": "branch_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Branch Name",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "branch.sol_id",
+   "fieldname": "branch_code",
+   "fieldtype": "Data",
+   "label": "Branch Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_visit",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "district",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "District",
+   "read_only": 1
+  },
+  {
+   "fieldname": "zone",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Zone",
+   "read_only": 1
+  },
+  {
+   "fieldname": "region",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Region",
+   "read_only": 1
+  },
+  {
+   "fieldname": "branch_manager",
+   "fieldtype": "Data",
+   "label": "Branch Manager",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_trainer",
+   "fieldtype": "Section Break",
+   "label": "Trainer & Visit"
+  },
+  {
+   "fieldname": "trainer",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Trainer / Facilitator",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "trainer.employee_name",
+   "fieldname": "trainer_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Trainer Name",
+   "read_only": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "visit_from_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Visit From Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "visit_to_date",
+   "fieldtype": "Date",
+   "label": "Visit To Date"
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Purpose of Visit",
+   "options": "\nBranch Visit\nField Observation\nProcess Observation\nTraining Need Identification\nFollow-up"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nSubmitted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_trainer",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "overall_rating",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Overall Rating",
+   "options": "\nExcellent\nGood\nSatisfactory\nNeeds Improvement"
+  },
+  {
+   "fieldname": "branch_rating",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Branch Rating",
+   "options": "\nGreen\nAmber\nRed"
+  },
+  {
+   "fieldname": "follow_up_status",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Follow-up Status",
+   "options": "\nOpen\nIn Progress\nClosed"
+  },
+  {
+   "fieldname": "next_review_date",
+   "fieldtype": "Date",
+   "label": "Next Review / Follow-up Date"
+  },
+  {
+   "fieldname": "section_break_notes",
+   "fieldtype": "Section Break",
+   "label": "Training Requirement & Recommendation"
+  },
+  {
+   "fieldname": "training_requirements",
+   "fieldtype": "Text",
+   "label": "Training Requirements"
+  },
+  {
+   "fieldname": "trainer_recommendation",
+   "fieldtype": "Text",
+   "label": "Recommendation by the Trainer"
+  },
+  {
+   "fieldname": "section_break_details",
+   "fieldtype": "Section Break",
+   "label": "Checklist"
+  },
+  {
+   "fieldname": "details",
+   "fieldtype": "Table",
+   "label": "Checklist Rows",
+   "options": "BVR Checklist Row"
+  },
+  {
+   "fieldname": "section_break_staff",
+   "fieldtype": "Section Break",
+   "label": "Staff (JLL)"
+  },
+  {
+   "fieldname": "staff",
+   "fieldtype": "Table",
+   "label": "Staff Details",
+   "options": "BVR Staff Row"
+  },
+  {
+   "fieldname": "section_break_center",
+   "fieldtype": "Section Break",
+   "label": "Center / Field Visits (JLL)"
+  },
+  {
+   "fieldname": "center_visits",
+   "fieldtype": "Table",
+   "label": "Center Visits",
+   "options": "BVR Center Visit"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2027-01-01 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Agent and BDO",
+ "name": "Branch Visit Report",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "L&D Admin",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "L&D Viewer"
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "All"
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "branch_name,trainer_name,zone,region",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "branch_name",
+ "track_changes": 1
+}
