@@ -19796,6 +19796,10 @@
         cursor: default;
         color: #94a3b8;
       }
+      .bv-req {
+        color: #dc2626;
+        margin-left: 2px;
+      }
       .bv-cap {
         font-size: 12px;
         font-weight: 600;
@@ -20237,11 +20241,13 @@
           return '<div class="bv-ro" id="' + (id || "") + '">' + esc(value || "—") + "</div>";
         }
         function fld(label, inner, span) {
+          var req = label.charAt(label.length - 1) === "*";
           return (
             '<div class="bv-f"' +
             (span ? ' style="grid-column:span ' + span + '"' : "") +
-            "><span class=\"bv-l\">" +
-            esc(label) +
+            '><span class="bv-l">' +
+            esc(req ? label.slice(0, -1) : label) +
+            (req ? '<span class="bv-req">*</span>' : "") +
             "</span>" +
             inner +
             "</div>"
@@ -20609,7 +20615,7 @@
 
           out.push('<div class="bv-card"><div class="bv-h">Visit Details</div><div class="bv-grid">');
           out.push(fld("Division", ro(r.division)));
-          out.push(fld("Branch", branchSelect()));
+          out.push(fld("Branch *", branchSelect()));
           out.push(
             fld(
               "Branch Code",
@@ -20627,7 +20633,7 @@
           out.push(fld("Zone", ro(meta && meta.zone, "bvZone")));
           out.push(
             fld(
-              "Trainer (Employee ID)",
+              "Trainer (Employee ID) *",
               '<input class="field-input" id="bvF-trainer" list="bvTrainerList" value="' +
                 esc(r.trainer || "") +
                 '" placeholder="Employee ID"' +
@@ -20635,14 +20641,14 @@
                 '><datalist id="bvTrainerList"></datalist>',
             ),
           );
-          out.push(dateFld("Visit From", "visit_from_date"));
+          out.push(dateFld("Visit From *", "visit_from_date"));
           out.push(dateFld("Visit To", "visit_to_date"));
-          out.push(fld("Purpose of Visit", selectField("bvF-purpose", "purpose", boot().purposes, "Select purpose")));
+          out.push(fld("Purpose of Visit *", selectField("bvF-purpose", "purpose", boot().purposes, "Select purpose")));
           out.push(
-            fld("Overall Rating", selectField("bvF-overall_rating", "overall_rating", boot().ratings, "Select rating")),
+            fld("Overall Rating *", selectField("bvF-overall_rating", "overall_rating", boot().ratings, "Select rating")),
           );
           out.push(
-            fld("Branch Rating", selectField("bvF-branch_rating", "branch_rating", boot().branch_ratings, "Select rating")),
+            fld(r.division === "JLL" ? "Branch Rating *" : "Branch Rating", selectField("bvF-branch_rating", "branch_rating", boot().branch_ratings, "Select rating")),
           );
           out.push(
             fld(
@@ -20991,6 +20997,10 @@
           if (!r.visit_from_date) return toast("Please select the visit from date.", true);
           if (!r.purpose) return toast("Please select the purpose of visit.", true);
           if (status === "Submitted") {
+            if (!r.overall_rating)
+              return toast("Please select the Overall Rating before submitting.", true);
+            if (r.division === "JLL" && !r.branch_rating)
+              return toast("Please select the Branch Rating before submitting.", true);
             var filled = (r.details || []).some(function (row) {
               return (
                 (row.value || "").trim() ||
