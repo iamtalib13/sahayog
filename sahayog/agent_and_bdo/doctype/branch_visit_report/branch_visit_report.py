@@ -1,0 +1,106 @@
+# Copyright (c) 2026, Sahayog and contributors
+# For license information, please see license.txt
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import getdate
+
+from sahayog.agent_and_bdo.branch_visit_spec import seed_details
+
+
+class BranchVisitReport(Document):
+	def get_sections(self):
+		"""Form sections for print / export (spec merged with saved rows)."""
+		from sahayog.agent_and_bdo.branch_visit_spec import build_sections
+
+		return build_sections(self)
+
+	def before_insert(self):
+		if self.status not in ("Draft", "Submitted"):
+			self.status = "Draft"
+		if not self.details:
+			self.set("details", seed_details(self.division))
+
+	def validate(self):
+		self.set_branch_details()
+		self.validate_division_change()
+		self.validate_dates()
+		self.set_branch_manager()
+		self.set_trainer_name()
+		if self.status not in ("Draft", "Submitted"):
+			self.status = "Draft"
+		if self.status == "Submitted":
+			self.validate_submission()
+
+	def validate_division_change(self):
+		if self.is_new() or not self.has_value_changed("division"):
+			return
+		previous = self.get_doc_before_save()
+		if previous and previous.division != self.division:
+			frappe.throw(_("Division cannot be changed after the report is created."))
+
+	def validate_dates(self):
+		if self.visit_from_date and self.visit_to_date:
+			if getdate(self.visit_to_date) < getdate(self.visit_from_date):
+				frappe.throw(_("Visit To Date cannot be before Visit From Date."))
+		if not self.visit_to_date:
+			self.visit_to_date = self.visit_from_date
+
+	def set_branch_details(self):
+		if not self.branch:
+			return
+		info = frappe.db.get_value(
+			"Sahayog Branch",
+			self.branch,
+			["branch", "sol_id", "district", "zone", "region"],
+			as_dict=True,
+		)
+		if not info:
+			return
+		self.branch_name = info.branch
+		self.branch_code = info.sol_id
+		self.district = info.district
+		self.zone = info.zone
+		self.region = info.region
+
+	def set_branch_manager(self):
+		if self.branch_manager or not self.branch or not self.branch_code:
+			return
+		self.branch_manager = frappe.db.get_value(
+			"Employee",
+			{"sol_id": self.branch_code, "designation": "BRANCH MANAGER"},
+			"employee_name",
+		)
+
+	def set_trainer_name(self):
+		if not self.trainer:
+			return
+		self.trainer_name = frappe.db.get_value("Employee", self.trainer, "employee_name")
+
+	def validate_submission(self):
+		missing = []
+		if not self.division:
+			missing.append(_("Division"))
+		if not self.branch:
+			missing.append(_("Branch"))
+		if not self.trainer:
+			missing.append(_("Trainer / Facilitator"))
+		if not self.visit_from_date:
+			missing.append(_("Visit From Date"))
+		if not self.purpose:
+			missing.append(_("Purpose of Visit"))
+		if missing:
+			frappe.throw(
+				_("Please fill the following before submitting: {0}").format(", ".join(missing))
+			)
+
+		filled = any(
+			(row.value or "").strip()
+			or (row.status or "").strip()
+			or (row.remarks or "").strip()
+			or (row.responsible or "").strip()
+			for row in self.details or []
+		)
+		if not filled:
+			frappe.throw(_("Please fill at least one checkpoint before submitting."))
