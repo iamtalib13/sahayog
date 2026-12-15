@@ -19949,6 +19949,23 @@
           return null;
         }
 
+        function resolveBranch(text) {
+          if (!text) return null;
+          var t = String(text).toLowerCase();
+          var list = boot().branches || [];
+          for (var i = 0; i < list.length; i++) {
+            var b = list[i];
+            var label = (b.branch || b.name) + " (" + (b.sol_id || b.name) + ")";
+            if (
+              t === String(b.name).toLowerCase() ||
+              t === String(b.branch || "").toLowerCase() ||
+              t === label.toLowerCase()
+            )
+              return b;
+          }
+          return null;
+        }
+
         /* ---------------- list view ---------------- */
         function filters() {
           var out = {};
@@ -20198,24 +20215,27 @@
             "</div>"
           );
         }
-        function branchSelect() {          var opts = ['<option value="">Select branch…</option>'];
+        function branchSelect() {
+          var meta = S.report.branch ? branchMeta(S.report.branch) : null;
+          var shown = meta
+            ? (meta.branch || meta.name) + " (" + (meta.sol_id || meta.name) + ")"
+            : S.report.branch || "";
+          var opts = [];
           (boot().branches || []).forEach(function (b) {
             opts.push(
               '<option value="' +
-                esc(b.name) +
-                '"' +
-                (S.report.branch === b.name ? " selected" : "") +
-                ">" +
                 esc((b.branch || b.name) + " (" + (b.sol_id || b.name) + ")") +
-                "</option>",
+                '"></option>',
             );
           });
           return (
-            '<select class="field-input" id="bvF-branch"' +
+            '<input class="field-input" id="bvF-branch" list="bvBranchList" value="' +
+            esc(shown) +
+            '" placeholder="Search branch name or code…" autocomplete="off"' +
             (S.editable ? "" : " disabled") +
-            ">" +
+            '><datalist id="bvBranchList">' +
             opts.join("") +
-            "</select>"
+            "</datalist>"
           );
         }
         function selectField(id, field, values, placeholder) {
@@ -20715,16 +20735,27 @@
             var key = el.id.slice(4);
             S.report[key] = el.value;
             if (key === "branch") {
-              var meta = branchMeta(el.value);
+              var meta = resolveBranch(el.value);
               function setRo(id, val) {
                 var n = document.getElementById(id);
                 if (n) n.textContent = val || "—";
               }
-              setRo("bvBranchCode", meta && meta.sol_id);
-              setRo("bvDistrict", meta && meta.district);
-              setRo("bvRegion", meta && meta.region);
-              setRo("bvZone", meta && meta.zone);
-              if (!el.value) setRo("bvBranchManager", "Auto (from branch)");
+              if (meta) {
+                S.report.branch = meta.name;
+                setRo("bvBranchCode", meta.sol_id);
+                setRo("bvDistrict", meta.district);
+                setRo("bvRegion", meta.region);
+                setRo("bvZone", meta.zone);
+              } else {
+                S.report.branch = "";
+                if (!el.value) {
+                  setRo("bvBranchCode", "");
+                  setRo("bvDistrict", "");
+                  setRo("bvRegion", "");
+                  setRo("bvZone", "");
+                  setRo("bvBranchManager", "Auto (from branch)");
+                }
+              }
             }
             if (key === "visit_from_date" && !S.report.visit_to_date) {
               var toEl = document.getElementById("bvF-visit_to_date");
@@ -20860,7 +20891,8 @@
         function saveReport(status) {
           var r = S.report;
           if (!r) return;
-          if (!r.branch) return toast("Please select the branch.", true);
+          if (!r.branch || !branchMeta(r.branch))
+          return toast("Please select a valid branch from the list.", true);
           if (!r.trainer) return toast("Please enter the trainer's employee ID.", true);
           if (!r.visit_from_date) return toast("Please select the visit from date.", true);
           if (!r.purpose) return toast("Please select the purpose of visit.", true);
