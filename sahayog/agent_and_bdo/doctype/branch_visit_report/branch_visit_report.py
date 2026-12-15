@@ -6,7 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate
 
-from sahayog.agent_and_bdo.branch_visit_spec import seed_details
+from sahayog.agent_and_bdo.branch_visit_spec import canon_geo, seed_details
 
 
 class BranchVisitReport(Document):
@@ -61,8 +61,8 @@ class BranchVisitReport(Document):
 		self.branch_name = info.branch
 		self.branch_code = info.sol_id
 		self.district = info.district
-		self.zone = info.zone
-		self.region = info.region
+		self.zone = canon_geo(info.zone)
+		self.region = canon_geo(info.region)
 
 	def set_branch_manager(self):
 		if self.branch_manager or not self.branch or not self.branch_code:
