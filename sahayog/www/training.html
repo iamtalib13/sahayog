@@ -6706,7 +6706,12 @@
                 Trainer visits — Retail Branch Banking &amp; JLL checklists.
               </div>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+              <div id="bvDivCapsules" style="display:flex;gap:6px;align-items:center;">
+                <button type="button" class="bv-cap active" data-bv-divcap="" title="All Divisions">All</button>
+                <button type="button" class="bv-cap" data-bv-divcap="Retail Branch Banking" title="Retail Branch Banking">RBB</button>
+                <button type="button" class="bv-cap" data-bv-divcap="JLL" title="JLL">JLL</button>
+              </div>
               <button class="btn" id="bvExportBtn" type="button" title="Export filtered list to Excel">
                 Export Excel
               </button>
@@ -6718,9 +6723,6 @@
 
           <div id="bvListView" style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;">
             <div class="tr-toolbar" id="bvFilters">
-              <select class="field-select" id="bvFilterDivision" style="width:auto;">
-                <option value="">All Divisions</option>
-              </select>
               <select class="field-select" id="bvFilterZone" style="width:auto;">
                 <option value="">All Zones</option>
               </select>
@@ -19762,6 +19764,26 @@
       .bv-del:hover {
         background: #fef2f2;
       }
+      .bv-cap {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink-2);
+        cursor: pointer;
+        height: 28px;
+      }
+      .bv-cap:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .bv-cap.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
       .bv-foot {
         position: sticky;
         bottom: 0;
@@ -19814,6 +19836,7 @@
           report: null,
           editable: false,
           inForm: false,
+          divFilter: "",
         };
         var ACTIVITIES = [
           "Center Meeting",
@@ -19838,7 +19861,6 @@
           remarks: "Remarks",
         };
         var FILTER_IDS = [
-          "bvFilterDivision",
           "bvFilterZone",
           "bvFilterRegion",
           "bvFilterBranch",
@@ -19934,8 +19956,7 @@
             var el = document.getElementById(id);
             return el && el.value ? el.value : "";
           }
-          var div = val("bvFilterDivision");
-          if (div) out.division = div;
+          if (S.divFilter) out.division = S.divFilter;
           var zone = val("bvFilterZone");
           if (zone) out.zone = zone;
           var region = val("bvFilterRegion");
@@ -19957,18 +19978,19 @@
           return out;
         }
 
+        function syncDivCapsules() {
+          var box = document.getElementById("bvDivCapsules");
+          if (!box) return;
+          box.querySelectorAll("[data-bv-divcap]").forEach(function (b) {
+            b.classList.toggle(
+              "active",
+              b.getAttribute("data-bv-divcap") === (S.divFilter || ""),
+            );
+          });
+        }
+
         function fillFilters() {
           var b = boot();
-          var divSel = document.getElementById("bvFilterDivision");
-          if (divSel) {
-            divSel.innerHTML =
-              '<option value="">All Divisions</option>' +
-              (b.divisions || [])
-                .map(function (d) {
-                  return '<option value="' + esc(d.value) + '">' + esc(d.label) + "</option>";
-                })
-                .join("");
-          }
           var zSel = document.getElementById("bvFilterZone");
           if (zSel) {
             zSel.innerHTML =
@@ -20937,6 +20959,8 @@
                 var el = document.getElementById(id);
                 if (el) el.value = "";
               });
+              S.divFilter = "";
+              syncDivCapsules();
               loadList();
             });
           FILTER_IDS.forEach(function (id) {
@@ -20953,6 +20977,15 @@
               trainerTimer = setTimeout(function () {
                 searchTrainer(trIn.value, "bvFilterTrainerList");
               }, 250);
+            });
+          var divCaps = document.getElementById("bvDivCapsules");
+          if (divCaps)
+            divCaps.addEventListener("click", function (e) {
+              var t = e.target.closest && e.target.closest("[data-bv-divcap]");
+              if (!t) return;
+              S.divFilter = t.getAttribute("data-bv-divcap") || "";
+              syncDivCapsules();
+              if (S.boot) loadList();
             });
 
           var divBox = document.getElementById("bvDivisionOptions");
