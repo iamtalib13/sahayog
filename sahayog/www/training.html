@@ -19764,6 +19764,38 @@
       .bv-del:hover {
         background: #fef2f2;
       }
+      .bv-combo {
+        position: relative;
+      }
+      .bv-combo-panel {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        max-height: 224px;
+        overflow-y: auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+        z-index: 60;
+      }
+      .bv-combo-item {
+        padding: 7px 10px;
+        font-size: 13px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        color: inherit;
+      }
+      .bv-combo-item:hover {
+        background: #f1f5f9;
+      }
+      .bv-combo-none {
+        cursor: default;
+        color: #94a3b8;
+      }
       .bv-cap {
         font-size: 12px;
         font-weight: 600;
@@ -20220,23 +20252,67 @@
           var shown = meta
             ? (meta.branch || meta.name) + " (" + (meta.sol_id || meta.name) + ")"
             : S.report.branch || "";
-          var opts = [];
-          (boot().branches || []).forEach(function (b) {
-            opts.push(
-              '<option value="' +
-                esc((b.branch || b.name) + " (" + (b.sol_id || b.name) + ")") +
-                '"></option>',
-            );
-          });
           return (
-            '<input class="field-input" id="bvF-branch" list="bvBranchList" value="' +
+            '<div class="bv-combo">' +
+            '<input class="field-input" id="bvF-branch" value="' +
             esc(shown) +
             '" placeholder="Search branch name or code…" autocomplete="off"' +
             (S.editable ? "" : " disabled") +
-            '><datalist id="bvBranchList">' +
-            opts.join("") +
-            "</datalist>"
+            '><div class="bv-combo-panel" id="bvBranchPanel" style="display:none;"></div>' +
+            "</div>"
           );
+        }
+
+        function branchItems(q) {
+          q = (q || "").toLowerCase();
+          var out = [];
+          (boot().branches || []).forEach(function (b) {
+            var label = (b.branch || b.name) + " (" + (b.sol_id || b.name) + ")";
+            if (
+              !q ||
+              String(b.name).toLowerCase().indexOf(q) >= 0 ||
+              label.toLowerCase().indexOf(q) >= 0
+            )
+              out.push(b);
+          });
+          return out.slice(0, 40);
+        }
+
+        function showBranchPanel(inputEl) {
+          var panel = document.getElementById("bvBranchPanel");
+          if (!panel || !S.editable) return;
+          var items = branchItems(inputEl.value);
+          panel.innerHTML = items.length
+            ? items
+                .map(function (b) {
+                  return (
+                    '<div class="bv-combo-item" data-bv-branchpick="' +
+                    esc(b.name) +
+                    '"><span>' +
+                    esc(b.branch || b.name) +
+                    '</span><span style="color:#94a3b8;">' +
+                    esc(b.sol_id || b.name) +
+                    "</span></div>"
+                  );
+                })
+                .join("")
+            : '<div class="bv-combo-item bv-combo-none">No branches match</div>';
+          panel.style.display = "";
+        }
+
+        function hideBranchPanel() {
+          var panel = document.getElementById("bvBranchPanel");
+          if (panel) panel.style.display = "none";
+        }
+
+        function pickBranch(code) {
+          var meta = branchMeta(code);
+          var input = document.getElementById("bvF-branch");
+          if (input && meta)
+            input.value =
+              (meta.branch || meta.name) + " (" + (meta.sol_id || meta.name) + ")";
+          if (input) onFieldChange(input);
+          hideBranchPanel();
         }
         function selectField(id, field, values, placeholder) {
           var opts = ['<option value="">' + esc(placeholder || "—") + "</option>"];
@@ -20802,10 +20878,23 @@
               }, 250);
               return;
             }
+            if (t.id === "bvF-branch") showBranchPanel(t);
             onFieldChange(t);
           });
           host.addEventListener("change", function (e) {
             onFieldChange(e.target);
+          });
+          host.addEventListener("focusin", function (e) {
+            if (e.target.id === "bvF-branch") showBranchPanel(e.target);
+          });
+          host.addEventListener("focusout", function (e) {
+            var panel = document.getElementById("bvBranchPanel");
+            if (panel && e.relatedTarget && panel.contains(e.relatedTarget)) return;
+            hideBranchPanel();
+          });
+          host.addEventListener("mousedown", function (e) {
+            var t = e.target.closest && e.target.closest("[data-bv-branchpick]");
+            if (t) pickBranch(t.getAttribute("data-bv-branchpick"));
           });
           host.addEventListener("click", function (e) {
             var t = e.target;
