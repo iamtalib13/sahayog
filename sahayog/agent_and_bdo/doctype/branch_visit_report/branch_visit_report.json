@@ -26,7 +26,6 @@
   "status",
   "column_break_trainer",
   "follow_up_status",
-  "next_review_date",
   "section_break_notes",
   "training_requirements",
   "trainer_recommendation",
@@ -170,11 +169,6 @@
    "options": "\nOpen\nIn Progress\nClosed"
   },
   {
-   "fieldname": "next_review_date",
-   "fieldtype": "Date",
-   "label": "Next Review / Follow-up Date"
-  },
-  {
    "fieldname": "section_break_notes",
    "fieldtype": "Section Break",
    "label": "Training Requirement & Recommendation"
@@ -225,7 +219,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2027-08-01 00:00:00.000000",
+ "modified": "2027-09-01 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Agent and BDO",
  "name": "Branch Visit Report",
