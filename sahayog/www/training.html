@@ -19870,6 +19870,7 @@
           inForm: false,
           divFilter: "",
           lastVintage: null,
+          lastHeadCount: null,
         };
         var ACTIVITIES = [
           "Center Meeting",
@@ -20833,6 +20834,7 @@
                 setRo("bvZone", meta.zone);
                 setRo("bvBranchManager", meta.branch_manager || "Auto (from branch)");
                 refreshVintage();
+                fillHeadCount(meta);
               } else {
                 S.report.branch = "";
                 if (!el.value) {
@@ -20875,6 +20877,23 @@
                 .join("");
             })
             .catch(function () {});
+        }
+
+        function fillHeadCount(meta) {
+          if (!meta || meta.head_count == null || !S.report) return;
+          var auto = String(meta.head_count);
+          (S.report.details || []).forEach(function (row, idx) {
+            if (
+              row.section !== "3. Employee / Manpower Status" ||
+              row.label !== "Actual Head Count (EMP)"
+            )
+              return;
+            if (!row.value || row.value === S.lastHeadCount) {
+              row.value = auto;
+              setRowInput(idx, "value", auto);
+            }
+          });
+          S.lastHeadCount = auto;
         }
 
         function setRowInput(idx, field, val) {
