@@ -197,15 +197,24 @@ def get_bootstrap():
 	hc_where = "sol_id is not null and sol_id != ''"
 	if frappe.db.has_column("Employee", "status"):
 		hc_where += " and status = 'Active'"
-	hc_by_sol = {
-		r.sol_id: r.c
-		for r in frappe.db.sql(
-			f"select sol_id, count(*) as c from tabEmployee where {hc_where} group by sol_id",
-			as_dict=True,
-		)
-	}
+	has_div_col = frappe.db.has_column("Employee", "custom_division")
+	div_expr = "coalesce(custom_division, '')" if has_div_col else "''"
+	hc_raw = {}
+	for r in frappe.db.sql(
+		f"select sol_id, {div_expr} as divn, count(*) as c from tabEmployee where {hc_where} group by sol_id, divn",
+		as_dict=True,
+	):
+		hc_raw.setdefault(r.sol_id, {})[r.divn or ""] = r.c
 	for b in branches:
-		b["head_count"] = hc_by_sol.get(b.get("sol_id") or b.get("name"), 0) or 0
+		raw = hc_raw.get(b.get("sol_id") or b.get("name"), {})
+		if has_div_col:
+			eff = {d: c for d, c in raw.items() if d}
+			for d in ("JLL", "Retail Branch Banking"):
+				eff.setdefault(d, 0)
+		else:
+			total = raw.get("", 0)
+			eff = {"JLL": total, "Retail Branch Banking": total}
+		b["head_count_by_division"] = eff
 
 	return {
 		"divisions": division_choices(),
