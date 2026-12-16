@@ -1376,14 +1376,15 @@ function render_checklist(frm, template) {
 				.bvr-tabs .bvr-btn-add-review { background: transparent; color: #5e64ff; border: 1px dashed #5e64ff; border-radius: 50%; width: 26px; height: 26px; font-size: 16px; line-height: 24px; text-align: center; cursor: pointer; padding: 0; transition: all 0.2s; display: inline-block; }
 				.bvr-tabs .bvr-btn-add-review:hover { background: #5e64ff; color: #fff; }
 				.bvr-tabs .review-input { width: 100%; }
-				.bvr-tabs select.form-control, .bvr-tabs input.form-control { border-radius: 6px; border-color: #e2e8f0; font-size: 12px; padding: 6px 10px; height: auto; transition: border-color 0.2s, box-shadow 0.2s; }
+				.bvr-tabs select.form-control, .bvr-tabs input.form-control { border-radius: 6px; border-color: #e2e8f0; font-size: 12px; padding: 6px 10px; height: auto; transition: border-color 0.2s, box-shadow 0.2s, width 0.15s, height 0.15s; }
+				.bvr-tabs table tbody td input.form-control.bvr-input-expanded { position: relative; z-index: 10; width: 340px; max-width: 60vw; height: 34px; background: #fff; border-color: #5e64ff; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); }
 				.bvr-tabs select.form-control:focus, .bvr-tabs input.form-control:focus { border-color: #5e64ff; box-shadow: 0 0 0 3px rgba(94,100,255,0.12); }
 				.bvr-tabs .tab-content-action { background: #fff; border: 1px solid #e2e8f0; border-radius: 0 0 8px 8px; padding: 12px; }
 				.bvr-tabs .tab-content-leadership { background: #fff; border: 1px solid #e2e8f0; border-radius: 0 0 8px 8px; padding: 4px 0; width: 100%; }
 				.bvr-tabs .leadership-field { margin-bottom: 16px; max-width: 760px; }
 				.bvr-tabs .leadership-field:last-child { margin-bottom: 0; }
 				.bvr-tabs .leadership-field .category-header { margin: 0; border-radius: 8px 8px 0 0; }
-				.bvr-tabs .leadership-field textarea { width: 100%; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; padding: 10px 12px; font-size: 13px; resize: vertical; background: #fff; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
+				.bvr-tabs .leadership-field textarea { width: 100%; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; padding: 10px 12px; font-size: 13px; resize: both; background: #fff; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
 				.bvr-tabs .leadership-field textarea:focus { border-color: #5e64ff; box-shadow: 0 0 0 3px rgba(94,100,255,0.12); outline: none; }
 				.bvr-tabs .ks-numbered-list { list-style: decimal; padding: 10px 12px 10px 36px; margin: 0; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; background: #fff; box-sizing: border-box; }
 				.bvr-tabs .ks-numbered-list li { padding: 5px 0; }
@@ -1446,6 +1447,17 @@ function render_checklist(frm, template) {
 					}
 				});
 			});
+
+			// Expand checklist cell inputs on click/focus (width to the right,
+			// height at the bottom); collapse again on blur.
+			frm.fields_dict.checklist.$wrapper
+				.off("focus.bvr-expand blur.bvr-expand")
+				.on("focus.bvr-expand", "table tbody td input.form-control", function () {
+					$(this).addClass("bvr-input-expanded");
+				})
+				.on("blur.bvr-expand", "table tbody td input.form-control", function () {
+					$(this).removeClass("bvr-input-expanded");
+				});
 
 			frm.fields_dict.checklist.$wrapper.find(".leadership-input").on("blur change", function () {
 				let field = $(this).data("field");
