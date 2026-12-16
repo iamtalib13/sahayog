@@ -19872,6 +19872,7 @@
           lastVintage: null,
           lastHeadCount: null,
           lastNewJoiners: null,
+          staffAutoBranch: null,
         };
         var ACTIVITIES = [
           "Center Meeting",
@@ -20808,8 +20809,10 @@
           }
           if (el.hasAttribute("data-bv-staff")) {
             var si = parseInt(el.getAttribute("data-bv-staff"), 10);
-            if (S.report.staff[si])
-              S.report.staff[si][el.getAttribute("data-bv-field")] = el.value;
+            var sfield = el.getAttribute("data-bv-field");
+            if (S.report.staff[si]) S.report.staff[si][sfield] = el.value;
+            if (sfield === "key_strength" || sfield === "training_required")
+              S.staffAutoBranch = null;
             return true;
           }
           if (el.hasAttribute("data-bv-center")) {
@@ -20837,6 +20840,7 @@
                 refreshVintage();
                 fillHeadCount(meta);
                 refreshNewJoiners();
+                fetchStaffAuto(false);
               } else {
                 S.report.branch = "";
                 if (!el.value) {
@@ -20853,7 +20857,7 @@
               S.report.visit_to_date = el.value;
               if (toEl) toEl.value = el.value;
             }
-            if (key === "visit_from_date") { refreshVintage(); refreshNewJoiners(); }
+            if (key === "visit_from_date") { refreshVintage(); refreshNewJoiners(); fetchStaffAuto(true); }
             return true;
           }
           return false;
@@ -20924,6 +20928,47 @@
                 }
               });
               S.lastNewJoiners = auto;
+            })
+            .catch(function () {});
+        }
+
+        function fetchStaffAuto(merge) {
+          if (!S.report || !S.spec || !S.spec.staff || !S.report.branch) return;
+          function blocked(cur) {
+            if (merge) return S.staffAutoBranch !== S.report.branch;
+            return (
+              cur.length > 0 &&
+              !(S.staffAutoBranch && S.staffAutoBranch !== S.report.branch)
+            );
+          }
+          var list = S.report.staff || (S.report.staff = []);
+          if (blocked(list)) return;
+          api("get_branch_staff", {
+            branch: S.report.branch,
+            division: S.report.division || "",
+            visit_from_date: S.report.visit_from_date || "",
+          })
+            .then(function (emps) {
+              if (!S.report || !S.report.branch) return;
+              var cur = S.report.staff || (S.report.staff = []);
+              if (blocked(cur)) return;
+              var prev = {};
+              cur.forEach(function (r) {
+                prev[r.employee_name] = r;
+              });
+              cur.length = 0;
+              (emps || []).forEach(function (e) {
+                var old = prev[e.employee_name] || {};
+                cur.push({
+                  employee_name: e.employee_name || "",
+                  designation: e.designation || "",
+                  tenure: e.tenure || "",
+                  key_strength: old.key_strength || "",
+                  training_required: old.training_required || "",
+                });
+              });
+              S.staffAutoBranch = S.report.branch;
+              renderForm();
             })
             .catch(function () {});
         }
@@ -21027,6 +21072,7 @@
             }
             var addStaff = t.closest && t.closest("[data-bv-add-staff]");
             if (addStaff) {
+              S.staffAutoBranch = null;
               (S.report.staff || (S.report.staff = [])).push({
                 employee_name: "",
                 designation: "",
