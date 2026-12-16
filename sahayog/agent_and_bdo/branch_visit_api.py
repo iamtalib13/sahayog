@@ -182,6 +182,18 @@ def get_bootstrap():
 		limit_page_length=0,
 	)
 
+	bm_by_sol = {}
+	for emp in frappe.get_all(
+		"Employee",
+		filters={"designation": "BRANCH MANAGER"},
+		fields=["sol_id", "employee_name"],
+		limit_page_length=0,
+	):
+		if emp.sol_id and emp.employee_name and emp.sol_id not in bm_by_sol:
+			bm_by_sol[emp.sol_id] = emp.employee_name
+	for b in branches:
+		b["branch_manager"] = bm_by_sol.get(b.get("sol_id") or b.get("name"), "")
+
 	return {
 		"divisions": division_choices(),
 		"purposes": list(PURPOSES),
