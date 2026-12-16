@@ -20159,12 +20159,12 @@
                 '<button class="tr-icon-btn" type="button" data-bv-open="' +
                 esc(r.name) +
                 '" title="Open report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
-                '<button class="tr-icon-btn" type="button" data-bv-print="' +
+(r.status === "Submitted" ?                 '<button class="tr-icon-btn" type="button" data-bv-print="' +
                 esc(r.name) +
                 '" title="Print / PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>' +
                 '<button class="tr-icon-btn" type="button" data-bv-excel="' +
                 esc(r.name) +
-                '" title="Export Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg></button>' +
+                '" title="Export Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg></button>' : "") +
                                 "</span></td>" +
                 "</tr>"
               );
@@ -20648,7 +20648,7 @@
 
         function footerHtml() {
           var out = ['<div class="bv-foot">'];
-          if (S.report.name) {
+          if (S.report.name && S.report.status === "Submitted") {
             out.push(
               '<button class="btn" type="button" data-bv-print="' +
                 esc(S.report.name) +
