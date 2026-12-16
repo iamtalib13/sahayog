@@ -29,6 +29,7 @@ class BranchVisitReport(Document):
 		self.set_branch_manager()
 		self.set_trainer_name()
 		self.set_team_vintage()
+		self.set_head_count()
 		if self.status not in ("Draft", "Submitted"):
 			self.status = "Draft"
 		self.set_follow_up_status()
@@ -49,6 +50,21 @@ class BranchVisitReport(Document):
 		for label, row in rows.items():
 			if values.get(label) and not (row.value or "").strip():
 				row.value = values[label]
+
+	def set_head_count(self):
+		# JLL Sec 3: Actual Head Count = active employees at this branch.
+		# Only fills an empty row; a typed value is never overwritten.
+		if not self.branch_code:
+			return
+		for row in self.details or []:
+			if row.section == "3. Employee / Manpower Status" and row.label == "Actual Head Count (EMP)":
+				if (row.value or "").strip():
+					return
+				filters = {"sol_id": self.branch_code}
+				if frappe.db.has_column("Employee", "status"):
+					filters["status"] = "Active"
+				row.value = str(frappe.db.count("Employee", filters))
+				return
 
 	def set_follow_up_status(self):
 		# Auto-derived (read-only in the portal): first draft save -> Open,
