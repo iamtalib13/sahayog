@@ -541,7 +541,7 @@ def export_report(name):
 	c.font = Font(bold=True, size=15, color="1F3864")
 	r += 1
 	ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=6)
-	ws.cell(row=r, column=1, value=doc.division or "").font = Font(size=10, color="444444")
+	ws.cell(row=r, column=1, value=doc.division or "").font = Font(bold=True, size=11, color="1F3864")
 	r += 2
 
 	visit_date = fmt_date(doc.visit_from_date)
