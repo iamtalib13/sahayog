@@ -91,7 +91,8 @@ app_include_js = [
     "/assets/sahayog/js/petite-vue.iife.js",
     "/assets/sahayog/js/dams_email.js",
     "/assets/sahayog/js/active_users_badge.js",
-    "/assets/sahayog/js/password_security.js"
+    "/assets/sahayog/js/password_security.js",
+    "/assets/sahayog/js/public_attachments.js"
 ]
 
 extend_bootinfo = "sahayog.api.password_security.boot_session"
@@ -246,6 +247,7 @@ permission_query_conditions = {
     "Agent Lead": "sahayog.scrm.doctype.agent_lead.agent_lead.get_permission_query_conditions",
     "COM Visit Tracker": "sahayog.branch_score_card.doctype.com_visit_tracker.com_visit_tracker.get_permission_query_conditions",
     "Branch Visit Review": "sahayog.branch_visit_review.api.get_branch_visit_review_permission_query",
+    "Branch Visit Report": "sahayog.agent_and_bdo.branch_visit_api.get_report_permission_query",
     "Swayam Sevika Referral Bonus": "sahayog.sahayog.doctype.swayam_sevika_referral_bonus.swayam_sevika_referral_bonus.get_permission_query_conditions",
 }
 #
@@ -265,6 +267,7 @@ has_permission = {
     "Agent Lead": "sahayog.scrm.doctype.agent_lead.agent_lead.has_permission",
     "COM Visit Tracker": "sahayog.branch_score_card.doctype.com_visit_tracker.com_visit_tracker.has_permission",
     "Branch Visit Review": "sahayog.branch_visit_review.api.has_branch_visit_review_permission",
+    "Branch Visit Report": "sahayog.agent_and_bdo.branch_visit_api.has_report_permission",
     "Swayam Sevika Referral Bonus": "sahayog.sahayog.doctype.swayam_sevika_referral_bonus.swayam_sevika_referral_bonus.has_permission",
 }
 
@@ -442,8 +445,8 @@ doc_events = {
         "after_insert": "sahayog.utils.hr_utils.notify_cc_on_incoming_reply"
     },
     "File": {
-        "before_insert": "sahayog.petty_cash_management.api.file_hooks.force_public_for_petty_cash_transaction",
-        "validate": "sahayog.petty_cash_management.api.file_hooks.force_public_for_petty_cash_transaction",
+        "before_insert": "sahayog.petty_cash_management.api.file_hooks.force_public_attachments",
+        "validate": "sahayog.petty_cash_management.api.file_hooks.force_public_attachments",
         "after_insert": "sahayog.petty_cash_management.api.file_hooks.force_public_after_save",
         "on_update": "sahayog.petty_cash_management.api.file_hooks.force_public_after_save"
     },

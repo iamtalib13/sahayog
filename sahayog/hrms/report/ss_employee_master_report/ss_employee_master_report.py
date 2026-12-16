@@ -61,7 +61,7 @@ def execute(filters=None):
 
     # Zone filter
     if filters.get("zone"):
-        conditions += " AND e.custom_zone = %(zone)s"
+        conditions += " AND UPPER(e.custom_zone) = UPPER(%(zone)s)"
 
     # Region filter
     if filters.get("region"):
@@ -96,7 +96,7 @@ def execute(filters=None):
             e.final_confirmation_date, e.department, e.designation,
             e.employment_type, e.custom_division, e.ctc,
             sb.state, sb.branch,
-            e.custom_zone, e.custom_region, e.custom_district,
+            UPPER(e.custom_zone) AS custom_zone, e.custom_region, e.custom_district,
             e.sahayog_branch, e.sol_id,
             e.cell_number, {_pan_select}, {_aadhaar_select}, {_uhid_select},
             e.bank_name, e.bank_ac_no, e.reports_to,

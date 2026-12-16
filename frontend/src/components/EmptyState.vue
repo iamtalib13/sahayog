@@ -11,7 +11,7 @@ withDefaults(
 <template>
   <div class="flex flex-col items-center justify-center px-6 py-12 text-center">
     <div
-      class="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#EFF5FF] text-[#2563EB]"
+      class="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#EAF2F1] text-[#3B7374]"
     >
       <svg
         viewBox="0 0 24 24"
@@ -26,8 +26,8 @@ withDefaults(
         <path d="M8 2v4M16 2v4M3 10h18" />
       </svg>
     </div>
-    <p class="text-[13px] font-semibold text-[#172B4D]">{{ title }}</p>
-    <p v-if="description" class="mt-1 max-w-sm text-[11px] leading-[16px] text-[#68778D]">
+    <p class="text-[13px] font-semibold text-[#1D2C2C]">{{ title }}</p>
+    <p v-if="description" class="mt-1 max-w-sm text-[11px] leading-[16px] text-[#6C7B7B]">
       {{ description }}
     </p>
     <slot />
