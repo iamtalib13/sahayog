@@ -194,6 +194,19 @@ def get_bootstrap():
 	for b in branches:
 		b["branch_manager"] = bm_by_sol.get(b.get("sol_id") or b.get("name"), "")
 
+	hc_where = "sol_id is not null and sol_id != ''"
+	if frappe.db.has_column("Employee", "status"):
+		hc_where += " and status = 'Active'"
+	hc_by_sol = {
+		r.sol_id: r.c
+		for r in frappe.db.sql(
+			f"select sol_id, count(*) as c from tabEmployee where {hc_where} group by sol_id",
+			as_dict=True,
+		)
+	}
+	for b in branches:
+		b["head_count"] = hc_by_sol.get(b.get("sol_id") or b.get("name"), 0) or 0
+
 	return {
 		"divisions": division_choices(),
 		"purposes": list(PURPOSES),
