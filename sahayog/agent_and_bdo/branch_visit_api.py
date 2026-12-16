@@ -45,6 +45,7 @@ LEADERSHIP_DESIGNATIONS = {
 PARENT_SCALARS = (
 	"division",
 	"branch",
+	"branch_manager",
 	"trainer",
 	"visit_from_date",
 	"visit_to_date",
@@ -182,17 +183,31 @@ def get_bootstrap():
 		limit_page_length=0,
 	)
 
-	bm_by_sol = {}
+	bm_exact, bm_jll, bm_sr, bm_jll_any = {}, {}, {}, {}
 	for emp in frappe.get_all(
 		"Employee",
-		filters={"designation": "BRANCH MANAGER"},
-		fields=["sol_id", "employee_name"],
+		filters={"designation": ["like", "%BRANCH MANAGER%"]},
+		fields=["sol_id", "designation", "employee_name"],
 		limit_page_length=0,
 	):
-		if emp.sol_id and emp.employee_name and emp.sol_id not in bm_by_sol:
-			bm_by_sol[emp.sol_id] = emp.employee_name
+		if not emp.sol_id or not emp.employee_name:
+			continue
+		ds = (emp.designation or "").strip()
+		if ds == "BRANCH MANAGER":
+			bm_exact.setdefault(emp.sol_id, emp.employee_name)
+		elif ds == "BRANCH MANAGER JLL":
+			bm_jll.setdefault(emp.sol_id, emp.employee_name)
+		elif ds == "Sr. Branch Manager":
+			bm_sr.setdefault(emp.sol_id, emp.employee_name)
+		if "JLL" in ds.upper():
+			bm_jll_any.setdefault(emp.sol_id, emp.employee_name)
 	for b in branches:
-		b["branch_manager"] = bm_by_sol.get(b.get("sol_id") or b.get("name"), "")
+		sol = b.get("sol_id") or b.get("name")
+		rbb_name = bm_exact.get(sol) or bm_sr.get(sol) or ""
+		jll_name = bm_jll.get(sol) or bm_jll_any.get(sol) or ""
+		b["branch_manager_rbb"] = rbb_name
+		b["branch_manager_jll"] = jll_name
+		b["branch_manager"] = rbb_name or jll_name
 
 	hc_where = "sol_id is not null and sol_id != ''"
 	if frappe.db.has_column("Employee", "status"):
