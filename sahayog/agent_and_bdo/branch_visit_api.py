@@ -396,6 +396,28 @@ def get_team_vintage(branch, visit_from_date=None):
 
 
 @frappe.whitelist()
+def get_new_joiners_count(branch, division=None, visit_from_date=None):
+	"""New Joiners: branch+division employees who joined in the 30 days up to the visit date."""
+	_require_user()
+	if not branch:
+		return {"new_joiners": 0}
+	from datetime import timedelta
+
+	visit = getdate(visit_from_date) if visit_from_date else getdate(nowdate())
+	from_date = visit - timedelta(days=30)
+	filters = [
+		["sol_id", "=", branch],
+		["date_of_joining", ">=", str(from_date)],
+		["date_of_joining", "<=", str(visit)],
+	]
+	if frappe.db.has_column("Employee", "status"):
+		filters.append(["status", "=", "Active"])
+	if division and frappe.db.has_column("Employee", "custom_division"):
+		filters.append(["custom_division", "=", division])
+	return {"new_joiners": frappe.db.count("Employee", filters)}
+
+
+@frappe.whitelist()
 def save_report(payload):
 	_require_user()
 	data = frappe.parse_json(payload) if isinstance(payload, str) else (payload or {})
