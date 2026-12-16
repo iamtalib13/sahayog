@@ -20601,6 +20601,17 @@
             out.push(
               '<span class="bv-badge">Read only</span>',
             );
+          if (r.name && r.status === "Submitted")
+            out.push(
+              '<span style="margin-left:auto;display:inline-flex;gap:8px;">' +
+                '<button class="btn" type="button" data-bv-print="' +
+                esc(r.name) +
+                '">Print / PDF</button>' +
+                '<button class="btn" type="button" data-bv-excel="' +
+                esc(r.name) +
+                '">Export Excel</button>' +
+                "</span>",
+            );
           out.push("</span></div>");
 
           out.push('<div class="bv-card"><div class="bv-h">Visit Details</div><div class="bv-grid">');
@@ -20643,25 +20654,12 @@
         }
 
         function footerHtml() {
+          if (!S.editable) return "";
           var out = ['<div class="bv-foot">'];
-          if (S.report.name && S.report.status === "Submitted") {
-            out.push(
-              '<button class="btn" type="button" data-bv-print="' +
-                esc(S.report.name) +
-                '">Print / PDF</button>',
-            );
-            out.push(
-              '<button class="btn" type="button" data-bv-excel="' +
-                esc(S.report.name) +
-                '">Export Excel</button>',
-            );
-          }
-          if (S.editable) {
-            out.push('<button class="btn" type="button" data-bv-save="Draft">Save Draft</button>');
-            out.push(
-              '<button class="btn btn-primary" type="button" data-bv-save="Submitted">Submit</button>',
-            );
-          }
+          out.push('<button class="btn" type="button" data-bv-save="Draft">Save Draft</button>');
+          out.push(
+            '<button class="btn btn-primary" type="button" data-bv-save="Submitted">Submit</button>',
+          );
           out.push("</div>");
           return out.join("");
         }
