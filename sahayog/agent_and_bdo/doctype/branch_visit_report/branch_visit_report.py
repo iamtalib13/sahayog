@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate, nowdate
+from frappe.utils import getdate
 
 from sahayog.agent_and_bdo.branch_visit_spec import canon_geo, seed_details
 
@@ -36,76 +36,19 @@ class BranchVisitReport(Document):
 			self.validate_submission()
 
 	def set_team_vintage(self):
-		# RBB Team Vintage auto-fill from Employee date_of_joining (org joining;
-		# branch posting date is not tracked). Only empty rows are filled — a
-		# value typed by the trainer is never overwritten.
+		# RBB Team Vintage auto-fill (see branch_visit_api.compute_team_vintage).
+		# Only empty rows are filled — typed values are never overwritten.
 		if self.division != "Retail Branch Banking" or not self.branch_code:
 			return
 		rows = {r.label: r for r in self.details or [] if r.section == "Team Vintage"}
 		if not rows:
 			return
-		visit = getdate(self.visit_from_date) if self.visit_from_date else getdate(nowdate())
+		from sahayog.agent_and_bdo.branch_visit_api import compute_team_vintage
 
-		def months_between(doj):
-			d = getdate(doj) if doj else None
-			if not d or d > visit:
-				return None
-			m = (visit.year - d.year) * 12 + (visit.month - d.month)
-			if visit.day < d.day:
-				m -= 1
-			return m
-
-		def fmt(months):
-			if months is None:
-				return ""
-			yrs, mos = divmod(months, 12)
-			if yrs and mos:
-				return f"{yrs} yrs {mos} mos"
-			if yrs:
-				return f"{yrs} yrs"
-			return f"{mos} mos"
-
-		def find_emp(designations):
-			for ds in designations:
-				row = frappe.db.get_value(
-					"Employee",
-					{"sol_id": self.branch_code, "designation": ds},
-					["name", "date_of_joining"],
-					as_dict=True,
-				)
-				if row:
-					return row
-			return None
-
-		found = {}
-		for label, designations in (
-			("BM", ["BRANCH MANAGER", "BRANCH MANAGER JLL", "Sr. Branch Manager"]),
-			("BOM", ["Branch Operation Manager"]),
-			("BCM", ["Branch Credit Manager", "Credit Manager"]),
-		):
-			emp = find_emp(designations)
-			found[label] = emp
-			row = rows.get(label)
-			if emp and row and not (row.value or "").strip():
-				row.value = fmt(months_between(emp.date_of_joining))
-
-		row = rows.get("Overall Vintage of Other Resources")
-		if row and not (row.value or "").strip():
-			exclude = {e["name"] for e in found.values() if e}
-			months = []
-			for e in frappe.get_all(
-				"Employee",
-				filters={"sol_id": self.branch_code},
-				fields=["name", "date_of_joining"],
-				limit_page_length=0,
-			):
-				if e.name in exclude:
-					continue
-				m = months_between(e.date_of_joining)
-				if m is not None:
-					months.append(m)
-			if months:
-				row.value = fmt(round(sum(months) / len(months)))
+		values = compute_team_vintage(self.branch_code, self.visit_from_date)
+		for label, row in rows.items():
+			if values.get(label) and not (row.value or "").strip():
+				row.value = values[label]
 
 	def set_follow_up_status(self):
 		# Auto-derived (read-only in the portal): first draft save -> Open,
