@@ -20880,8 +20880,12 @@
         }
 
         function fillHeadCount(meta) {
-          if (!meta || meta.head_count == null || !S.report) return;
-          var auto = String(meta.head_count);
+          if (!meta || !S.report) return;
+          var byDiv = meta.head_count_by_division || {};
+          var n = byDiv[S.report.division];
+          if (n == null) n = meta.head_count;
+          if (n == null) return;
+          var auto = String(n);
           (S.report.details || []).forEach(function (row, idx) {
             if (
               row.section !== "3. Employee / Manpower Status" ||
