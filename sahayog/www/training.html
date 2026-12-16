@@ -19801,6 +19801,15 @@
       .bv-row-clickable:hover {
         background: #f8fafc;
       }
+      .bv-head-btn {
+        background: #eef2f9;
+        border-color: #1f3864;
+        color: #1f3864;
+        font-weight: 600;
+      }
+      .bv-head-btn:hover {
+        background: #d9e2f3;
+      }
       .bv-cap {
         font-size: 12px;
         font-weight: 600;
@@ -20605,10 +20614,10 @@
           if (r.name && r.status === "Submitted")
             out.push(
               '<span style="margin-left:auto;display:inline-flex;gap:8px;">' +
-                '<button class="btn" type="button" data-bv-print="' +
+                '<button class="btn bv-head-btn" type="button" data-bv-print="' +
                 esc(r.name) +
                 '">Print / PDF</button>' +
-                '<button class="btn" type="button" data-bv-excel="' +
+                '<button class="btn bv-head-btn" type="button" data-bv-excel="' +
                 esc(r.name) +
                 '">Export Excel</button>' +
                 "</span>",
