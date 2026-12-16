@@ -159,11 +159,37 @@ class BranchVisitReport(Document):
 	def set_branch_manager(self):
 		if self.branch_manager or not self.branch or not self.branch_code:
 			return
-		self.branch_manager = frappe.db.get_value(
-			"Employee",
-			{"sol_id": self.branch_code, "designation": "BRANCH MANAGER"},
-			"employee_name",
-		)
+		name = None
+		if self.division == "JLL":
+			name = frappe.db.get_value(
+				"Employee",
+				{"sol_id": self.branch_code, "designation": "BRANCH MANAGER JLL"},
+				"employee_name",
+			)
+			if not name:
+				for r in frappe.get_all(
+					"Employee",
+					filters={
+						"sol_id": self.branch_code,
+						"designation": ["like", "%BRANCH MANAGER%"],
+					},
+					fields=["designation", "employee_name"],
+					limit_page_length=0,
+				):
+					if "JLL" in (r.designation or "").upper():
+						name = r.employee_name
+						break
+		else:
+			for ds in ["BRANCH MANAGER", "Sr. Branch Manager"]:
+				name = frappe.db.get_value(
+					"Employee",
+					{"sol_id": self.branch_code, "designation": ds},
+					"employee_name",
+				)
+				if name:
+					break
+		if name:
+			self.branch_manager = name
 
 	def set_trainer_name(self):
 		if not self.trainer:
