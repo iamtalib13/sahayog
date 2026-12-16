@@ -24,7 +24,7 @@ PRIORITIES = ("High", "Medium", "Low")
 YES_NO = ("Yes", "No", "Not Applicable")
 ENV_STATUS = ("Excellent", "Good", "Satisfactory", "Needs Improvement", "Not Applicable")
 POLICY_STATUS = ("Partial", "Good", "Poor", "Not Applicable")
-LMS_STATUS = ("Good", "Partial", "Poor", "Completed", "Pending", "Yes", "No", "Not Applicable")
+LMS_STATUS = ("Good", "Partial", "Poor", "Completed", "Pending", "Not Applicable")
 CAPABILITY = ("Excellence", "Good", "Needs Improvement", "Critical Gap")
 INTERVENTIONS = (
     "Classroom Training",
