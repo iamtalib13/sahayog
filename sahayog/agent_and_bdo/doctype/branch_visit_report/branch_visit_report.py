@@ -32,6 +32,7 @@ class BranchVisitReport(Document):
 		self.set_trainer_name()
 		self.set_team_vintage()
 		self.set_head_count()
+		self.set_staff_auto()
 		if self.status not in ("Draft", "Submitted"):
 			self.status = "Draft"
 		self.set_follow_up_status()
@@ -97,6 +98,22 @@ class BranchVisitReport(Document):
 				if d and from_date <= d <= visit:
 					count += 1
 			row.value = str(count)
+
+	def set_staff_auto(self):
+		# JLL Sec 3: pre-fill staff table from Employee master when empty.
+		if self.division != "JLL" or not self.branch_code or self.staff:
+			return
+		from sahayog.agent_and_bdo.branch_visit_api import get_branch_staff
+
+		for r in get_branch_staff(self.branch_code, self.division, self.visit_from_date):
+			self.append(
+				"staff",
+				{
+					"employee_name": r["employee_name"],
+					"designation": r["designation"],
+					"tenure": r["tenure"],
+				},
+			)
 
 	def set_follow_up_status(self):
 		# Auto-derived (read-only in the portal): first draft save -> Open,
