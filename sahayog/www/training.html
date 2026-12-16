@@ -19869,6 +19869,7 @@
           editable: false,
           inForm: false,
           divFilter: "",
+          lastVintage: null,
         };
         var ACTIVITIES = [
           "Center Meeting",
@@ -20831,6 +20832,7 @@
                 setRo("bvRegion", meta.region);
                 setRo("bvZone", meta.zone);
                 setRo("bvBranchManager", meta.branch_manager || "Auto (from branch)");
+                refreshVintage();
               } else {
                 S.report.branch = "";
                 if (!el.value) {
@@ -20847,6 +20849,7 @@
               S.report.visit_to_date = el.value;
               if (toEl) toEl.value = el.value;
             }
+            if (key === "visit_from_date") refreshVintage();
             return true;
           }
           return false;
@@ -20870,6 +20873,43 @@
                   );
                 })
                 .join("");
+            })
+            .catch(function () {});
+        }
+
+        function setRowInput(idx, field, val) {
+          var els = document.querySelectorAll(
+            '[data-bv-row="' + idx + '"][data-bv-field="' + field + '"]',
+          );
+          if (els && els[0]) els[0].value = val;
+        }
+
+        function refreshVintage() {
+          if (
+            !S.report ||
+            S.report.division !== "Retail Branch Banking" ||
+            !S.report.branch
+          )
+            return;
+          api("get_team_vintage", {
+            branch: S.report.branch,
+            visit_from_date: S.report.visit_from_date || "",
+          })
+            .then(function (vals) {
+              if (!vals) return;
+              (S.report.details || []).forEach(function (row, idx) {
+                if (row.section !== "Team Vintage") return;
+                var auto = vals[row.label];
+                if (!auto) return;
+                var prevAuto = (S.lastVintage || {})[row.label] || "";
+                if (!row.value || row.value === prevAuto) {
+                  if (row.value !== auto) {
+                    row.value = auto;
+                    setRowInput(idx, "value", auto);
+                  }
+                }
+              });
+              S.lastVintage = vals;
             })
             .catch(function () {});
         }
