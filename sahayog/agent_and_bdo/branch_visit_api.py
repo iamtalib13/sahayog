@@ -300,6 +300,79 @@ def _apply_rows(doc, data):
 		)
 
 
+def compute_team_vintage(sol_id, visit_date=None):
+	"""Team Vintage values (BM/BOM/BCM/Overall) from Employee date_of_joining."""
+	if not sol_id:
+		return {}
+	visit = getdate(visit_date) if visit_date else getdate(nowdate())
+
+	def months_between(doj):
+		d = getdate(doj) if doj else None
+		if not d or d > visit:
+			return None
+		m = (visit.year - d.year) * 12 + (visit.month - d.month)
+		if visit.day < d.day:
+			m -= 1
+		return m
+
+	def fmt(months):
+		if months is None:
+			return ""
+		yrs, mos = divmod(months, 12)
+		if yrs and mos:
+			return f"{yrs} yrs {mos} mos"
+		if yrs:
+			return f"{yrs} yrs"
+		return f"{mos} mos"
+
+	def find_emp(designations):
+		for ds in designations:
+			row = frappe.db.get_value(
+				"Employee",
+				{"sol_id": sol_id, "designation": ds},
+				["name", "date_of_joining"],
+				as_dict=True,
+			)
+			if row:
+				return row
+		return None
+
+	out = {}
+	found = {}
+	for label, designations in (
+		("BM", ["BRANCH MANAGER", "BRANCH MANAGER JLL", "Sr. Branch Manager"]),
+		("BOM", ["Branch Operation Manager"]),
+		("BCM", ["Branch Credit Manager", "Credit Manager", "Team Leader"]),
+	):
+		emp = find_emp(designations)
+		found[label] = emp
+		if emp:
+			out[label] = fmt(months_between(emp.date_of_joining))
+
+	exclude = {e["name"] for e in found.values() if e}
+	months = []
+	for e in frappe.get_all(
+		"Employee",
+		filters={"sol_id": sol_id},
+		fields=["name", "date_of_joining"],
+		limit_page_length=0,
+	):
+		if e.name in exclude:
+			continue
+		m = months_between(e.date_of_joining)
+		if m is not None:
+			months.append(m)
+	if months:
+		out["Overall Vintage of Other Resources"] = fmt(round(sum(months) / len(months)))
+	return out
+
+
+@frappe.whitelist()
+def get_team_vintage(branch, visit_from_date=None):
+	_require_user()
+	return compute_team_vintage(branch, visit_from_date)
+
+
 @frappe.whitelist()
 def save_report(payload):
 	_require_user()
