@@ -5911,6 +5911,26 @@
               </svg>
               <span class="item-label">Trainers</span>
             </button>
+            <button
+              class="nav-item"
+              id="nav-branch-visit"
+              title="Branch Visit Reports"
+              style="display: none"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M9 3h6a1 1 0 011 1v1H8V4a1 1 0 011-1z" />
+                <rect x="4" y="5" width="16" height="16" rx="2" />
+                <path d="M8 11h8M8 15h5" />
+              </svg>
+              <span class="item-label">Branch Visit</span>
+            </button>
           </div>
 
           <!-- Today's Trainings Panel -->
@@ -6674,6 +6694,101 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- ===== Branch Visit Reports view (L&D trainers) ===== -->
+        <div class="trainings-view" id="branchVisitView" style="display: none">
+          <div class="tr-head-row">
+            <div>
+              <h2>Branch Visit Reports</h2>
+              <div id="bvSub" style="font-size:12px;color:var(--ink-3);">
+                Trainer visits — Retail Branch Banking &amp; JLL checklists.
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+              <button class="btn" id="bvRefreshBtn" type="button" title="Refresh">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 3v5h5" /></svg>
+                Refresh
+              </button>
+              <div id="bvDivCapsules" style="display:flex;gap:6px;align-items:center;">
+                <button type="button" class="bv-cap active" data-bv-divcap="" title="All Divisions">All</button>
+                <button type="button" class="bv-cap" data-bv-divcap="Retail Branch Banking" title="Retail Branch Banking">RBB</button>
+                <button type="button" class="bv-cap" data-bv-divcap="JLL" title="JLL">JLL</button>
+              </div>
+              <button class="btn btn-primary" id="bvNewBtn" type="button">
+                + New Report
+              </button>
+            </div>
+          </div>
+
+          <div id="bvListView" style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;">
+            <div class="tr-toolbar" id="bvFilters">
+              <select class="field-select" id="bvFilterZone" style="width:auto;">
+                <option value="">All Zones</option>
+              </select>
+              <select class="field-select" id="bvFilterRegion" style="width:auto;">
+                <option value="">All Regions</option>
+              </select>
+              <select class="field-select" id="bvFilterBranch" style="width:auto;">
+                <option value="">All Branches</option>
+              </select>
+              <input class="field-select" id="bvFilterTrainer" list="bvFilterTrainerList" placeholder="All Trainers" style="width:170px;" />
+              <datalist id="bvFilterTrainerList"></datalist>
+              <select class="field-select" id="bvFilterStatus" style="width:auto;">
+                <option value="">All Status</option>
+                <option value="Draft">Draft</option>
+                <option value="Submitted">Submitted</option>
+              </select>
+              <select class="field-select" id="bvFilterFollowUp" style="width:auto;">
+                <option value="">All Follow-ups</option>
+              </select>
+              <input type="date" lang="en-GB" class="field-select" id="bvFilterFrom" title="Visit from date" style="width:auto;" />
+              <input type="date" lang="en-GB" class="field-select" id="bvFilterTo" title="Visit to date" style="width:auto;" />
+              <button class="btn btn-reset" id="bvFilterReset" type="button" title="Reset filters" aria-label="Reset filters" style="padding:0 8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="tr-table-wrap" style="max-height:none;">
+              <table class="tr-table">
+                <thead>
+                  <tr>
+                    <th>Report</th>
+                    <th>Branch</th>
+                    <th>Division</th>
+                    <th>Trainer</th>
+                    <th>Visit Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="bvListBody"></tbody>
+              </table>
+              <div class="tr-empty" id="bvListEmpty" style="display:none;">
+                No branch visit reports found.
+              </div>
+            </div>
+          </div>
+
+          <div id="bvFormView" style="display:none;flex:1;min-height:0;overflow-y:auto;padding-right:2px;">
+            <div id="bvFormBody"></div>
+          </div>
+        </div>
+
+        <!-- New report: division picker -->
+        <div class="modal-wrap" id="bvDivisionModal">
+          <div class="modal" style="width:420px;">
+            <div class="modal-head">
+              <h3>New Branch Visit Report</h3>
+              <button class="modal-close" type="button" data-bv-close>&times;</button>
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-3);margin-bottom:12px;">
+              Select the division — the checklist opens as per that division's form.
+            </div>
+            <div id="bvDivisionOptions" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
         </div>
       </main>
@@ -8440,6 +8555,12 @@
           /* Trainers tab: only L&D Admin */
           var navTrainers = document.getElementById("nav-trainers");
           if (navTrainers) navTrainers.style.display = state.role === "ld_admin" ? "" : "none";
+          /* Branch Visit Reports: trainers & L&D only. Branch managers and
+             leadership use the Desk list (permission-scoped). */
+          var navBV = document.getElementById("nav-branch-visit");
+          if (navBV)
+            navBV.style.display =
+              state.role === "ld_admin" || state.role === "trainer" ? "" : "none";
           /* Team Training tab: reportees + L&D role (L&D Viewer for leaders).
              Pure verifiers (viewer/general + team) see ONLY this tab. */
           var navTeam = document.getElementById("nav-team");
@@ -16203,6 +16324,8 @@
           var navTeam = document.getElementById("nav-team");
           var navDash = document.getElementById("nav-dashboard");
           var navTrainers = document.getElementById("nav-trainers");
+          var bvView = document.getElementById("branchVisitView");
+          var navBV = document.getElementById("nav-branch-visit");
 
           calView.style.display = tab === "calendar" ? "flex" : "none";
           trView.style.display = tab === "trainings" ? "flex" : "none";
@@ -16210,12 +16333,14 @@
           if (teamView) teamView.style.display = tab === "team" ? "flex" : "none";
           if (dashView) dashView.style.display = tab === "dashboard" ? "flex" : "none";
           if (trainersView) trainersView.style.display = tab === "trainers" ? "flex" : "none";
+          if (bvView) bvView.style.display = tab === "branchvisit" ? "flex" : "none";
           if (navCal) navCal.classList.toggle("active", tab === "calendar");
           if (navTr) navTr.classList.toggle("active", tab === "trainings");
           if (navRep) navRep.classList.toggle("active", tab === "reports");
           if (navTeam) navTeam.classList.toggle("active", tab === "team");
           if (navDash) navDash.classList.toggle("active", tab === "dashboard");
           if (navTrainers) navTrainers.classList.toggle("active", tab === "trainers");
+          if (navBV) navBV.classList.toggle("active", tab === "branchvisit");
 
           if (tab === "trainings") {
             loadTrainingsList();
@@ -16229,6 +16354,9 @@
           }
           if (tab === "trainers") {
             setTimeout(function() { if (typeof loadTrainersView === "function") loadTrainersView(); }, 0);
+          }
+          if (tab === "branchvisit" && typeof window.bvOpen === "function") {
+            window.bvOpen();
           }
         }
         window.switchTab = switchTab;
@@ -16259,6 +16387,11 @@
           .getElementById("nav-trainers")
           .addEventListener("click", function () {
             switchTab("trainers");
+          });
+        var navBVEl = document.getElementById("nav-branch-visit");
+        if (navBVEl)
+          navBVEl.addEventListener("click", function () {
+            switchTab("branchvisit");
           });
 
         /* ===== Trainers Directory ===== */
@@ -19469,6 +19602,11 @@
             else if (savedTab === "reports") switchTab("reports");
             else if (savedTab === "team" && state.canSeeTeam) switchTab("team");
             else if (savedTab === "trainers" && state.role === "ld_admin") switchTab("trainers");
+            else if (
+              savedTab === "branchvisit" &&
+              (state.role === "ld_admin" || state.role === "trainer")
+            )
+              switchTab("branchvisit");
             return loadGeo();
           })
           .then(function () {
@@ -19480,6 +19618,1713 @@
           .catch(function (err) {
             console.error("init failed", err);
           });
+      })();
+    </script>
+    <!-- ===== Branch Visit Report module (self-contained) ===== -->
+    <style>
+      .bv-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 12px 14px;
+        margin-bottom: 12px;
+      }
+      .bv-h {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink-1);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .bv-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px 12px;
+      }
+      .bv-f {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+      .bv-l {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--ink-3);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .bv-ro {
+        font-size: 12.5px;
+        color: var(--ink-1);
+        min-height: 30px;
+        display: flex;
+        align-items: center;
+        padding: 0 2px;
+        word-break: break-word;
+      }
+      .bv-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+      .bv-table th {
+        text-align: left;
+        background: #f8fafc;
+        border-bottom: 1px solid var(--border);
+        padding: 6px 8px;
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--ink-3);
+        white-space: nowrap;
+      }
+      .bv-table td {
+        border-bottom: 1px solid #eef2f6;
+        padding: 5px 8px;
+        vertical-align: top;
+      }
+      .bv-table td.bv-param {
+        color: var(--ink-2);
+        width: 30%;
+        padding-top: 10px;
+      }
+      .bv-table td.bv-none {
+        color: #94a3b8;
+        font-size: 12px;
+        text-align: center;
+        padding: 12px;
+      }
+      .bv-i {
+        width: 100%;
+        min-width: 88px;
+        height: 28px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 0 6px;
+        font-size: 12px;
+        background: #fff;
+        color: var(--ink-1);
+        outline: none;
+      }
+      .bv-i:focus {
+        border-color: var(--accent);
+      }
+      .bv-i:disabled {
+        background: #f8fafc;
+        color: var(--ink-2);
+      }
+      .bv-pill {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: #eef2f9;
+        color: #1f3864;
+        white-space: nowrap;
+      }
+      .bv-pill.submitted {
+        background: #e6f6ee;
+        color: #15803d;
+      }
+      .bv-badge {
+        font-size: 11px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #475569;
+        white-space: nowrap;
+      }
+      .bv-badge.ok {
+        background: #e6f6ee;
+        color: #15803d;
+      }
+      .bv-badge.warn {
+        background: #fef3c7;
+        color: #b45309;
+      }
+      .bv-del {
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: #fff;
+        color: #b91c1c;
+        cursor: pointer;
+        line-height: 1;
+      }
+      .bv-del:hover {
+        background: #fef2f2;
+      }
+      .bv-combo {
+        position: relative;
+      }
+      .bv-combo-panel {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        max-height: 224px;
+        overflow-y: auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+        z-index: 60;
+      }
+      .bv-combo-item {
+        padding: 7px 10px;
+        font-size: 13px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        color: inherit;
+      }
+      .bv-combo-item:hover {
+        background: #f1f5f9;
+      }
+      .bv-combo-none {
+        cursor: default;
+        color: #94a3b8;
+      }
+      .bv-req {
+        color: #dc2626;
+        margin-left: 2px;
+      }
+      .bv-row-clickable {
+        cursor: pointer;
+      }
+      .bv-row-clickable:hover {
+        background: #f8fafc;
+      }
+      .bv-head-btn {
+        background: #eef2f9;
+        border-color: #1f3864;
+        color: #1f3864;
+        font-weight: 600;
+      }
+      .bv-head-btn:hover {
+        background: #d9e2f3;
+      }
+      .bv-headrow {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--surface);
+        padding: 6px 4px 12px;
+      }
+      .bv-cap {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink-2);
+        cursor: pointer;
+        height: 28px;
+      }
+      .bv-cap:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .bv-cap.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .bv-foot {
+        position: sticky;
+        bottom: 0;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 10px 0 4px;
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        align-items: center;
+        z-index: 3;
+      }
+      .bv-toast {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 3000;
+        background: #16222b;
+        color: #fff;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        max-width: 420px;
+      }
+      .bv-toast.err {
+        background: #b91c1c;
+      }
+      @media (max-width: 1100px) {
+        .bv-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+    <script>
+      /* ============================================================
+         BRANCH VISIT REPORT — trainer checklist
+         Backend: sahayog.agent_and_bdo.branch_visit_api
+         Form definition: sahayog.agent_and_bdo.branch_visit_spec
+         ============================================================ */
+      (function () {
+        "use strict";
+
+        var API = "/api/method/sahayog.agent_and_bdo.branch_visit_api.";
+        var csrf =
+          (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
+        var S = {
+          boot: null,
+          spec: null,
+          report: null,
+          editable: false,
+          inForm: false,
+          divFilter: "",
+          lastVintage: null,
+          lastHeadCount: null,
+          lastNewJoiners: null,
+          staffAutoBranch: null,
+        };
+        var ACTIVITIES = [
+          "Center Meeting",
+          "CGT",
+          "GRT",
+          "House Visit / Residence Verification",
+          "Client Interaction",
+          "Loan Disbursement",
+          "Post-Disbursement Verification",
+          "Collection Process",
+          "Center Creation",
+          "Client Addition",
+          "Village Survey / Village Selection",
+          "Other",
+        ];
+        var AP_PER_PROCESS = ["Yes", "No", "Not Applicable"];
+        var COL_LABEL = {
+          value: "Value / Current Status",
+          status: "Status / Rating",
+          responsible: "Responsible / Target",
+          row_date: "Date",
+          remarks: "Remarks",
+        };
+        var FILTER_IDS = [
+          "bvFilterZone",
+          "bvFilterRegion",
+          "bvFilterBranch",
+          "bvFilterTrainer",
+          "bvFilterStatus",
+          "bvFilterFollowUp",
+          "bvFilterFrom",
+          "bvFilterTo",
+        ];
+
+        /* ---------------- helpers ---------------- */
+        function esc(v) {
+          return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+            return {
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c];
+          });
+        }
+        function pad(n) {
+          return n < 10 ? "0" + n : String(n);
+        }
+        function today() {
+          var d = new Date();
+          return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        }
+        function fmtDate(v) {
+          if (!v) return "—";
+          var p = String(v).slice(0, 10).split("-");
+          return p.length === 3 ? p[2] + "-" + p[1] + "-" + p[0] : v;
+        }
+        function toast(msg, isErr) {
+          var el = document.createElement("div");
+          el.className = "bv-toast" + (isErr ? " err" : "");
+          el.textContent = msg || "";
+          document.body.appendChild(el);
+          setTimeout(function () {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, isErr ? 6000 : 3000);
+        }
+        function api(method, args) {
+          return fetch(API + method, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Frappe-CSRF-Token": csrf,
+            },
+            body: JSON.stringify(args || {}),
+          })
+            .then(function (r) {
+              return r.json();
+            })
+            .then(function (d) {
+              if (d.exc_type) {
+                var msg = d.exception || d.exc_type;
+                try {
+                  if (d._server_messages) {
+                    msg = JSON.parse(d._server_messages)
+                      .map(function (m) {
+                        try {
+                          return JSON.parse(m).message;
+                        } catch (e) {
+                          return m;
+                        }
+                      })
+                      .join(" ");
+                  }
+                } catch (e) {}
+                throw new Error(msg);
+              }
+              return d.message;
+            });
+        }
+        function boot() {
+          return S.boot || {};
+        }
+        function branchMeta(sol) {
+          var list = boot().branches || [];
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].name === sol) return list[i];
+          }
+          return null;
+        }
+
+        function resolveBranch(text) {
+          if (!text) return null;
+          var t = String(text).toLowerCase();
+          var list = boot().branches || [];
+          for (var i = 0; i < list.length; i++) {
+            var b = list[i];
+            var label = (b.branch || b.name) + " (" + (b.sol_id || b.name) + ")";
+            if (
+              t === String(b.name).toLowerCase() ||
+              t === String(b.branch || "").toLowerCase() ||
+              t === label.toLowerCase()
+            )
+              return b;
+          }
+          return null;
+        }
+
+        /* ---------------- list view ---------------- */
+        function filters() {
+          var out = {};
+          function val(id) {
+            var el = document.getElementById(id);
+            return el && el.value ? el.value : "";
+          }
+          if (S.divFilter) out.division = S.divFilter;
+          var zone = val("bvFilterZone");
+          if (zone) out.zone = zone;
+          var region = val("bvFilterRegion");
+          if (region) out.region = region;
+          var branch = val("bvFilterBranch");
+          if (branch) out.branch = branch;
+          var trainer = val("bvFilterTrainer");
+          if (trainer) out.trainer = trainer;
+          var status = val("bvFilterStatus");
+          if (status) out.status = status;
+          var fu = val("bvFilterFollowUp");
+          if (fu) out.follow_up = fu;
+          var from = val("bvFilterFrom");
+          if (from) out.from_date = from;
+          var to = val("bvFilterTo");
+          if (to) out.to_date = to;
+          return out;
+        }
+
+        function syncDivCapsules() {
+          var box = document.getElementById("bvDivCapsules");
+          if (!box) return;
+          box.querySelectorAll("[data-bv-divcap]").forEach(function (b) {
+            b.classList.toggle(
+              "active",
+              b.getAttribute("data-bv-divcap") === (S.divFilter || ""),
+            );
+          });
+        }
+
+        function fillFilters() {
+          var b = boot();
+          var zSel = document.getElementById("bvFilterZone");
+          if (zSel) {
+            zSel.innerHTML =
+              '<option value="">All Zones</option>' +
+              (b.zones || [])
+                .map(function (z) {
+                  return '<option value="' + esc(z) + '">' + esc(z) + "</option>";
+                })
+                .join("");
+          }
+          var rSel = document.getElementById("bvFilterRegion");
+          if (rSel) {
+            rSel.innerHTML =
+              '<option value="">All Regions</option>' +
+              (b.regions || [])
+                .map(function (r) {
+                  return '<option value="' + esc(r) + '">' + esc(r) + "</option>";
+                })
+                .join("");
+          }
+          var brSel = document.getElementById("bvFilterBranch");
+          if (brSel) {
+            brSel.innerHTML =
+              '<option value="">All Branches</option>' +
+              (b.branches || [])
+                .map(function (br) {
+                  return (
+                    '<option value="' +
+                    esc(br.name) +
+                    '">' +
+                    esc((br.branch || br.name) + " (" + (br.sol_id || br.name) + ")") +
+                    "</option>"
+                  );
+                })
+                .join("");
+          }
+          var fSel = document.getElementById("bvFilterFollowUp");
+          if (fSel) {
+            fSel.innerHTML =
+              '<option value="">All Follow-ups</option>' +
+              (b.follow_ups || [])
+                .map(function (f) {
+                  return '<option value="' + esc(f) + '">' + esc(f) + "</option>";
+                })
+                .join("");
+          }
+        }
+
+        function loadList() {
+          var body = document.getElementById("bvListBody");
+          if (body)
+            body.innerHTML =
+              '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:24px;">Loading…</td></tr>';
+          api("list_reports", filters())
+            .then(function (res) {
+              renderList((res && res.rows) || []);
+            })
+            .catch(function (e) {
+              if (body)
+                body.innerHTML =
+                  '<tr><td colspan="6" style="text-align:center;color:#b91c1c;padding:24px;">' +
+                  esc(e.message) +
+                  "</td></tr>";
+            });
+        }
+
+        function renderList(rows) {
+          var body = document.getElementById("bvListBody");
+          var empty = document.getElementById("bvListEmpty");
+          if (!body) return;
+          if (!rows.length) {
+            body.innerHTML = "";
+            if (empty) empty.style.display = "";
+            return;
+          }
+          if (empty) empty.style.display = "none";
+          body.innerHTML = rows
+            .map(function (r) {
+              var statusCls = r.status === "Submitted" ? "bv-badge ok" : "bv-badge";
+              var followUp = r.follow_up_status
+                ? '<span class="bv-badge' +
+                  (r.follow_up_status === "Closed" ? " ok" : " warn") +
+                  '">' +
+                  esc(r.follow_up_status) +
+                  "</span>"
+                : "—";
+              return (
+                '<tr class="bv-row-clickable" data-bv-rowname="' +
+                esc(r.name) +
+                '">' +
+                "<td><strong>" +
+                esc(r.name) +
+                "</strong></td>" +
+                "<td>" +
+                esc(r.branch_name || r.branch || "") +
+                (r.branch_code ? ' <span style="color:#94a3b8;">(' + esc(r.branch_code) + ")</span>" : "") +
+                "</td>" +
+                "<td>" +
+                esc(r.division || "") +
+                "</td>" +
+                "<td>" +
+                esc(r.trainer_name || r.trainer || "") +
+                "</td>" +
+                "<td>" +
+                fmtDate(r.visit_from_date) +
+                (r.visit_to_date && r.visit_to_date !== r.visit_from_date
+                  ? " → " + fmtDate(r.visit_to_date)
+                  : "") +
+                "</td>" +
+                '<td><span class="' +
+                statusCls +
+                '">' +
+                esc(r.status || "") +
+                "</span> " +
+                followUp +
+                "</td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+        }
+
+        function showList() {
+          S.inForm = false;
+          var lv = document.getElementById("bvListView");
+          var fv = document.getElementById("bvFormView");
+          if (lv) lv.style.display = "flex";
+          if (fv) fv.style.display = "none";
+        }
+
+        /* ---------------- form ---------------- */
+        function rowsOf(title) {
+          return (S.report.details || []).filter(function (r) {
+            return (r.section || "") === title;
+          });
+        }
+        function ensureRow(title, label) {
+          var list = S.report.details || (S.report.details = []);
+          for (var i = 0; i < list.length; i++) {
+            if ((list[i].section || "") === title && (list[i].label || "") === label) {
+              return list[i];
+            }
+          }
+          var row = {
+            section: title,
+            label: label,
+            value: "",
+            status: "",
+            responsible: "",
+            row_date: "",
+            remarks: "",
+          };
+          list.push(row);
+          return row;
+        }
+        function rowIndex(row) {
+          return (S.report.details || []).indexOf(row);
+        }
+        function options(list, value) {
+          var out = ['<option value="">—</option>'];
+          (list || []).forEach(function (o) {
+            out.push(
+              '<option value="' +
+                esc(o) +
+                '"' +
+                (value === o ? " selected" : "") +
+                ">" +
+                esc(o) +
+                "</option>",
+            );
+          });
+          return out.join("");
+        }
+        function ro(value, id) {
+          return '<div class="bv-ro" id="' + (id || "") + '">' + esc(value || "—") + "</div>";
+        }
+        function fld(label, inner, span) {
+          var req = label.charAt(label.length - 1) === "*";
+          return (
+            '<div class="bv-f"' +
+            (span ? ' style="grid-column:span ' + span + '"' : "") +
+            '><span class="bv-l">' +
+            esc(req ? label.slice(0, -1) : label) +
+            (req ? '<span class="bv-req">*</span>' : "") +
+            "</span>" +
+            inner +
+            "</div>"
+          );
+        }
+        function branchSelect() {
+          var meta = S.report.branch ? branchMeta(S.report.branch) : null;
+          var shown = meta
+            ? (meta.branch || meta.name) + " (" + (meta.sol_id || meta.name) + ")"
+            : S.report.branch || "";
+          return (
+            '<div class="bv-combo">' +
+            '<input class="field-input" id="bvF-branch" value="' +
+            esc(shown) +
+            '" placeholder="Search branch name or code…" autocomplete="off"' +
+            (S.editable ? "" : " disabled") +
+            '><div class="bv-combo-panel" id="bvBranchPanel" style="display:none;"></div>' +
+            "</div>"
+          );
+        }
+
+        function branchItems(q) {
+          q = (q || "").toLowerCase();
+          var out = [];
+          (boot().branches || []).forEach(function (b) {
+            var label = (b.branch || b.name) + " (" + (b.sol_id || b.name) + ")";
+            if (
+              !q ||
+              String(b.name).toLowerCase().indexOf(q) >= 0 ||
+              label.toLowerCase().indexOf(q) >= 0
+            )
+              out.push(b);
+          });
+          return out.slice(0, 40);
+        }
+
+        function showBranchPanel(inputEl) {
+          var panel = document.getElementById("bvBranchPanel");
+          if (!panel || !S.editable) return;
+          var items = branchItems(inputEl.value);
+          panel.innerHTML = items.length
+            ? items
+                .map(function (b) {
+                  return (
+                    '<div class="bv-combo-item" data-bv-branchpick="' +
+                    esc(b.name) +
+                    '"><span>' +
+                    esc(b.branch || b.name) +
+                    '</span><span style="color:#94a3b8;">' +
+                    esc(b.sol_id || b.name) +
+                    "</span></div>"
+                  );
+                })
+                .join("")
+            : '<div class="bv-combo-item bv-combo-none">No branches match</div>';
+          panel.style.display = "";
+        }
+
+        function hideBranchPanel() {
+          var panel = document.getElementById("bvBranchPanel");
+          if (panel) panel.style.display = "none";
+        }
+
+        function pickBranch(code) {
+          var meta = branchMeta(code);
+          var input = document.getElementById("bvF-branch");
+          if (input && meta)
+            input.value =
+              (meta.branch || meta.name) + " (" + (meta.sol_id || meta.name) + ")";
+          if (input) onFieldChange(input);
+          hideBranchPanel();
+        }
+        function selectField(id, field, values, placeholder) {
+          var opts = ['<option value="">' + esc(placeholder || "—") + "</option>"];
+          (values || []).forEach(function (v) {
+            opts.push(
+              '<option value="' +
+                esc(v) +
+                '"' +
+                (S.report[field] === v ? " selected" : "") +
+                ">" +
+                esc(v) +
+                "</option>",
+            );
+          });
+          return (
+            '<select class="field-input" id="' +
+            id +
+            '"' +
+            (S.editable ? "" : " disabled") +
+            ">" +
+            opts.join("") +
+            "</select>"
+          );
+        }
+        function cellInput(sec, row, field, specRow) {
+          var idx = rowIndex(row);
+          var val = row[field] == null ? "" : String(row[field]);
+          var dis = S.editable ? "" : " disabled";
+          var attrs =
+            ' class="bv-i" data-bv-row="' +
+            idx +
+            '" data-bv-field="' +
+            field +
+            '"' +
+            dis;
+          if (field === "row_date")
+            return '<input type="date" lang="en-GB" value="' + esc(val) + '"' + attrs + ">";
+          var opts = null;
+          if (field === "value") opts = (specRow && specRow.value_options) || sec.value_options;
+          if (field === "status") opts = (specRow && specRow.status_options) || sec.status_options;
+          if (opts && opts.length)
+            return "<select" + attrs + ">" + options(opts, val) + "</select>";
+          return '<input type="text" value="' + esc(val) + '"' + attrs + ">";
+        }
+        function rowHtml(sec, row, deletable, specRow) {
+          var cols = sec.fields.filter(function (f) {
+            return f !== "label";
+          });
+          var out = ["<tr>"];
+          out.push(
+            '<td class="bv-param">' +
+              (sec.fields.indexOf("label") >= 0
+                ? '<input class="bv-i" type="text" data-bv-row="' +
+                  rowIndex(row) +
+                  '" data-bv-field="label" value="' +
+                  esc(row.label) +
+                  '"' +
+                  (S.editable ? "" : " disabled") +
+                  ">"
+                : esc(row.label || "")) +
+              "</td>",
+          );
+          cols.forEach(function (f) {
+            out.push("<td>" + cellInput(sec, row, f, specRow) + "</td>");
+          });
+          if (deletable && S.editable)
+            out.push(
+              '<td style="width:32px;"><button class="bv-del" type="button" data-bv-del-row="' +
+                rowIndex(row) +
+                '" title="Remove row">&times;</button></td>',
+            );
+          out.push("</tr>");
+          return out.join("");
+        }
+        function sectionsHtml() {
+          var spec = S.spec || { sections: [] };
+          var out = [];
+          var insertedCards = false;
+          (spec.sections || []).forEach(function (sec) {
+            var cols = sec.fields.filter(function (f) {
+              return f !== "label";
+            });
+            out.push('<div class="bv-card"><div class="bv-h">' + esc(sec.title));
+            if (sec.repeat && S.editable) {
+              out.push(
+                '<button class="btn" type="button" style="height:26px;font-size:12px;" data-bv-add-row="' +
+                  esc(sec.title) +
+                  '">+ Add Row</button>',
+              );
+            }
+            out.push("</div>");
+            out.push('<div style="overflow-x:auto;"><table class="bv-table"><thead><tr>');
+            out.push(
+              "<th>" + (sec.fields.indexOf("label") >= 0 ? "Parameter" : "Particulars") + "</th>",
+            );
+            cols.forEach(function (f) {
+              out.push("<th>" + esc(COL_LABEL[f] || f) + "</th>");
+            });
+            if (sec.repeat && S.editable) out.push('<th style="width:32px;"></th>');
+            out.push("</tr></thead><tbody>");
+            if (sec.repeat) {
+              var rows = rowsOf(sec.title);
+              if (!rows.length) {
+                out.push(
+                  '<tr><td class="bv-none" colspan="' +
+                    (cols.length + 1 + (S.editable ? 1 : 0)) +
+                    '">No entries yet.</td></tr>',
+                );
+              }
+              rows.forEach(function (row) {
+                out.push(rowHtml(sec, row, true));
+              });
+            } else {
+              (sec.rows || []).forEach(function (specRow) {
+                out.push(rowHtml(sec, ensureRow(sec.title, specRow.label), false, specRow));
+              });
+            }
+            out.push("</tbody></table></div></div>");
+            if (!insertedCards && sec.title.indexOf("3.") === 0) {
+              insertedCards = true;
+              out.push(staffHtml());
+              out.push(centerHtml());
+            }
+          });
+          if (!insertedCards) out.push(staffHtml() + centerHtml());
+          return out.join("");
+        }
+
+        function staffHtml() {
+          if (!S.spec || !S.spec.staff) return "";
+          var rows = S.report.staff || [];
+          var out = ['<div class="bv-card"><div class="bv-h">Employee / Manpower Status'];
+          if (S.editable)
+            out.push(
+              '<button class="btn" type="button" style="height:26px;font-size:12px;" data-bv-add-staff>+ Add Employee</button>',
+            );
+          out.push("</div>");
+          out.push('<div style="overflow-x:auto;"><table class="bv-table"><thead><tr>');
+          out.push(
+            "<th>Employee Name</th><th>Designation</th><th>Tenure</th><th>Key Strength</th><th>Training Required</th>",
+          );
+          if (S.editable) out.push("<th></th>");
+          out.push("</tr></thead><tbody>");
+          if (!rows.length)
+            out.push(
+              '<tr><td class="bv-none" colspan="' +
+                (S.editable ? 6 : 5) +
+                '">No employees added.</td></tr>',
+            );
+          rows.forEach(function (r, i) {
+            out.push("<tr>");
+            ["employee_name", "designation", "tenure", "key_strength", "training_required"].forEach(
+              function (f) {
+                out.push(
+                  '<td><input class="bv-i" type="text" data-bv-staff="' +
+                    i +
+                    '" data-bv-field="' +
+                    f +
+                    '" value="' +
+                    esc(r[f]) +
+                    '"' +
+                    (S.editable ? "" : " disabled") +
+                    "></td>",
+                );
+              },
+            );
+            if (S.editable)
+              out.push(
+                '<td style="width:32px;"><button class="bv-del" type="button" data-bv-del-staff="' +
+                  i +
+                  '" title="Remove row">&times;</button></td>',
+              );
+            out.push("</tr>");
+          });
+          out.push("</tbody></table></div></div>");
+          return out.join("");
+        }
+
+        function centerHtml() {
+          if (!S.spec || !S.spec.center_visits) return "";
+          var rows = S.report.center_visits || [];
+          var out = ['<div class="bv-card"><div class="bv-h">Center / Field Visit Observation'];
+          if (S.editable)
+            out.push(
+              '<button class="btn" type="button" style="height:26px;font-size:12px;" data-bv-add-center>+ Add Visit</button>',
+            );
+          out.push("</div>");
+          out.push('<div style="overflow-x:auto;"><table class="bv-table"><thead><tr>');
+          out.push(
+            "<th>Activity Type</th><th>Center Name / ID</th><th>Total / Present Client</th><th>As per Process</th><th>Observation</th>",
+          );
+          if (S.editable) out.push("<th></th>");
+          out.push("</tr></thead><tbody>");
+          if (!rows.length)
+            out.push(
+              '<tr><td class="bv-none" colspan="' +
+                (S.editable ? 6 : 5) +
+                '">No visits recorded.</td></tr>',
+            );
+          rows.forEach(function (r, i) {
+            out.push("<tr>");
+            out.push(
+              '<td><select class="bv-i" data-bv-center="' +
+                i +
+                '" data-bv-field="activity_type"' +
+                (S.editable ? "" : " disabled") +
+                ">" +
+                options(ACTIVITIES, r.activity_type || "") +
+                "</select></td>",
+            );
+            out.push(
+              '<td><input class="bv-i" type="text" data-bv-center="' +
+                i +
+                '" data-bv-field="center_name" value="' +
+                esc(r.center_name) +
+                '"' +
+                (S.editable ? "" : " disabled") +
+                "></td>",
+            );
+            out.push(
+              '<td><input class="bv-i" type="text" data-bv-center="' +
+                i +
+                '" data-bv-field="clients" value="' +
+                esc(r.clients) +
+                '"' +
+                (S.editable ? "" : " disabled") +
+                "></td>",
+            );
+            out.push(
+              '<td><select class="bv-i" data-bv-center="' +
+                i +
+                '" data-bv-field="as_per_process"' +
+                (S.editable ? "" : " disabled") +
+                ">" +
+                options(AP_PER_PROCESS, r.as_per_process || "") +
+                "</select></td>",
+            );
+            out.push(
+              '<td><input class="bv-i" type="text" data-bv-center="' +
+                i +
+                '" data-bv-field="remarks" value="' +
+                esc(r.remarks) +
+                '"' +
+                (S.editable ? "" : " disabled") +
+                "></td>",
+            );
+            if (S.editable)
+              out.push(
+                '<td style="width:32px;"><button class="bv-del" type="button" data-bv-del-center="' +
+                  i +
+                  '" title="Remove row">&times;</button></td>',
+              );
+            out.push("</tr>");
+          });
+          out.push("</tbody></table></div></div>");
+          return out.join("");
+        }
+
+        function dateFld(label, field) {
+          return fld(
+            label,
+            '<input class="field-input" type="date" lang="en-GB" id="bvF-' +
+              field +
+              '" value="' +
+              esc(S.report[field] || "") +
+              '"' +
+              (S.editable ? "" : " disabled") +
+              ">",
+          );
+        }
+        function headerHtml() {
+          var r = S.report;
+          var meta = branchMeta(r.branch);
+          var out = [];
+          out.push('<div class="bv-headrow" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">');
+          out.push('<button class="btn" type="button" data-bv-back>&larr; Back</button>');
+          out.push(
+            '<div style="font-size:15px;font-weight:700;">' +
+              esc(r.name || "New Branch Visit Report") +
+              "</div>",
+          );
+          out.push(
+            '<span style="display:inline-flex;gap:4px;align-items:center;"><span class="bv-pill' +
+              (r.status === "Submitted" ? " submitted" : "") +
+              '">' +
+              esc(r.status || "Draft") +
+              "</span>",
+          );
+          if (r.follow_up_status)
+            out.push(
+              '<span class="bv-badge' +
+                (r.follow_up_status === "Closed" ? " ok" : " warn") +
+                '">' +
+                esc(r.follow_up_status) +
+                "</span>",
+            );
+          if (!S.editable)
+            out.push(
+              '<span class="bv-badge">Read only</span>',
+            );
+          out.push("</span>");
+          if (r.name && r.status === "Submitted")
+            out.push(
+              '<span style="margin-left:auto;display:inline-flex;gap:8px;">' +
+                '<button class="btn bv-head-btn" type="button" data-bv-print="' +
+                esc(r.name) +
+                '">Print / PDF</button>' +
+                '<button class="btn bv-head-btn" type="button" data-bv-excel="' +
+                esc(r.name) +
+                '">Export Excel</button>' +
+                "</span>",
+            );
+          out.push("</div>");
+
+          out.push('<div class="bv-card"><div class="bv-h">Visit Details</div><div class="bv-grid">');
+          out.push(fld("Division", ro(r.division)));
+          out.push(fld("Branch *", branchSelect()));
+          out.push(
+            fld(
+              "Branch Code",
+              ro(meta && meta.sol_id ? meta.sol_id : r.branch_code, "bvBranchCode"),
+            ),
+          );
+          out.push(
+            fld(
+              "Branch Manager",
+              ro(r.branch_manager || "Auto (from branch)", "bvBranchManager"),
+            ),
+          );
+          out.push(fld("District", ro(meta && meta.district, "bvDistrict")));
+          out.push(fld("Region", ro(meta && meta.region, "bvRegion")));
+          out.push(fld("Zone", ro(meta && meta.zone, "bvZone")));
+          out.push(
+            fld(
+              "Trainer (Employee ID) *",
+              '<input class="field-input" id="bvF-trainer" list="bvTrainerList" value="' +
+                esc(r.trainer || "") +
+                '" placeholder="Employee ID"' +
+                (S.editable ? "" : " disabled") +
+                '><datalist id="bvTrainerList"></datalist>',
+            ),
+          );
+          out.push(dateFld("Visit From *", "visit_from_date"));
+          out.push(dateFld("Visit To", "visit_to_date"));
+          out.push(fld("Purpose of Visit *", selectField("bvF-purpose", "purpose", boot().purposes, "Select purpose")));
+          out.push(
+            fld("Follow-up Status", ro(r.follow_up_status || "—")),
+          );
+          out.push("</div>");
+          out.push("</div>");
+          return out.join("");
+        }
+
+        function footerHtml() {
+          if (!S.editable) return "";
+          var out = ['<div class="bv-foot">'];
+          out.push('<button class="btn" type="button" data-bv-save="Draft">Save Draft</button>');
+          out.push(
+            '<button class="btn btn-primary" type="button" data-bv-save="Submitted">Submit</button>',
+          );
+          out.push("</div>");
+          return out.join("");
+        }
+
+        function tailHtml() {
+          var r = S.report;
+          var out = [];
+          out.push(
+            '<div class="bv-card"><div class="bv-h">Training Requirement &amp; Recommendation</div>',
+          );
+          out.push('<div class="bv-grid" style="margin-top:10px;">');
+          out.push(
+            fld(
+              "Training Requirements",
+              '<textarea class="field-input" id="bvF-training_requirements" style="height:64px;padding:6px 9px;"' +
+                (S.editable ? "" : " disabled") +
+                ">" +
+                esc(r.training_requirements || "") +
+                "</textarea>",
+              2,
+            ),
+          );
+          out.push(
+            fld(
+              "Recommendation by the Trainer",
+              '<textarea class="field-input" id="bvF-trainer_recommendation" style="height:64px;padding:6px 9px;"' +
+                (S.editable ? "" : " disabled") +
+                ">" +
+                esc(r.trainer_recommendation || "") +
+                "</textarea>",
+              2,
+            ),
+          );
+          out.push("</div></div>");
+          return out.join("");
+        }
+
+        function renderForm() {
+          var body = document.getElementById("bvFormBody");
+          if (!body || !S.report) return;
+          body.innerHTML =
+            headerHtml() +
+            sectionsHtml() +
+            tailHtml() +
+            footerHtml();
+          var lv = document.getElementById("bvListView");
+          if (lv) lv.style.display = "none";
+          var fv = document.getElementById("bvFormView");
+          if (fv) fv.style.display = "";
+          S.inForm = true;
+        }
+
+        function startReport(division, spec) {
+          var emp = boot().employee || {};
+          var rep = {
+            name: "",
+            division: division,
+            branch: "",
+            trainer: emp.name || "",
+            visit_from_date: today(),
+            visit_to_date: today(),
+            purpose: "",
+            follow_up_status: "",
+            training_requirements: "",
+            trainer_recommendation: "",
+            status: "Draft",
+            details: [],
+            staff: [],
+            center_visits: [],
+          };
+          (spec.sections || []).forEach(function (sec) {
+            if (sec.repeat) return;
+            (sec.rows || []).forEach(function (row) {
+              rep.details.push({
+                section: sec.title,
+                label: row.label,
+                value: "",
+                status: "",
+                responsible: "",
+                row_date: "",
+                remarks: "",
+              });
+            });
+          });
+          S.spec = spec;
+          S.report = rep;
+          S.editable = !!boot().can_edit;
+          renderForm();
+          var fvEl = document.getElementById("bvFormView");
+          if (fvEl) fvEl.scrollTop = 0;
+        }
+
+        function openDivisionModal() {
+          var wrap = document.getElementById("bvDivisionModal");
+          var box = document.getElementById("bvDivisionOptions");
+          if (!wrap || !box) return;
+          box.innerHTML = (boot().divisions || [])
+            .map(function (d) {
+              return (
+                '<button class="btn" type="button" data-bv-division="' +
+                esc(d.value) +
+                '" style="justify-content:flex-start;height:40px;">' +
+                esc(d.label) +
+                "</button>"
+              );
+            })
+            .join("");
+          wrap.classList.add("open");
+        }
+        function closeDivisionModal() {
+          var wrap = document.getElementById("bvDivisionModal");
+          if (wrap) wrap.classList.remove("open");
+        }
+
+        function openReport(name, keepScroll) {
+          var fv0 = document.getElementById("bvFormView");
+          var prevScroll = (fv0 && fv0.scrollTop) || 0;
+          api("get_report", { name: name })
+            .then(function (rep) {
+              return api("get_form_spec", { division: rep.division }).then(function (spec) {
+                S.report = rep;
+                S.spec = spec;
+                S.editable = !!boot().can_edit && rep.status !== "Submitted";
+                renderForm();
+                var fvEl = document.getElementById("bvFormView");
+                if (fvEl) fvEl.scrollTop = keepScroll ? prevScroll : 0;
+              });
+            })
+            .catch(function (e) {
+              toast(e.message, true);
+            });
+        }
+
+        /* ---------------- input binding ---------------- */
+        function onFieldChange(el) {
+          if (el.hasAttribute("data-bv-row")) {
+            var idx = parseInt(el.getAttribute("data-bv-row"), 10);
+            var field = el.getAttribute("data-bv-field");
+            if (S.report.details[idx]) S.report.details[idx][field] = el.value;
+            return true;
+          }
+          if (el.hasAttribute("data-bv-staff")) {
+            var si = parseInt(el.getAttribute("data-bv-staff"), 10);
+            var sfield = el.getAttribute("data-bv-field");
+            if (S.report.staff[si]) S.report.staff[si][sfield] = el.value;
+            if (sfield === "key_strength" || sfield === "training_required")
+              S.staffAutoBranch = null;
+            return true;
+          }
+          if (el.hasAttribute("data-bv-center")) {
+            var ci = parseInt(el.getAttribute("data-bv-center"), 10);
+            if (S.report.center_visits[ci])
+              S.report.center_visits[ci][el.getAttribute("data-bv-field")] = el.value;
+            return true;
+          }
+          if (el.id && el.id.indexOf("bvF-") === 0) {
+            var key = el.id.slice(4);
+            S.report[key] = el.value;
+            if (key === "branch") {
+              var meta = resolveBranch(el.value);
+              function setRo(id, val) {
+                var n = document.getElementById(id);
+                if (n) n.textContent = val || "—";
+              }
+              if (meta) {
+                S.report.branch = meta.name;
+                setRo("bvBranchCode", meta.sol_id);
+                setRo("bvDistrict", meta.district);
+                setRo("bvRegion", meta.region);
+                setRo("bvZone", meta.zone);
+                setRo("bvBranchManager", meta.branch_manager || "Auto (from branch)");
+                refreshVintage();
+                fillHeadCount(meta);
+                refreshNewJoiners();
+                fetchStaffAuto(false);
+              } else {
+                S.report.branch = "";
+                if (!el.value) {
+                  setRo("bvBranchCode", "");
+                  setRo("bvDistrict", "");
+                  setRo("bvRegion", "");
+                  setRo("bvZone", "");
+                  setRo("bvBranchManager", "Auto (from branch)");
+                }
+              }
+            }
+            if (key === "visit_from_date" && !S.report.visit_to_date) {
+              var toEl = document.getElementById("bvF-visit_to_date");
+              S.report.visit_to_date = el.value;
+              if (toEl) toEl.value = el.value;
+            }
+            if (key === "visit_from_date") { refreshVintage(); refreshNewJoiners(); fetchStaffAuto(true); }
+            return true;
+          }
+          return false;
+        }
+
+        var trainerTimer = null;
+        function searchTrainer(txt, dlId) {
+          if (!txt || txt.length < 2) return;
+          api("search_employees", { txt: txt })
+            .then(function (rows) {
+              var dl = document.getElementById(dlId || "bvTrainerList");
+              if (!dl) return;
+              dl.innerHTML = (rows || [])
+                .map(function (e) {
+                  return (
+                    '<option value="' +
+                    esc(e.name) +
+                    '">' +
+                    esc((e.employee_name || "") + (e.designation ? " — " + e.designation : "")) +
+                    "</option>"
+                  );
+                })
+                .join("");
+            })
+            .catch(function () {});
+        }
+
+        function fillHeadCount(meta) {
+          if (!meta || !S.report) return;
+          var byDiv = meta.head_count_by_division || {};
+          var n = byDiv[S.report.division];
+          if (n == null) n = meta.head_count;
+          if (n == null) return;
+          var auto = String(n);
+          (S.report.details || []).forEach(function (row, idx) {
+            if (
+              row.section !== "3. Employee / Manpower Status" ||
+              row.label !== "Actual Head Count (EMP)"
+            )
+              return;
+            if (!row.value || row.value === S.lastHeadCount) {
+              row.value = auto;
+              setRowInput(idx, "value", auto);
+            }
+          });
+          S.lastHeadCount = auto;
+        }
+
+        function refreshNewJoiners() {
+          if (!S.report || !S.report.branch) return;
+          api("get_new_joiners_count", {
+            branch: S.report.branch,
+            division: S.report.division || "",
+            visit_from_date: S.report.visit_from_date || "",
+          })
+            .then(function (res) {
+              if (!res || res.new_joiners == null) return;
+              var auto = String(res.new_joiners);
+              (S.report.details || []).forEach(function (row, idx) {
+                if (
+                  row.section !== "3. Employee / Manpower Status" ||
+                  row.label !== "New Joiners"
+                )
+                  return;
+                if (!row.value || row.value === S.lastNewJoiners) {
+                  row.value = auto;
+                  setRowInput(idx, "value", auto);
+                }
+              });
+              S.lastNewJoiners = auto;
+            })
+            .catch(function () {});
+        }
+
+        function fetchStaffAuto(merge) {
+          if (!S.report || !S.spec || !S.spec.staff || !S.report.branch) return;
+          function blocked(cur) {
+            if (merge) return S.staffAutoBranch !== S.report.branch;
+            return (
+              cur.length > 0 &&
+              !(S.staffAutoBranch && S.staffAutoBranch !== S.report.branch)
+            );
+          }
+          var list = S.report.staff || (S.report.staff = []);
+          if (blocked(list)) return;
+          api("get_branch_staff", {
+            branch: S.report.branch,
+            division: S.report.division || "",
+            visit_from_date: S.report.visit_from_date || "",
+          })
+            .then(function (emps) {
+              if (!S.report || !S.report.branch) return;
+              var cur = S.report.staff || (S.report.staff = []);
+              if (blocked(cur)) return;
+              var prev = {};
+              cur.forEach(function (r) {
+                prev[r.employee_name] = r;
+              });
+              cur.length = 0;
+              (emps || []).forEach(function (e) {
+                var old = prev[e.employee_name] || {};
+                cur.push({
+                  employee_name: e.employee_name || "",
+                  designation: e.designation || "",
+                  tenure: e.tenure || "",
+                  key_strength: old.key_strength || "",
+                  training_required: old.training_required || "",
+                });
+              });
+              S.staffAutoBranch = S.report.branch;
+              renderForm();
+            })
+            .catch(function () {});
+        }
+
+        function setRowInput(idx, field, val) {
+          var els = document.querySelectorAll(
+            '[data-bv-row="' + idx + '"][data-bv-field="' + field + '"]',
+          );
+          if (els && els[0]) els[0].value = val;
+        }
+
+        function refreshVintage() {
+          if (
+            !S.report ||
+            S.report.division !== "Retail Branch Banking" ||
+            !S.report.branch
+          )
+            return;
+          api("get_team_vintage", {
+            branch: S.report.branch,
+            visit_from_date: S.report.visit_from_date || "",
+          })
+            .then(function (vals) {
+              if (!vals) return;
+              (S.report.details || []).forEach(function (row, idx) {
+                if (row.section !== "Team Vintage") return;
+                var auto = vals[row.label];
+                if (!auto) return;
+                var prevAuto = (S.lastVintage || {})[row.label] || "";
+                if (!row.value || row.value === prevAuto) {
+                  if (row.value !== auto) {
+                    row.value = auto;
+                    setRowInput(idx, "value", auto);
+                  }
+                }
+              });
+              S.lastVintage = vals;
+            })
+            .catch(function () {});
+        }
+
+        function bindFormEvents() {
+          var host = document.getElementById("bvFormBody");
+          if (!host) return;
+          host.addEventListener("input", function (e) {
+            var t = e.target;
+            if (t.id === "bvF-trainer") {
+              S.report.trainer = t.value;
+              if (trainerTimer) clearTimeout(trainerTimer);
+              trainerTimer = setTimeout(function () {
+                searchTrainer(t.value);
+              }, 250);
+              return;
+            }
+            if (t.id === "bvF-branch") showBranchPanel(t);
+            onFieldChange(t);
+          });
+          host.addEventListener("change", function (e) {
+            onFieldChange(e.target);
+          });
+          host.addEventListener("focusin", function (e) {
+            if (e.target.id === "bvF-branch") showBranchPanel(e.target);
+          });
+          host.addEventListener("focusout", function (e) {
+            var panel = document.getElementById("bvBranchPanel");
+            if (panel && e.relatedTarget && panel.contains(e.relatedTarget)) return;
+            hideBranchPanel();
+          });
+          host.addEventListener("mousedown", function (e) {
+            var t = e.target.closest && e.target.closest("[data-bv-branchpick]");
+            if (t) pickBranch(t.getAttribute("data-bv-branchpick"));
+          });
+          host.addEventListener("click", function (e) {
+            var t = e.target;
+            if (t.closest && t.closest("[data-bv-back]")) {
+              showList();
+              loadList();
+              return;
+            }
+            var addRow = t.closest && t.closest("[data-bv-add-row]");
+            if (addRow) {
+              var title = addRow.getAttribute("data-bv-add-row");
+              (S.report.details || (S.report.details = [])).push({
+                section: title,
+                label: "",
+                value: "",
+                status: "",
+                responsible: "",
+                row_date: "",
+                remarks: "",
+              });
+              renderForm();
+              return;
+            }
+            var delRow = t.closest && t.closest("[data-bv-del-row]");
+            if (delRow) {
+              var idx = parseInt(delRow.getAttribute("data-bv-del-row"), 10);
+              S.report.details.splice(idx, 1);
+              renderForm();
+              return;
+            }
+            var addStaff = t.closest && t.closest("[data-bv-add-staff]");
+            if (addStaff) {
+              S.staffAutoBranch = null;
+              (S.report.staff || (S.report.staff = [])).push({
+                employee_name: "",
+                designation: "",
+                tenure: "",
+                key_strength: "",
+                training_required: "",
+              });
+              renderForm();
+              return;
+            }
+            var delStaff = t.closest && t.closest("[data-bv-del-staff]");
+            if (delStaff) {
+              S.report.staff.splice(parseInt(delStaff.getAttribute("data-bv-del-staff"), 10), 1);
+              renderForm();
+              return;
+            }
+            var addCenter = t.closest && t.closest("[data-bv-add-center]");
+            if (addCenter) {
+              (S.report.center_visits || (S.report.center_visits = [])).push({
+                activity_type: "",
+                center_name: "",
+                clients: "",
+                as_per_process: "",
+                remarks: "",
+              });
+              renderForm();
+              return;
+            }
+            var delCenter = t.closest && t.closest("[data-bv-del-center]");
+            if (delCenter) {
+              S.report.center_visits.splice(
+                parseInt(delCenter.getAttribute("data-bv-del-center"), 10),
+                1,
+              );
+              renderForm();
+              return;
+            }
+            var save = t.closest && t.closest("[data-bv-save]");
+            if (save) {
+              saveReport(save.getAttribute("data-bv-save"));
+              return;
+            }
+            var pr = t.closest && t.closest("[data-bv-print]");
+            if (pr) {
+              printReport(pr.getAttribute("data-bv-print"));
+              return;
+            }
+            var ex = t.closest && t.closest("[data-bv-excel]");
+            if (ex) {
+              exportReport(ex.getAttribute("data-bv-excel"));
+              return;
+            }
+          });
+        }
+
+        function saveReport(status) {
+          var r = S.report;
+          if (!r) return;
+          if (!r.branch || !branchMeta(r.branch))
+          return toast("Please select a valid branch from the list.", true);
+          if (!r.trainer) return toast("Please enter the trainer's employee ID.", true);
+          if (!r.visit_from_date) return toast("Please select the visit from date.", true);
+          if (!r.purpose) return toast("Please select the purpose of visit.", true);
+          if (status === "Submitted") {
+            var filled = (r.details || []).some(function (row) {
+              return (
+                (row.value || "").trim() ||
+                (row.status || "").trim() ||
+                (row.remarks || "").trim() ||
+                (row.responsible || "").trim()
+              );
+            });
+            if (!filled)
+              return toast("Please fill at least one checkpoint before submitting.", true);
+          }
+          var payload = JSON.parse(JSON.stringify(r));
+          payload.status = status;
+          var buttons = document.querySelectorAll("[data-bv-save]");
+          Array.prototype.forEach.call(buttons, function (b) {
+            b.disabled = true;
+          });
+          api("save_report", { payload: JSON.stringify(payload) })
+            .then(function (res) {
+              r.name = res.name;
+              r.status = res.status;
+              if (status === "Submitted") {
+                toast("Report submitted.");
+                showList();
+                loadList();
+              } else {
+                toast("Draft saved.");
+                renderForm();
+              }
+            })
+            .catch(function (e) {
+              toast(e.message, true);
+            })
+            .then(function () {
+              Array.prototype.forEach.call(buttons, function (b) {
+                b.disabled = false;
+              });
+            });
+        }
+
+        function printReport(name) {
+          if (!name) return;
+          window.open(
+            "/printview?doctype=Branch%20Visit%20Report&name=" +
+              encodeURIComponent(name) +
+              "&format=Branch%20Visit%20Report%20Print&no_letterhead=1",
+            "_blank",
+          );
+        }
+
+        function exportReport(name) {
+          if (!name) return;
+          api("export_report", { name: name })
+            .then(function (res) {
+              if (res && res.file_url) {
+                window.open(res.file_url, "_blank");
+                toast("Excel exported.");
+              }
+            })
+            .catch(function (e) {
+              toast(e.message, true);
+            });
+        }
+
+        /* ---------------- public entry ---------------- */
+        function refreshView() {
+          // Stay where the user is: reopen the current record (keeping
+          // scroll) when a form is open, otherwise reload list + lookups.
+          if (S.inForm && S.report) {
+            if (S.report.name) openReport(S.report.name, true);
+            else renderForm();
+            return;
+          }
+          api("get_bootstrap")
+            .then(function (b) {
+              S.boot = b;
+              fillFilters();
+              showList();
+              loadList();
+            })
+            .catch(function (e) {
+              toast(e.message, true);
+            });
+        }
+
+        function bvOpen() {
+          if (S.boot) {
+            if (!S.inForm) loadList();
+            return;
+          }
+          api("get_bootstrap")
+            .then(function (b) {
+              S.boot = b;
+              fillFilters();
+              showList();
+              loadList();
+            })
+            .catch(function (e) {
+              toast(e.message, true);
+            });
+        }
+        window.bvOpen = bvOpen;
+
+        document.addEventListener("DOMContentLoaded", function () {
+          var newBtn = document.getElementById("bvNewBtn");
+          if (newBtn) newBtn.addEventListener("click", openDivisionModal);
+          var refBtn = document.getElementById("bvRefreshBtn");
+          if (refBtn) refBtn.addEventListener("click", refreshView);
+          var reset = document.getElementById("bvFilterReset");
+          if (reset)
+            reset.addEventListener("click", function () {
+              FILTER_IDS.forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.value = "";
+              });
+              S.divFilter = "";
+              syncDivCapsules();
+              loadList();
+            });
+          FILTER_IDS.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el)
+              el.addEventListener("change", function () {
+                if (S.boot) loadList();
+              });
+          });
+          var trIn = document.getElementById("bvFilterTrainer");
+          if (trIn)
+            trIn.addEventListener("input", function () {
+              if (trainerTimer) clearTimeout(trainerTimer);
+              trainerTimer = setTimeout(function () {
+                searchTrainer(trIn.value, "bvFilterTrainerList");
+              }, 250);
+            });
+          var divCaps = document.getElementById("bvDivCapsules");
+          if (divCaps)
+            divCaps.addEventListener("click", function (e) {
+              var t = e.target.closest && e.target.closest("[data-bv-divcap]");
+              if (!t) return;
+              S.divFilter = t.getAttribute("data-bv-divcap") || "";
+              syncDivCapsules();
+              if (S.boot) loadList();
+            });
+
+          var divBox = document.getElementById("bvDivisionOptions");
+          if (divBox)
+            divBox.addEventListener("click", function (e) {
+              var t = e.target.closest("[data-bv-division]");
+              if (!t) return;
+              var division = t.getAttribute("data-bv-division");
+              closeDivisionModal();
+              api("get_form_spec", { division: division })
+                .then(function (spec) {
+                  startReport(division, spec);
+                })
+                .catch(function (err) {
+                  toast(err.message, true);
+                });
+            });
+          document.querySelectorAll("[data-bv-close]").forEach(function (b) {
+            b.addEventListener("click", closeDivisionModal);
+          });
+          var modal = document.getElementById("bvDivisionModal");
+          if (modal)
+            modal.addEventListener("click", function (e) {
+              if (e.target === modal) closeDivisionModal();
+            });
+
+          var listBody = document.getElementById("bvListBody");
+          if (listBody)
+            listBody.addEventListener("click", function (e) {
+              var tr = e.target.closest && e.target.closest("tr[data-bv-rowname]");
+              if (tr) openReport(tr.getAttribute("data-bv-rowname"));
+            });
+
+          bindFormEvents();
+        });
       })();
     </script>
   </body>
