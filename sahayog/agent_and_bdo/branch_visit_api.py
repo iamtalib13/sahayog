@@ -552,7 +552,6 @@ def export_report(name):
 		("District", doc.district or "", "Region / Zone", "{} / {}".format(doc.region or "", doc.zone or "")),
 		("Branch Manager", doc.branch_manager or "", "Trainer", doc.trainer_name or doc.trainer or ""),
 		("Visit Date", visit_date, "Purpose of Visit", doc.purpose or ""),
-		("Follow-up Status", doc.follow_up_status or ""),
 		("Report No.", doc.name, "Status", doc.status or ""),
 	]:
 		put(r, 1, row[0], bold=True, fill=head_fill)
