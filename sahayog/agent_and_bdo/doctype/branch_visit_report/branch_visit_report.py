@@ -63,7 +63,19 @@ class BranchVisitReport(Document):
 				filters = {"sol_id": self.branch_code}
 				if frappe.db.has_column("Employee", "status"):
 					filters["status"] = "Active"
-				row.value = str(frappe.db.count("Employee", filters))
+				has_div = frappe.db.has_column("Employee", "custom_division")
+				emps = frappe.get_all(
+					"Employee",
+					filters=filters,
+					fields=["custom_division"] if has_div else ["name"],
+					limit_page_length=0,
+				)
+				count = 0
+				for e in emps:
+					div = (e.custom_division or "").strip() if has_div else ""
+					if not has_div or div == self.division:
+						count += 1
+				row.value = str(count)
 				return
 
 	def set_follow_up_status(self):
