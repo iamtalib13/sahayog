@@ -952,6 +952,12 @@ function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 	$overlay.find("[data-field='action_item']").focus();
 }
 
+function bvr_autogrow(element) {
+	if (!element || element.tagName !== "TEXTAREA") return;
+	element.style.height = "auto";
+	element.style.height = Math.min(element.scrollHeight + 2, 260) + "px";
+}
+
 function bvr_checklist_department_name(department) {
 	let value = (department || "").toString().trim();
 	if (value.toLowerCase() === "administration") return "admin";
@@ -1058,21 +1064,21 @@ function render_checklist(frm, template) {
 									});
 									response_html += '</select>';
 								} else {
-									response_html = '<input type="text" class="form-control observation-input" data-parameter="' + i + '" placeholder="Enter the text" value="' + (saved_val || "") + '">';
+									response_html = '<textarea rows="1" class="form-control bvr-comment-box observation-input" data-parameter="' + i + '" placeholder="Enter the text">' + bvr_escape(saved_val || "") + '</textarea>';
 								}
 								let saved_review = saved ? (saved.review || saved.observation || "") : "";
 								let review_cell_html = "";
 								if (saved_review) {
-									review_cell_html = '<input type="text" class="form-control review-input" data-parameter="' + i + '" placeholder="Enter review" value="' + bvr_escape(saved_review) + '">';
+									review_cell_html = '<textarea rows="1" class="form-control bvr-comment-box review-input" data-parameter="' + i + '" placeholder="Enter review">' + bvr_escape(saved_review) + '</textarea>';
 								} else {
 									review_cell_html = '<button type="button" class="bvr-btn-add-review" data-parameter="' + i + '" title="Add review">+</button>';
 								}
 								let is_admin_user = (frappe.session.user === "Administrator") || frappe.user.has_role("System Manager") || is_admin_template;
 								let saved_admin_input = saved ? (saved.admin_input || "") : "";
 								let admin_input_html = is_admin_user
-									? '<input type="text" class="form-control admin-input" data-parameter="' + i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
+									? '<textarea rows="1" class="form-control bvr-comment-box admin-input" data-parameter="' + i + '" placeholder="Enter BM input">' + bvr_escape(saved_admin_input) + '</textarea>'
 									: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
-								let observation_remark_html = '<input type="text" class="form-control observation-remark-input" data-parameter="' + i + '" data-parameter-name="' + bvr_escape(row.parameter_name || "") + '" data-category="' + bvr_escape(row.category || "") + '" placeholder="Enter remark" value="' + bvr_escape(saved ? (saved.observation || "") : "") + '">';
+								let observation_remark_html = '<textarea rows="1" class="form-control bvr-comment-box observation-remark-input" data-parameter="' + i + '" data-parameter-name="' + bvr_escape(row.parameter_name || "") + '" data-category="' + bvr_escape(row.category || "") + '" placeholder="Enter remark">' + bvr_escape(saved ? (saved.observation || "") : "") + '</textarea>';
 								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td>";
 								if (is_branch_tab) {
 									html += "<td>" + admin_input_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
@@ -1127,20 +1133,20 @@ function render_checklist(frm, template) {
 						checklist_html += additional_thead;
 						custom_items.forEach(function (resp) {
 							let custom_i = all_items.length;
-							let response_html = '<input type="text" class="form-control observation-input" data-parameter="' + custom_i + '" placeholder="Enter the text" value="' + (resp.response || "") + '">';
+							let response_html = '<textarea rows="1" class="form-control bvr-comment-box observation-input" data-parameter="' + custom_i + '" placeholder="Enter the text">' + bvr_escape(resp.response || "") + '</textarea>';
 							let saved_review = resp.review || resp.observation || "";
 							let review_cell_html = "";
 							if (saved_review) {
-								review_cell_html = '<input type="text" class="form-control review-input" data-parameter="' + custom_i + '" placeholder="Enter review" value="' + bvr_escape(saved_review) + '">';
+								review_cell_html = '<textarea rows="1" class="form-control bvr-comment-box review-input" data-parameter="' + custom_i + '" placeholder="Enter review">' + bvr_escape(saved_review) + '</textarea>';
 							} else {
 								review_cell_html = '<button type="button" class="bvr-btn-add-review" data-parameter="' + custom_i + '" title="Add review">+</button>';
 							}
 							let is_admin_user = (frappe.session.user === "Administrator") || frappe.user.has_role("System Manager") || (frm._bvr_is_admin_template);
 							let saved_admin_input = resp.admin_input || "";
 							let admin_input_html = is_admin_user
-								? '<input type="text" class="form-control admin-input" data-parameter="' + custom_i + '" placeholder="Enter BM input" value="' + bvr_escape(saved_admin_input) + '">'
+								? '<textarea rows="1" class="form-control bvr-comment-box admin-input" data-parameter="' + custom_i + '" placeholder="Enter BM input">' + bvr_escape(saved_admin_input) + '</textarea>'
 								: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
-							let observation_remark_html = '<input type="text" class="form-control observation-remark-input" data-parameter="' + custom_i + '" data-parameter-name="' + bvr_escape(resp.parameter_name || "") + '" data-category="' + bvr_escape(resp.category || "") + '" placeholder="Enter remark" value="' + bvr_escape(resp.observation || "") + '">';
+							let observation_remark_html = '<textarea rows="1" class="form-control bvr-comment-box observation-remark-input" data-parameter="' + custom_i + '" data-parameter-name="' + bvr_escape(resp.parameter_name || "") + '" data-category="' + bvr_escape(resp.category || "") + '" placeholder="Enter remark">' + bvr_escape(resp.observation || "") + '</textarea>';
 							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
@@ -1376,8 +1382,10 @@ function render_checklist(frm, template) {
 				.bvr-tabs .bvr-btn-add-review { background: transparent; color: #5e64ff; border: 1px dashed #5e64ff; border-radius: 50%; width: 26px; height: 26px; font-size: 16px; line-height: 24px; text-align: center; cursor: pointer; padding: 0; transition: all 0.2s; display: inline-block; }
 				.bvr-tabs .bvr-btn-add-review:hover { background: #5e64ff; color: #fff; }
 				.bvr-tabs .review-input { width: 100%; }
-				.bvr-tabs select.form-control, .bvr-tabs input.form-control { border-radius: 6px; border-color: #e2e8f0; font-size: 12px; padding: 6px 10px; height: auto; transition: border-color 0.2s, box-shadow 0.2s, width 0.15s, height 0.15s; }
-				.bvr-tabs table tbody td input.form-control.bvr-input-expanded { position: relative; z-index: 10; width: 340px; max-width: 60vw; height: 72px; background: #fff; border-color: #5e64ff; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); }
+				.bvr-tabs select.form-control, .bvr-tabs input.form-control, .bvr-tabs textarea.form-control { border-radius: 6px; border-color: #e2e8f0; font-size: 12px; padding: 6px 10px; height: auto; transition: border-color 0.2s, box-shadow 0.2s, width 0.15s, height 0.15s; }
+				.bvr-tabs textarea.bvr-comment-box { display: block; width: 100%; min-height: 30px; line-height: 1.4; resize: both; overflow: auto; white-space: pre-wrap; }
+				.bvr-tabs table tbody td input.form-control.bvr-input-expanded, .bvr-tabs table tbody td textarea.form-control.bvr-input-expanded { position: relative; z-index: 10; width: 340px; max-width: 60vw; background: #fff; border-color: #5e64ff; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); }
+				.bvr-tabs table tbody td input.form-control.bvr-input-expanded { height: 72px; }
 				.bvr-tabs select.form-control:focus, .bvr-tabs input.form-control:focus { border-color: #5e64ff; box-shadow: 0 0 0 3px rgba(94,100,255,0.12); }
 				.bvr-tabs .tab-content-action { background: #fff; border: 1px solid #e2e8f0; border-radius: 0 0 8px 8px; padding: 12px; }
 				.bvr-tabs .tab-content-leadership { background: #fff; border: 1px solid #e2e8f0; border-radius: 0 0 8px 8px; padding: 4px 0; width: 100%; }
@@ -1452,11 +1460,19 @@ function render_checklist(frm, template) {
 			// height at the bottom); collapse again on blur.
 			frm.fields_dict.checklist.$wrapper
 				.off("focus.bvr-expand blur.bvr-expand")
-				.on("focus.bvr-expand", "table tbody td input.form-control", function () {
+				.on("focus.bvr-expand", "table tbody td input.form-control, table tbody td textarea.form-control", function () {
 					$(this).addClass("bvr-input-expanded");
+					if (this.tagName === "TEXTAREA") bvr_autogrow(this);
 				})
-				.on("blur.bvr-expand", "table tbody td input.form-control", function () {
+				.on("blur.bvr-expand", "table tbody td input.form-control, table tbody td textarea.form-control", function () {
 					$(this).removeClass("bvr-input-expanded");
+				});
+
+			// Comment-box behaviour: wrap text and grow with content.
+			frm.fields_dict.checklist.$wrapper
+				.off("input.bvr-autogrow")
+				.on("input.bvr-autogrow", "textarea.bvr-comment-box", function () {
+					bvr_autogrow(this);
 				});
 
 			frm.fields_dict.checklist.$wrapper.find(".leadership-input").on("blur change", function () {
@@ -1764,7 +1780,7 @@ function render_checklist(frm, template) {
 					let existing = frm.doc.responses.find(function (r) { return r.parameter_name === item.parameter_name; });
 					if (existing) saved_review = existing.review || existing.observation || "";
 				}
-				$cell.html('<input type="text" class="form-control review-input" data-parameter="' + param_idx + '" placeholder="Enter review" value="' + bvr_escape(saved_review) + '">');
+				$cell.html('<textarea rows="1" class="form-control bvr-comment-box review-input" data-parameter="' + param_idx + '" placeholder="Enter review">' + bvr_escape(saved_review) + '</textarea>');
 				$cell.find(".review-input").focus();
 			});
 
