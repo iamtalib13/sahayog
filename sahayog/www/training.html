@@ -19871,6 +19871,7 @@
           divFilter: "",
           lastVintage: null,
           lastHeadCount: null,
+          lastNewJoiners: null,
         };
         var ACTIVITIES = [
           "Center Meeting",
@@ -20835,6 +20836,7 @@
                 setRo("bvBranchManager", meta.branch_manager || "Auto (from branch)");
                 refreshVintage();
                 fillHeadCount(meta);
+                refreshNewJoiners();
               } else {
                 S.report.branch = "";
                 if (!el.value) {
@@ -20851,7 +20853,7 @@
               S.report.visit_to_date = el.value;
               if (toEl) toEl.value = el.value;
             }
-            if (key === "visit_from_date") refreshVintage();
+            if (key === "visit_from_date") { refreshVintage(); refreshNewJoiners(); }
             return true;
           }
           return false;
@@ -20898,6 +20900,32 @@
             }
           });
           S.lastHeadCount = auto;
+        }
+
+        function refreshNewJoiners() {
+          if (!S.report || !S.report.branch) return;
+          api("get_new_joiners_count", {
+            branch: S.report.branch,
+            division: S.report.division || "",
+            visit_from_date: S.report.visit_from_date || "",
+          })
+            .then(function (res) {
+              if (!res || res.new_joiners == null) return;
+              var auto = String(res.new_joiners);
+              (S.report.details || []).forEach(function (row, idx) {
+                if (
+                  row.section !== "3. Employee / Manpower Status" ||
+                  row.label !== "New Joiners"
+                )
+                  return;
+                if (!row.value || row.value === S.lastNewJoiners) {
+                  row.value = auto;
+                  setRowInput(idx, "value", auto);
+                }
+              });
+              S.lastNewJoiners = auto;
+            })
+            .catch(function () {});
         }
 
         function setRowInput(idx, field, val) {
