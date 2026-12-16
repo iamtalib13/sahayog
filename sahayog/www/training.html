@@ -6763,7 +6763,6 @@
                     <th>Trainer</th>
                     <th>Visit Date</th>
                     <th>Status</th>
-                    <th class="th-actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="bvListBody"></tbody>
@@ -19796,6 +19795,12 @@
         color: #dc2626;
         margin-left: 2px;
       }
+      .bv-row-clickable {
+        cursor: pointer;
+      }
+      .bv-row-clickable:hover {
+        background: #f8fafc;
+      }
       .bv-cap {
         font-size: 12px;
         font-weight: 600;
@@ -20093,7 +20098,7 @@
           var body = document.getElementById("bvListBody");
           if (body)
             body.innerHTML =
-              '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">Loading…</td></tr>';
+              '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:24px;">Loading…</td></tr>';
           api("list_reports", filters())
             .then(function (res) {
               renderList((res && res.rows) || []);
@@ -20101,7 +20106,7 @@
             .catch(function (e) {
               if (body)
                 body.innerHTML =
-                  '<tr><td colspan="7" style="text-align:center;color:#b91c1c;padding:24px;">' +
+                  '<tr><td colspan="6" style="text-align:center;color:#b91c1c;padding:24px;">' +
                   esc(e.message) +
                   "</td></tr>";
             });
@@ -20128,7 +20133,9 @@
                   "</span>"
                 : "—";
               return (
-                "<tr>" +
+                '<tr class="bv-row-clickable" data-bv-rowname="' +
+                esc(r.name) +
+                '">' +
                 "<td><strong>" +
                 esc(r.name) +
                 "</strong></td>" +
@@ -20155,17 +20162,6 @@
                 "</span> " +
                 followUp +
                 "</td>" +
-                '<td class="td-actions"><span class="td-actions-wrap">' +
-                '<button class="tr-icon-btn" type="button" data-bv-open="' +
-                esc(r.name) +
-                '" title="Open report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
-(r.status === "Submitted" ?                 '<button class="tr-icon-btn" type="button" data-bv-print="' +
-                esc(r.name) +
-                '" title="Print / PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>' +
-                '<button class="tr-icon-btn" type="button" data-bv-excel="' +
-                esc(r.name) +
-                '" title="Export Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg></button>' : "") +
-                                "</span></td>" +
                 "</tr>"
               );
             })
@@ -21308,18 +21304,8 @@
           var listBody = document.getElementById("bvListBody");
           if (listBody)
             listBody.addEventListener("click", function (e) {
-              var openEl = e.target.closest("[data-bv-open]");
-              if (openEl) {
-                openReport(openEl.getAttribute("data-bv-open"));
-                return;
-              }
-              var pr = e.target.closest("[data-bv-print]");
-              if (pr) {
-                printReport(pr.getAttribute("data-bv-print"));
-                return;
-              }
-              var ex = e.target.closest("[data-bv-excel]");
-              if (ex) exportReport(ex.getAttribute("data-bv-excel"));
+              var tr = e.target.closest && e.target.closest("tr[data-bv-rowname]");
+              if (tr) openReport(tr.getAttribute("data-bv-rowname"));
             });
 
           bindFormEvents();
