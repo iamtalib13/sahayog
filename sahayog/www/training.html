@@ -20830,6 +20830,7 @@
                 setRo("bvDistrict", meta.district);
                 setRo("bvRegion", meta.region);
                 setRo("bvZone", meta.zone);
+                setRo("bvBranchManager", meta.branch_manager || "Auto (from branch)");
               } else {
                 S.report.branch = "";
                 if (!el.value) {
