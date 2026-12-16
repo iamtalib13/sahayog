@@ -20601,6 +20601,7 @@
             out.push(
               '<span class="bv-badge">Read only</span>',
             );
+          out.push("</span>");
           if (r.name && r.status === "Submitted")
             out.push(
               '<span style="margin-left:auto;display:inline-flex;gap:8px;">' +
@@ -20612,7 +20613,7 @@
                 '">Export Excel</button>' +
                 "</span>",
             );
-          out.push("</span></div>");
+          out.push("</div>");
 
           out.push('<div class="bv-card"><div class="bv-h">Visit Details</div><div class="bv-grid">');
           out.push(fld("Division", ro(r.division)));
