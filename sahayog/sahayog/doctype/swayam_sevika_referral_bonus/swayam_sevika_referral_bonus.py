@@ -64,3 +64,25 @@ class SwayamSevikaReferralBonus(Document):
 							row.idx,
 						)
 					)
+
+
+def _can_view_all(user):
+	return user == "Administrator" or "MIS User" in frappe.get_roles(user)
+
+
+def get_permission_query_conditions(user=None):
+	"""Users see only records they created; MIS User sees everything."""
+	user = user or frappe.session.user
+	if _can_view_all(user):
+		return ""
+	return "(`tabSwayam Sevika Referral Bonus`.`owner` = {0})".format(
+		frappe.db.escape(user)
+	)
+
+
+def has_permission(doc, ptype="read", user=None):
+	"""Document level check: owner only, unless MIS User."""
+	user = user or frappe.session.user
+	if _can_view_all(user):
+		return True
+	return doc.owner == user

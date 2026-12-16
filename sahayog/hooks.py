@@ -248,6 +248,7 @@ permission_query_conditions = {
     "COM Visit Tracker": "sahayog.branch_score_card.doctype.com_visit_tracker.com_visit_tracker.get_permission_query_conditions",
     "Branch Visit Review": "sahayog.branch_visit_review.api.get_branch_visit_review_permission_query",
     "Branch Visit Report": "sahayog.agent_and_bdo.branch_visit_api.get_report_permission_query",
+    "Swayam Sevika Referral Bonus": "sahayog.sahayog.doctype.swayam_sevika_referral_bonus.swayam_sevika_referral_bonus.get_permission_query_conditions",
 }
 #
 # has_permission = {
@@ -267,6 +268,7 @@ has_permission = {
     "COM Visit Tracker": "sahayog.branch_score_card.doctype.com_visit_tracker.com_visit_tracker.has_permission",
     "Branch Visit Review": "sahayog.branch_visit_review.api.has_branch_visit_review_permission",
     "Branch Visit Report": "sahayog.agent_and_bdo.branch_visit_api.has_report_permission",
+    "Swayam Sevika Referral Bonus": "sahayog.sahayog.doctype.swayam_sevika_referral_bonus.swayam_sevika_referral_bonus.has_permission",
 }
 
 # DocType Class
