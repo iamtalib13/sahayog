@@ -20643,7 +20643,11 @@
           out.push(
             fld(
               "Branch Manager",
-              ro(r.branch_manager || "Auto (from branch)", "bvBranchManager"),
+              '<input class="field-input" id="bvF-branch_manager" list="bvBmList" value="' +
+                esc(r.branch_manager || "") +
+                '" placeholder="Auto (from branch) — type to add/edit" autocomplete="off"' +
+                (S.editable ? "" : " disabled") +
+                '><datalist id="bvBmList"></datalist>',
             ),
           );
           out.push(fld("District", ro(meta && meta.district, "bvDistrict")));
@@ -20847,7 +20851,13 @@
                 setRo("bvDistrict", meta.district);
                 setRo("bvRegion", meta.region);
                 setRo("bvZone", meta.zone);
-                setRo("bvBranchManager", meta.branch_manager || "Auto (from branch)");
+                var bmName =
+                  (S.report.division === "JLL"
+                    ? meta.branch_manager_jll
+                    : meta.branch_manager_rbb) || "";
+                S.report.branch_manager = bmName;
+                var bmEl = document.getElementById("bvF-branch_manager");
+                if (bmEl) bmEl.value = bmName;
                 refreshVintage();
                 fillHeadCount(meta);
                 refreshNewJoiners();
@@ -20859,7 +20869,9 @@
                   setRo("bvDistrict", "");
                   setRo("bvRegion", "");
                   setRo("bvZone", "");
-                  setRo("bvBranchManager", "Auto (from branch)");
+                  S.report.branch_manager = "";
+                  var bmEl2 = document.getElementById("bvF-branch_manager");
+                  if (bmEl2) bmEl2.value = "";
                 }
               }
             }
@@ -21033,6 +21045,31 @@
                 searchTrainer(t.value);
               }, 250);
               return;
+            }
+            if (t.id === "bvF-branch_manager") {
+              if (trainerTimer) clearTimeout(trainerTimer);
+              trainerTimer = setTimeout(function () {
+                api("search_employees", { txt: t.value })
+                  .then(function (rows) {
+                    var dl = document.getElementById("bvBmList");
+                    if (!dl) return;
+                    dl.innerHTML = (rows || [])
+                      .map(function (e) {
+                        return (
+                          '<option value="' +
+                          esc(e.employee_name || "") +
+                          '">' +
+                          esc(
+                            (e.employee_name || "") +
+                              (e.designation ? " - " + e.designation : ""),
+                          ) +
+                          "</option>"
+                        );
+                      })
+                      .join("");
+                  })
+                  .catch(function () {});
+              }, 250);
             }
             if (t.id === "bvF-branch") showBranchPanel(t);
             onFieldChange(t);
