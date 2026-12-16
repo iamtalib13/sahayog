@@ -1377,7 +1377,7 @@ function render_checklist(frm, template) {
 				.bvr-tabs .bvr-btn-add-review:hover { background: #5e64ff; color: #fff; }
 				.bvr-tabs .review-input { width: 100%; }
 				.bvr-tabs select.form-control, .bvr-tabs input.form-control { border-radius: 6px; border-color: #e2e8f0; font-size: 12px; padding: 6px 10px; height: auto; transition: border-color 0.2s, box-shadow 0.2s, width 0.15s, height 0.15s; }
-				.bvr-tabs table tbody td input.form-control.bvr-input-expanded { position: relative; z-index: 10; width: 340px; max-width: 60vw; height: 34px; background: #fff; border-color: #5e64ff; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); }
+				.bvr-tabs table tbody td input.form-control.bvr-input-expanded { position: relative; z-index: 10; width: 340px; max-width: 60vw; height: 72px; background: #fff; border-color: #5e64ff; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); }
 				.bvr-tabs select.form-control:focus, .bvr-tabs input.form-control:focus { border-color: #5e64ff; box-shadow: 0 0 0 3px rgba(94,100,255,0.12); }
 				.bvr-tabs .tab-content-action { background: #fff; border: 1px solid #e2e8f0; border-radius: 0 0 8px 8px; padding: 12px; }
 				.bvr-tabs .tab-content-leadership { background: #fff; border: 1px solid #e2e8f0; border-radius: 0 0 8px 8px; padding: 4px 0; width: 100%; }
