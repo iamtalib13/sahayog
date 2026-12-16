@@ -322,6 +322,27 @@ def _apply_rows(doc, data):
 		)
 
 
+def _tenure_months(doj, visit):
+	d = getdate(doj) if doj else None
+	if not d or d > visit:
+		return None
+	m = (visit.year - d.year) * 12 + (visit.month - d.month)
+	if visit.day < d.day:
+		m -= 1
+	return m
+
+
+def _fmt_tenure(months):
+	if months is None:
+		return ""
+	yrs, mos = divmod(months, 12)
+	if yrs and mos:
+		return f"{yrs} yrs {mos} mos"
+	if yrs:
+		return f"{yrs} yrs"
+	return f"{mos} mos"
+
+
 def compute_team_vintage(sol_id, visit_date=None):
 	"""Team Vintage values (BM/BOM/BCM/Overall) from Employee date_of_joining."""
 	if not sol_id:
@@ -329,23 +350,9 @@ def compute_team_vintage(sol_id, visit_date=None):
 	visit = getdate(visit_date) if visit_date else getdate(nowdate())
 
 	def months_between(doj):
-		d = getdate(doj) if doj else None
-		if not d or d > visit:
-			return None
-		m = (visit.year - d.year) * 12 + (visit.month - d.month)
-		if visit.day < d.day:
-			m -= 1
-		return m
+		return _tenure_months(doj, visit)
 
-	def fmt(months):
-		if months is None:
-			return ""
-		yrs, mos = divmod(months, 12)
-		if yrs and mos:
-			return f"{yrs} yrs {mos} mos"
-		if yrs:
-			return f"{yrs} yrs"
-		return f"{mos} mos"
+	fmt = _fmt_tenure
 
 	def find_emp(designations):
 		for ds in designations:
@@ -393,6 +400,35 @@ def compute_team_vintage(sol_id, visit_date=None):
 def get_team_vintage(branch, visit_from_date=None):
 	_require_user()
 	return compute_team_vintage(branch, visit_from_date)
+
+
+@frappe.whitelist()
+def get_branch_staff(branch, division=None, visit_from_date=None):
+	"""Active employees of a branch+division with computed tenure (for JLL Sec 3 auto-fill)."""
+	_require_user()
+	if not branch:
+		return []
+	visit = getdate(visit_from_date) if visit_from_date else getdate(nowdate())
+	filters = {"sol_id": branch}
+	if frappe.db.has_column("Employee", "status"):
+		filters["status"] = "Active"
+	if division and frappe.db.has_column("Employee", "custom_division"):
+		filters["custom_division"] = division
+	emps = frappe.get_all(
+		"Employee",
+		filters=filters,
+		fields=["employee_name", "designation", "date_of_joining"],
+		order_by="employee_name asc",
+		limit_page_length=0,
+	)
+	return [
+		{
+			"employee_name": e.employee_name or "",
+			"designation": e.designation or "",
+			"tenure": _fmt_tenure(_tenure_months(e.date_of_joining, visit)),
+		}
+		for e in emps
+	]
 
 
 @frappe.whitelist()
