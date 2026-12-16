@@ -1,10 +1,12 @@
 # Copyright (c) 2026, Sahayog and contributors
 # For license information, please see license.txt
 
+from datetime import timedelta
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate
+from frappe.utils import getdate, nowdate
 
 from sahayog.agent_and_bdo.branch_visit_spec import canon_geo, seed_details
 
@@ -52,31 +54,49 @@ class BranchVisitReport(Document):
 				row.value = values[label]
 
 	def set_head_count(self):
-		# JLL Sec 3: Actual Head Count = active employees at this branch.
-		# Only fills an empty row; a typed value is never overwritten.
+		# JLL Sec 3 auto counts: branch + report-division employees (Active).
+		# Actual Head Count = total matched; New Joiners = joined in the
+		# 30 days up to the visit date. Only empty rows are filled.
 		if not self.branch_code:
 			return
-		for row in self.details or []:
-			if row.section == "3. Employee / Manpower Status" and row.label == "Actual Head Count (EMP)":
-				if (row.value or "").strip():
-					return
-				filters = {"sol_id": self.branch_code}
-				if frappe.db.has_column("Employee", "status"):
-					filters["status"] = "Active"
-				has_div = frappe.db.has_column("Employee", "custom_division")
-				emps = frappe.get_all(
-					"Employee",
-					filters=filters,
-					fields=["custom_division"] if has_div else ["name"],
-					limit_page_length=0,
-				)
-				count = 0
-				for e in emps:
-					div = (e.custom_division or "").strip() if has_div else ""
-					if not has_div or div == self.division:
-						count += 1
-				row.value = str(count)
-				return
+		targets = {
+			r.label: r
+			for r in self.details or []
+			if r.section == "3. Employee / Manpower Status"
+			and r.label in ("Actual Head Count (EMP)", "New Joiners")
+		}
+		if not targets:
+			return
+		filters = {"sol_id": self.branch_code}
+		if frappe.db.has_column("Employee", "status"):
+			filters["status"] = "Active"
+		has_div = frappe.db.has_column("Employee", "custom_division")
+		fields = ["date_of_joining"]
+		if has_div:
+			fields.append("custom_division")
+		emps = frappe.get_all(
+			"Employee", filters=filters, fields=fields, limit_page_length=0
+		)
+		matched = []
+		for e in emps:
+			div = (e.custom_division or "").strip() if has_div else ""
+			if not has_div or div == self.division:
+				matched.append(e)
+
+		row = targets.get("Actual Head Count (EMP)")
+		if row and not (row.value or "").strip():
+			row.value = str(len(matched))
+
+		row = targets.get("New Joiners")
+		if row and not (row.value or "").strip():
+			visit = getdate(self.visit_from_date) if self.visit_from_date else getdate(nowdate())
+			from_date = visit - timedelta(days=30)
+			count = 0
+			for e in matched:
+				d = getdate(e.date_of_joining) if e.date_of_joining else None
+				if d and from_date <= d <= visit:
+					count += 1
+			row.value = str(count)
 
 	def set_follow_up_status(self):
 		# Auto-derived (read-only in the portal): first draft save -> Open,
