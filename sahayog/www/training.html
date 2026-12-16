@@ -19810,6 +19810,13 @@
       .bv-head-btn:hover {
         background: #d9e2f3;
       }
+      .bv-headrow {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--surface);
+        padding: 6px 4px 12px;
+      }
       .bv-cap {
         font-size: 12px;
         font-weight: 600;
@@ -20584,7 +20591,7 @@
           var r = S.report;
           var meta = branchMeta(r.branch);
           var out = [];
-          out.push('<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">');
+          out.push('<div class="bv-headrow" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">');
           out.push('<button class="btn" type="button" data-bv-back>&larr; Back</button>');
           out.push(
             '<div style="font-size:15px;font-weight:700;">' +
