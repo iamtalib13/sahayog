@@ -11936,24 +11936,26 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           >
             <i class="fas fa-spinner fa-spin"></i> Loading requested items...
           </div>
-          <div class="form-group">
-            <label class="form-label"
-              >Stock Entry Type <span class="form-required">*</span></label
-            >
-            <select class="form-input" v-model="dispatchForm.stock_entry_type">
-              <option v-for="type in stockEntryTypes" :key="type" :value="type">
-                [[ type ]]
-              </option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Stock Office</label>
-            <select class="form-input" v-model="dispatchForm.custom_stock_office">
-              <option value="">Select Stock Office</option>
-              <option value="Multistate">Multistate</option>
-              <option value="JLL">JLL</option>
-              <option value="Zonal Office">Zonal Office</option>
-            </select>
+          <div style="display: flex; gap: 12px; align-items: flex-start;">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+              <label class="form-label"
+                >Stock Entry Type <span class="form-required">*</span></label
+              >
+              <select class="form-input" v-model="dispatchForm.stock_entry_type">
+                <option v-for="type in stockEntryTypes" :key="type" :value="type">
+                  [[ type ]]
+                </option>
+              </select>
+            </div>
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+              <label class="form-label">Stock Office</label>
+              <select class="form-input" v-model="dispatchForm.custom_stock_office">
+                <option value="">Select Stock Office</option>
+                <option value="Multistate">Multistate</option>
+                <option value="JLL">JLL</option>
+                <option value="Zonal Office">Zonal Office</option>
+              </select>
+            </div>
           </div>
           <div
             v-else-if="dispatchForm.items.length > 0"
