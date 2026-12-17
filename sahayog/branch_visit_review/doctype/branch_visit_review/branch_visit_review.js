@@ -1158,7 +1158,10 @@ function render_checklist(frm, template) {
 								}
 							});
 							let category_count_label = category_filled + "/" + grouped[cat].length;
-							html += "<div class='category-header'><h5 class='bvr-category-collapse' style='cursor:pointer;display:flex;align-items:center;gap:6px;'><span class='bvr-cat-caret' style='font-size:11px;line-height:1;'>&#9662;</span>" + cat + " <span class='bvr-category-count' style='font-size:11px;font-weight:700;color:#5e64ff;margin-left:6px;'>(" + category_count_label + ")</span></h5><button class='bvr-btn-add add-category-row' data-category='" + safe_cat + "' title='Add new row'>+</button></div>";
+							let category_title = is_branch_tab
+								? "BM Checklist <span style='color:#98a2b3;font-weight:600;'>›</span> " + cat
+								: cat;
+							html += "<div class='category-header'><h5 class='bvr-category-collapse' style='cursor:pointer;display:flex;align-items:center;gap:6px;'><span class='bvr-cat-caret' style='font-size:11px;line-height:1;'>&#9662;</span>" + category_title + " <span class='bvr-category-count' style='font-size:11px;font-weight:700;color:#5e64ff;margin-left:6px;'>(" + category_count_label + ")</span></h5><button class='bvr-btn-add add-category-row' data-category='" + safe_cat + "' title='Add new row'>+</button></div>";
 							let checklist_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Observation" : "Observation");
 							let checklist_remark_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Remark" : "Remark");
 							if (is_branch_tab) checklist_remark_label = "Administration Remark";
@@ -1424,7 +1427,7 @@ function render_checklist(frm, template) {
 			}
 			let review_tab_content = checklist_html;
 			if (has_branch_checklist && branch_checklist_html) {
-				review_tab_content += "<div class='category-header' style='margin-top:18px;'><h5>BM Checklist</h5></div>" + branch_checklist_html;
+				review_tab_content += branch_checklist_html;
 			}
 
 			let tabs_html = "<div class='bvr-tabs" + (is_admin_dept && !show_branch_tab ? " bvr-single-tab" : "") + "'><div class='bvr-tab-bar'><ul class='nav nav-tabs'>";
