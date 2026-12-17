@@ -3,63 +3,74 @@
 
 import frappe
 
-SKIP_FIELDTYPES = {
-	"Section Break",
-	"Column Break",
-	"Tab Break",
-	"Button",
-	"HTML",
-	"Fold",
-	"Heading",
-	"Table",
-	"Table MultiSelect",
+# Columns shown in the report, in order. Repeated "Stock Entry" entries in the
+# requested layout are grouping headers; "Loss in Transit" + "Stock Entry" is
+# the Loss in Transit Stock Entry link.
+REPORT_COLUMNS = [
+	("name", "Stock Entry"),
+	("custom_material_request", "EMR Name"),
+	("posting_date", "Posting Date"),
+	("posting_time", "Posting Time"),
+	("custom_loss_in_transit_stock_entry", "Loss in Transit Stock Entry"),
+	("from_warehouse", "Default Source Warehouse"),
+	("to_warehouse", "Default Target Warehouse"),
+	("custom_target_warehouse_expense_gl", "Target Warehouse Expense GL"),
+	("custom_target_warehouse_expense_amount", "Target Warehouse Expense Amount"),
+	("total_outgoing_value", "Total Outgoing Value (Consumption)"),
+	("custom_source_warehouse_expense_gl", "Source Warehouse Expense GL"),
+	("custom_source_warehouse_expense_amount", "Source Warehouse Expense Amount"),
+	("custom_input_gst_mh_gl", "Input GST MH GL"),
+	("custom_input_gst_mh_amount", "Input GST MH Amount"),
+	("custom_input_gst_state_gl", "Input GST State GL"),
+	("custom_input_gst_state_amount", "Input GST State Amount"),
+	("total_incoming_value", "Total Incoming Value (Receipt)"),
+	("value_difference", "Total Value Difference (Incoming - Outgoing)"),
+	("total_additional_costs", "Total Additional Costs"),
+	("total_amount", "Total Amount"),
+]
+
+COLUMN_WIDTHS = {
+	"name": 170,
+	"custom_material_request": 150,
+	"posting_date": 110,
+	"posting_time": 100,
+	"default_source_warehouse": 160,
+	"default_target_warehouse": 160,
+	"from_warehouse": 160,
+	"to_warehouse": 160,
 }
+
+
+def get_columns():
+	meta = frappe.get_meta("Stock Entry")
+	existing_columns = set(frappe.db.get_table_columns("Stock Entry"))
+
+	columns = []
+	for fieldname, label in REPORT_COLUMNS:
+		if fieldname not in existing_columns:
+			continue
+		field = meta.get_field(fieldname)
+		fieldtype = field.fieldtype if field else "Data"
+		if fieldname == "name":
+			fieldtype = "Link"
+		column = {
+			"label": label,
+			"fieldname": fieldname,
+			"fieldtype": fieldtype,
+			"width": COLUMN_WIDTHS.get(fieldname, 140),
+		}
+		if fieldname == "name":
+			column["options"] = "Stock Entry"
+		elif field and field.options:
+			column["options"] = field.options
+		columns.append(column)
+	return columns
 
 
 def execute(filters=None):
 	filters = filters or {}
-	meta = frappe.get_meta("Stock Entry")
-
-	columns = [
-		{
-			"label": "Stock Entry",
-			"fieldname": "name",
-			"fieldtype": "Link",
-			"options": "Stock Entry",
-			"width": 170,
-		},
-		{
-			"label": "EMR Name",
-			"fieldname": "custom_material_request",
-			"fieldtype": "Link",
-			"options": "Employee Material Request",
-			"width": 150,
-		},
-	]
-	data_fields = ["name", "custom_material_request"]
-	seen = {"name", "custom_material_request"}
-	# Only fields that really exist as columns in the database
-	existing_columns = set(frappe.db.get_table_columns("Stock Entry"))
-
-	# All fields of the Stock Entry doctype as report columns
-	for field in meta.fields:
-		if not field.fieldname or field.fieldname in seen:
-			continue
-		if field.fieldtype in SKIP_FIELDTYPES:
-			continue
-		if field.fieldname not in existing_columns:
-			continue
-		seen.add(field.fieldname)
-		column = {
-			"label": field.label or field.fieldname,
-			"fieldname": field.fieldname,
-			"fieldtype": field.fieldtype,
-			"width": 120,
-		}
-		if field.options:
-			column["options"] = field.options
-		columns.append(column)
-		data_fields.append(field.fieldname)
+	columns = get_columns()
+	data_fields = [column["fieldname"] for column in columns]
 
 	conditions = {}
 	if filters.get("company"):
