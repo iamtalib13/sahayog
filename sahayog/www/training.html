@@ -20060,6 +20060,48 @@
           });
         }
 
+        function fillRegionOptions() {
+          var zSel = document.getElementById("bvFilterZone");
+          var rSel = document.getElementById("bvFilterRegion");
+          if (!rSel) return;
+          var zone = zSel ? zSel.value : "";
+          var regions = [];
+          (boot().branches || []).forEach(function (b) {
+            if ((!zone || b.zone === zone) && b.region && regions.indexOf(b.region) < 0)
+              regions.push(b.region);
+          });
+          regions.sort();
+          rSel.innerHTML =
+            '<option value="">All Regions</option>' +
+            regions
+              .map(function (r) {
+                return '<option value="' + esc(r) + '">' + esc(r) + "</option>";
+              })
+              .join("");
+        }
+
+        function fillBranchOptions() {
+          var zSel = document.getElementById("bvFilterZone");
+          var rSel = document.getElementById("bvFilterRegion");
+          var bSel = document.getElementById("bvFilterBranch");
+          if (!bSel) return;
+          var zone = zSel ? zSel.value : "";
+          var region = rSel ? rSel.value : "";
+          var opts = ['<option value="">All Branches</option>'];
+          (boot().branches || []).forEach(function (br) {
+            if (zone && br.zone !== zone) return;
+            if (region && br.region !== region) return;
+            opts.push(
+              '<option value="' +
+                esc(br.name) +
+                '">' +
+                esc((br.branch || br.name) + " (" + (br.sol_id || br.name) + ")") +
+                "</option>",
+            );
+          });
+          bSel.innerHTML = opts.join("");
+        }
+
         function fillFilters() {
           var b = boot();
           var zSel = document.getElementById("bvFilterZone");
@@ -20072,32 +20114,8 @@
                 })
                 .join("");
           }
-          var rSel = document.getElementById("bvFilterRegion");
-          if (rSel) {
-            rSel.innerHTML =
-              '<option value="">All Regions</option>' +
-              (b.regions || [])
-                .map(function (r) {
-                  return '<option value="' + esc(r) + '">' + esc(r) + "</option>";
-                })
-                .join("");
-          }
-          var brSel = document.getElementById("bvFilterBranch");
-          if (brSel) {
-            brSel.innerHTML =
-              '<option value="">All Branches</option>' +
-              (b.branches || [])
-                .map(function (br) {
-                  return (
-                    '<option value="' +
-                    esc(br.name) +
-                    '">' +
-                    esc((br.branch || br.name) + " (" + (br.sol_id || br.name) + ")") +
-                    "</option>"
-                  );
-                })
-                .join("");
-          }
+          fillRegionOptions();
+          fillBranchOptions();
           var fSel = document.getElementById("bvFilterFollowUp");
           if (fSel) {
             fSel.innerHTML =
@@ -21302,12 +21320,19 @@
               });
               S.divFilter = "";
               syncDivCapsules();
+              fillRegionOptions();
+              fillBranchOptions();
               loadList();
             });
           FILTER_IDS.forEach(function (id) {
             var el = document.getElementById(id);
             if (el)
               el.addEventListener("change", function () {
+                if (id === "bvFilterZone") {
+                  fillRegionOptions();
+                  fillBranchOptions();
+                }
+                if (id === "bvFilterRegion") fillBranchOptions();
                 if (S.boot) loadList();
               });
           });
