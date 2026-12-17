@@ -1287,6 +1287,24 @@ function render_checklist(frm, template) {
 				}
 			}
 
+			// How many checklist rows have some input saved (e.g. 4/10).
+			let checklist_total = all_items.length;
+			let checklist_filled = 0;
+			all_items.forEach(function (row) {
+				let saved = frm.doc.responses
+					? frm.doc.responses.find(function (r) { return r.parameter_name === row.parameter_name; })
+					: null;
+				if (
+					saved &&
+					["response", "observation", "admin_input", "review"].some(function (field) {
+						return ((saved[field] || "") + "").trim() !== "";
+					})
+				) {
+					checklist_filled++;
+				}
+			});
+			let checklist_count_label = checklist_filled + "/" + checklist_total;
+
 			let format_tat = function (val) {
 				let d = val || "";
 				if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
@@ -1407,7 +1425,16 @@ function render_checklist(frm, template) {
 			if (has_branch_checklist) {
 				review_tab_label = "Visiter checklist";
 			}
+			review_tab_label += " (" + checklist_count_label + ")";
 			let review_tab_content = checklist_html;
+			if (is_admin_dept) {
+				// Tab bar is hidden for Administration, keep the count visible.
+				review_tab_content =
+					"<div class='bvr-checklist-count' style='font-size:12px;font-weight:700;color:#4a5568;padding:6px 2px 10px;'>" +
+					frappe.utils.escape_html(review_tab_label) +
+					"</div>" +
+					review_tab_content;
+			}
 			if (has_branch_checklist && branch_checklist_html) {
 				review_tab_content += "<div class='category-header' style='margin-top:18px;'><h5>BM Checklist</h5></div>" + branch_checklist_html;
 			}
