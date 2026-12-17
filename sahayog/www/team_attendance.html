@@ -4303,11 +4303,29 @@
         const old = document.getElementById("ecrModal");
         if (old) old.remove();
 
-        let branchLabel = "your branch";
+        let myBranchCode = "";
+        let myBranchLabel = "your branch";
         try {
           const info = await callAPI("get_my_branch", {}, "employee_creation");
-          if (info && info.branch) branchLabel = info.branch + " (" + (info.name || "") + ")";
+          if (info && info.branch) {
+            myBranchCode = info.name || "";
+            myBranchLabel = info.branch + " (" + (info.name || "") + ")";
+          }
         } catch (e) {}
+
+        let branchOptionsHtml = "";
+        try {
+          const branches = await callAPI("get_sahayog_branches", {}, "employee");
+          branchOptionsHtml = (branches || [])
+            .map(
+              (b) =>
+                `<option value="${b.name}" ${b.name === myBranchCode ? "selected" : ""}>${b.branch} (${b.name})</option>`,
+            )
+            .join("");
+        } catch (e) {}
+        if (!branchOptionsHtml && myBranchCode) {
+          branchOptionsHtml = `<option value="${myBranchCode}" selected>${myBranchLabel}</option>`;
+        }
 
         const modal = document.createElement("div");
         modal.id = "ecrModal";
@@ -4327,10 +4345,17 @@
             <div style="padding:20px 24px;">
               <div style="font-size:11px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 14px; margin-bottom:16px; color:#1e40af; display:flex; align-items:center; gap:8px;">
                 <span style="font-size:16px;">ℹ️</span>
-                <span>Branch &amp; Department auto-fill honge. Employee code (P-series) HR approval ke baad generate hoga.</span>
+                <span>Department auto-fill hoga. Branch me aapki branch pehle se select hogi — chahein to dusri branch chun sakte hain. Employee code (P-series) HR approval ke baad generate hoga.</span>
               </div>
 
               <div style="display:flex; flex-direction:column; gap:14px;">
+                <div>
+                  <label style="font-size:12px; font-weight:700; color:var(--text); margin-bottom:4px; display:block;">Branch <span style="color:#dc2626;">*</span></label>
+                  <select id="ecr_branch" class="member-select" style="width:100%; padding:10px 12px; border:1.5px solid #e2e8f0; border-radius:10px; font-size:13px; box-sizing:border-box;">
+                    ${branchOptionsHtml}
+                  </select>
+                </div>
+
                 <div>
                   <label style="font-size:12px; font-weight:700; color:var(--text); margin-bottom:4px; display:block;">Full Name <span style="color:#dc2626;">*</span></label>
                   <input id="ecr_name" class="member-select" placeholder="e.g. Ramesh Kumar" required style="width:100%; padding:10px 12px; border:1.5px solid #e2e8f0; border-radius:10px; font-size:13px; box-sizing:border-box;" />
@@ -4378,7 +4403,6 @@
                 </div>
 
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <span style="font-size:11px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:6px 12px; color:#15803d; font-weight:600;">🏢 Branch: ${branchLabel}</span>
                   <span style="font-size:11px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:6px 12px; color:#15803d; font-weight:600;">📁 Department: Housekeeping</span>
                 </div>
               </div>
@@ -4501,6 +4525,7 @@
               gender,
               date_of_birth: dob,
               date_of_joining: doj,
+              branch: document.getElementById("ecr_branch")?.value || null,
               designation:
                 document.getElementById("ecr_designation").value || null,
               department: "Housekeeping",
