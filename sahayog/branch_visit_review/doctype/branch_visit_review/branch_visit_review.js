@@ -99,6 +99,9 @@ frappe.ui.form.on("Branch Visit Review", {
 		set_visitor_signoff_access(frm);
 		set_branch_head_signoff_access(frm);
 		set_admin_status_actions(frm);
+		if ((frm.doc.status || "") === "Pending from BM") {
+			frm.set_df_property("visit_details_section", "hidden", 1);
+		}
 		render_status_flow(frm);
 		show_visited_by_as_name_and_id(frm);
 		if (frm.doc.template) {
@@ -461,7 +464,7 @@ function render_status_flow(frm) {
 		["Branch is", frm.doc.branch_is],
 	]);
 
-	html += render_meta_line([
+	let visit_details_line = render_meta_line([
 		["Visit Date", frm.doc.visit_date],
 		["Visited By", visited_by_display],
 		["Department", frm.doc.department],
@@ -471,7 +474,23 @@ function render_status_flow(frm) {
 		["Checklist Template", frm.doc.template],
 	]);
 
+	if ((frm.doc.status || "") === "Pending from BM") {
+		const pencil = "<span class='bvr-edit-visit-details' title='Show visit details' style='flex:0 0 auto;margin-left:auto;cursor:pointer;color:#5e64ff;font-size:14px;'>&#9998;</span>";
+		const closing_index = visit_details_line.lastIndexOf("</div>");
+		visit_details_line =
+			visit_details_line.slice(0, closing_index) + pencil + visit_details_line.slice(closing_index);
+	}
+	html += visit_details_line;
+
 	field.$wrapper.html(html);
+
+	field.$wrapper.find(".bvr-edit-visit-details").on("click", function () {
+		const is_hidden = frm.fields_dict.visit_details_section && frm.fields_dict.visit_details_section.df.hidden;
+		frm.set_df_property("visit_details_section", "hidden", is_hidden ? 0 : 1);
+		if (is_hidden && frm.scroll_to_field) {
+			frm.scroll_to_field("branch");
+		}
+	});
 }
 
 function set_admin_status_actions(frm) {
