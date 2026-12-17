@@ -100,6 +100,7 @@ frappe.ui.form.on("Branch Visit Review", {
 		set_branch_head_signoff_access(frm);
 		set_admin_status_actions(frm);
 		render_status_flow(frm);
+		show_visited_by_as_name_and_id(frm);
 		if (frm.doc.template) {
 			render_checklist(frm, frm.doc.template);
 		} else if (frm.doc.responses && frm.doc.responses.length > 0) {
@@ -197,6 +198,7 @@ frappe.ui.form.on("Branch Visit Review", {
 		// set_visit_details_access(frm);
 		set_visitor_signoff_access(frm);
 		log_matching_branch_visit_template(frm);
+		show_visited_by_as_name_and_id(frm);
 	},
 	branch_is(frm) {
 		log_matching_branch_visit_template(frm);
@@ -329,6 +331,49 @@ function set_signoff_access(frm, flag_field, value, method, arg_name) {
 			frm.set_df_property(flag_field, "read_only", can_sign ? 0 : 1);
 		},
 	});
+}
+
+const bvr_employee_name_cache = {};
+
+function bvr_get_employee_name(employee) {
+	if (!employee) return Promise.resolve("");
+	if (bvr_employee_name_cache[employee] !== undefined) {
+		return Promise.resolve(bvr_employee_name_cache[employee]);
+	}
+	return frappe.db
+		.get_value("Employee", employee, "employee_name")
+		.then((r) => {
+			const employee_name = (r && r.message && r.message.employee_name) || employee;
+			bvr_employee_name_cache[employee] = employee_name;
+			return employee_name;
+		})
+		.catch(() => employee);
+}
+
+function show_visited_by_as_name_and_id(frm) {
+	const field = frm.get_field("visited_by");
+	if (!field) return;
+
+	// Display "Employee Name (employee id)" while keeping the stored value as
+	// the Employee id: override the field's title rendering so Frappe's own
+	// refresh does not overwrite it, and map the display back to the id so
+	// saving is unchanged.
+	field.set_link_title = async function (value) {
+		if (!value) {
+			this.title_value_map = {};
+			this.set_input_value("");
+			return;
+		}
+		const employee_name = await bvr_get_employee_name(value);
+		const display = employee_name && employee_name !== value
+			? employee_name + " (" + value + ")"
+			: value;
+		this.title_value_map = this.title_value_map || {};
+		this.title_value_map[display] = value;
+		this.set_input_value(display);
+	};
+
+	field.set_link_title(frm.doc.visited_by || "");
 }
 
 function render_status_flow(frm) {
