@@ -946,7 +946,12 @@ def process_employee_exit(employee, resignation_letter_date, relieving_date, rea
     is_hr = any(r in roles for r in ["HR Manager", "HR User", "Administrator"])
     is_branch_manager = "Branch Manager" in roles
 
+    is_supervisor = False
     if not is_hr and not is_branch_manager:
+        _mgr = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
+        is_supervisor = bool(_mgr) and frappe.db.get_value("Employee", employee, "reports_to") == _mgr
+
+    if not is_hr and not is_branch_manager and not is_supervisor:
         frappe.throw(_("Not authorized"), frappe.PermissionError)
 
     if is_branch_manager:
@@ -1081,7 +1086,12 @@ def get_employee_profile(employee):
     is_hr = any(r in roles for r in ["HR Manager", "HR User", "Administrator"])
     is_branch_manager = "Branch Manager" in roles
 
+    is_supervisor = False
     if not is_hr and not is_branch_manager:
+        _mgr = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
+        is_supervisor = bool(_mgr) and frappe.db.get_value("Employee", employee, "reports_to") == _mgr
+
+    if not is_hr and not is_branch_manager and not is_supervisor:
         frappe.throw(_("Not authorized"), frappe.PermissionError)
 
     if is_branch_manager:
