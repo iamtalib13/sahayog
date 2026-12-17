@@ -99,7 +99,8 @@ frappe.ui.form.on("Branch Visit Review", {
 		set_visitor_signoff_access(frm);
 		set_branch_head_signoff_access(frm);
 		set_admin_status_actions(frm);
-		if ((frm.doc.status || "") === "Pending from BM") {
+		const visit_details_hidden_statuses = ["Draft", "Pending from BM"];
+		if (visit_details_hidden_statuses.includes(frm.doc.status || "Draft")) {
 			frm.set_df_property("visit_details_section", "hidden", 1);
 		}
 		render_status_flow(frm);
@@ -474,7 +475,7 @@ function render_status_flow(frm) {
 		["Checklist Template", frm.doc.template],
 	]);
 
-	if ((frm.doc.status || "") === "Pending from BM") {
+	if (["Draft", "Pending from BM"].includes(frm.doc.status || "Draft")) {
 		const pencil = "<span class='bvr-edit-visit-details' title='Show visit details' style='flex:0 0 auto;margin-left:auto;cursor:pointer;color:#5e64ff;font-size:12px;font-weight:600;white-space:nowrap;'>&#9998; view visiting detail</span>";
 		const closing_index = visit_details_line.lastIndexOf("</div>");
 		visit_details_line =
