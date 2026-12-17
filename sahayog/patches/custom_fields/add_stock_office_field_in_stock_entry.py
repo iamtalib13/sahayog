@@ -1,0 +1,18 @@
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+
+def execute():
+	create_custom_fields(
+		{
+			"Stock Entry": [
+				{
+					"fieldname": "custom_stock_office",
+					"label": "Stock Office",
+					"fieldtype": "Select",
+					"options": "\nMultistate\nJLL\nZonal Office",
+					"insert_after": "custom_loss_in_transit_stock_entry",
+				},
+			],
+		}
+	)
