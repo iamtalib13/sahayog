@@ -30,6 +30,7 @@ def execute(filters=None):
         {"label": "Bank Name",            "fieldname": "bank_name",              "fieldtype": "Data", "width": 130},
         {"label": "Bank Account No",      "fieldname": "bank_ac_no",             "fieldtype": "Data", "width": 140},
         {"label": "Reporting Manager",    "fieldname": "reports_to",             "fieldtype": "Data", "width": 140},
+        {"label": "Reporting Manager Name", "fieldname": "reports_to_name",      "fieldtype": "Data", "width": 180},
         {"label": "Status",               "fieldname": "status",                 "fieldtype": "Data", "width": 80},
         {"label": "Relieving Date",       "fieldname": "relieving_date",         "fieldtype": "Date", "width": 110},
     ]
@@ -99,11 +100,12 @@ def execute(filters=None):
             UPPER(e.custom_zone) AS custom_zone, e.custom_region, e.custom_district,
             e.sahayog_branch, e.sol_id,
             e.cell_number, {_pan_select}, {_aadhaar_select}, {_uhid_select},
-            e.bank_name, e.bank_ac_no, e.reports_to,
+            e.bank_name, e.bank_ac_no, e.reports_to, rm.employee_name AS reports_to_name,
             CASE WHEN e.status = 'Left' THEN 'Resigned' ELSE e.status END AS status,
             e.relieving_date
         FROM `tabEmployee` e
         LEFT JOIN `tabSahayog Branch` sb ON sb.name = e.sahayog_branch
+        LEFT JOIN `tabEmployee` rm ON rm.name = e.reports_to
         {conditions}
         ORDER BY CAST(REGEXP_REPLACE(IFNULL(e.employee_number, e.name), '[^0-9]', '') AS UNSIGNED),
                  IFNULL(e.employee_number, e.name)
