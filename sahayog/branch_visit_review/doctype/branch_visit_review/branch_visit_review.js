@@ -1168,9 +1168,9 @@ function render_checklist(frm, template) {
 								// thead += "<th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>"; // Administration Remark column commented out
 							} else {
 								thead += "<th style='width:240px;'>" + bvr_escape(checklist_label) + "</th><th style='width:240px;'>" + bvr_escape(checklist_remark_label) + "</th>";
-								if (show_bm_input) {
-									thead += "<th style='width:180px;'>BM Observation</th>";
-								}
+								// if (show_bm_input) {
+								// 	thead += "<th style='width:180px;'>BM Observation</th>"; // BM Observation column hidden
+								// }
 								thead += "<th style='width:200px; text-align:center;'>BM Remark</th>";
 							}
 							thead += "<th style='width:180px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead>";
@@ -1226,9 +1226,9 @@ function render_checklist(frm, template) {
 									// html += "<td>" + observation_remark_html + "</td>"; // Administration Remark column commented out
 								} else {
 									html += "<td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
-									if (show_bm_input) {
-										html += "<td>" + admin_input_html + "</td>";
-									}
+									// if (show_bm_input) {
+									// 	html += "<td>" + admin_input_html + "</td>"; // BM Observation column hidden
+									// }
 									html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
 								}
 								html += "<td class='raise-ticket-cell' style='text-align:center;width:180px;white-space:nowrap;'>" + raise_ticket_cell_html(row.parameter_name) + "</td><td style='width:36px;'></td></tr>";
