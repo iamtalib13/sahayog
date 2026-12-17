@@ -1087,6 +1087,18 @@ function render_checklist(frm, template) {
 					? frappe.datetime.get_diff(frappe.datetime.nowdate(), creation_date)
 					: 0;
 				let is_overdue_checklist = days_since_creation > 7;
+				// Shade gets stronger as the number of overdue days grows
+				// (light red after 7 days, deepest red at 35+ days).
+				let overdue_shade_style = function (days) {
+					let overdue_days = Math.max(days - 7, 0);
+					let ratio = Math.min(overdue_days / 28, 1);
+					let mix = function (a, b) {
+						return Math.round(a + (b - a) * ratio);
+					};
+					let bg = "rgb(" + mix(254, 253) + "," + mix(243, 162) + "," + mix(242, 155) + ")";
+					let fg = "rgb(" + mix(180, 145) + "," + mix(35, 13) + "," + mix(24, 20) + ")";
+					return " style='--bvr-overdue-bg: " + bg + "; --bvr-overdue-fg: " + fg + ";'";
+				};
 				let has_observation_or_remark = function (response_row) {
 					if (!response_row) return false;
 					return ["observation", "admin_input", "review"].some(function (field) {
@@ -1192,7 +1204,7 @@ function render_checklist(frm, template) {
 									: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
 								let observation_remark_html = '<textarea rows="1" class="form-control bvr-comment-box observation-remark-input" data-parameter="' + i + '" data-parameter-name="' + bvr_escape(row.parameter_name || "") + '" data-category="' + bvr_escape(row.category || "") + '" placeholder="Enter remark">' + bvr_escape(saved ? (saved.observation || "") : "") + '</textarea>';
 								let row_overdue = is_overdue_checklist && !has_observation_or_remark(saved);
-								html += "<tr" + (row_overdue ? " class='bvr-row-overdue'" : "") + "><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td>";
+								html += "<tr" + (row_overdue ? " class='bvr-row-overdue'" + overdue_shade_style(days_since_creation) : "") + "><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td>";
 								if (is_branch_tab) {
 									html += "<td>" + admin_input_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
 									// html += "<td>" + observation_remark_html + "</td>"; // Administration Remark column commented out
@@ -1261,7 +1273,7 @@ function render_checklist(frm, template) {
 								: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
 							let observation_remark_html = '<textarea rows="1" class="form-control bvr-comment-box observation-remark-input" data-parameter="' + custom_i + '" data-parameter-name="' + bvr_escape(resp.parameter_name || "") + '" data-category="' + bvr_escape(resp.category || "") + '" placeholder="Enter remark">' + bvr_escape(resp.observation || "") + '</textarea>';
 							let custom_overdue = is_overdue_checklist && !has_observation_or_remark(resp);
-							checklist_html += "<tr" + (custom_overdue ? " class='bvr-row-overdue'" : "") + "><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
+							checklist_html += "<tr" + (custom_overdue ? " class='bvr-row-overdue'" + overdue_shade_style(days_since_creation) : "") + "><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
 							}
@@ -1472,8 +1484,8 @@ function render_checklist(frm, template) {
 				.bvr-tabs table tbody tr:last-child td { border-bottom: none; }
 				.bvr-tabs table tbody tr { transition: background 0.15s; }
 				.bvr-tabs table tbody tr:hover { background: #f5f6ff; }
-				.bvr-tabs table tbody tr.bvr-row-overdue td { background: #fde8e8 !important; color: #b42318; }
-				.bvr-tabs table tbody tr.bvr-row-overdue td textarea.form-control { border-color: #f04438; }
+				.bvr-tabs table tbody tr.bvr-row-overdue td { background: var(--bvr-overdue-bg, #fde8e8) !important; color: var(--bvr-overdue-fg, #b42318); }
+				.bvr-tabs table tbody tr.bvr-row-overdue td textarea.form-control { border-color: var(--bvr-overdue-fg, #f04438); }
 				.bvr-tabs table tbody tr.action-row-edit { cursor: pointer; }
 				.bvr-tabs table tbody tr.action-row-edit:hover td { background: #f0f1ff; }
 				.bvr-tabs table tbody tr.action-row-add { cursor: pointer; }
