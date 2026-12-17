@@ -11946,6 +11946,15 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               </option>
             </select>
           </div>
+          <div class="form-group">
+            <label class="form-label">Stock Office</label>
+            <select class="form-input" v-model="dispatchForm.custom_stock_office">
+              <option value="">Select Stock Office</option>
+              <option value="Multistate">Multistate</option>
+              <option value="JLL">JLL</option>
+              <option value="Zonal Office">Zonal Office</option>
+            </select>
+          </div>
           <div
             v-else-if="dispatchForm.items.length > 0"
             style="margin-bottom: 20px"
@@ -15334,6 +15343,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         source_warehouse: "",
         target_warehouse: "",
         stock_entry_type: "Material Issue",
+        custom_stock_office: "",
         items: [],
         loading: false,
         isFromList: false,
@@ -21962,6 +21972,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         const stockEntry = {
           doctype: "Stock Entry",
           stock_entry_type: this.dispatchForm.stock_entry_type,
+          custom_stock_office: this.dispatchForm.custom_stock_office || "",
           company: company,
           from_warehouse: this.dispatchForm.source_warehouse,
           to_warehouse: this.dispatchForm.target_warehouse,
