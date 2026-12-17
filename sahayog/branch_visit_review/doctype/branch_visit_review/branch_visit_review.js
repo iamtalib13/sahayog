@@ -439,7 +439,7 @@ function render_status_flow(frm) {
 	// Visit details in a single line at the bottom.
 	const meta_items = [
 		["Branch", frm.doc.branch],
-		["Branch Code", frm.doc.branch_code],
+		["Branch Name", frm.doc.branch_code],
 		["District", frm.doc.district],
 		["Region", frm.doc.region],
 		["Zone", frm.doc.zone],
