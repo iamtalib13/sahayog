@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.utils import flt, getdate
-from sahayog.api.attendance import get_cycle_bounds, can_override_cycle_lock, is_cycle_locked
+from sahayog.api.attendance import get_cycle_bounds, can_override_cycle_lock, is_cycle_locked, _is_support_supervisor
 
 @frappe.whitelist(allow_guest=False)
 def get_leave_types(employee=None):
@@ -218,11 +218,13 @@ def get_pending_leaves():
     roles = frappe.get_roles(user)
     emp_data = frappe.db.get_value("Employee", {"user_id": user, "status": "Active"}, ["name", "sahayog_branch", "sol_id", "custom_is_support_staff"], as_dict=True)
     
-    # Access Control: Only HR, Branch Manager, Admin, or Support Staff can access
+    # Access Control: Only HR, Branch Manager, Admin, Support Staff, or a
+    # reporting manager (supervisor) of support staff can access
     is_authorized_manager = any(r in roles for r in ["HR Manager", "HR User", "Branch Manager", "Administrator"])
     is_support_staff = emp_data.custom_is_support_staff if emp_data else False
-    
-    if not (is_authorized_manager or is_support_staff):
+    is_supervisor = _is_support_supervisor(emp_data.name if emp_data else None)
+
+    if not (is_authorized_manager or is_support_staff or is_supervisor):
         frappe.throw(_("Access denied. This portal is only for support staff and authorized managers."), frappe.PermissionError)
 
     # Base filters for all employees in scope
