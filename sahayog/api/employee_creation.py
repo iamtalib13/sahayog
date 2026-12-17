@@ -4,6 +4,8 @@ from frappe import _
 HR_ROLES = ("HR Manager", "HR User", "Administrator")
 REQUEST_ROLES = ("Branch Manager", "HR Manager", "HR User", "Administrator")
 
+from sahayog.api.attendance import _is_support_supervisor
+
 
 def format_branch_display(sol_id, branch_name):
     """Return a cleaned display name for a branch without changing the stored sol_id.
@@ -88,7 +90,8 @@ def create_request(
 ):
     """Portal: Branch Manager submits an employee creation request for HR approval."""
     roles = frappe.get_roles(frappe.session.user)
-    if not any(r in roles for r in REQUEST_ROLES):
+    _sup_emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
+    if not any(r in roles for r in REQUEST_ROLES) and not _is_support_supervisor(_sup_emp):
         frappe.throw(_("Not authorized"), frappe.PermissionError)
 
     if not (employee_name and gender and date_of_birth and date_of_joining):

@@ -3957,6 +3957,12 @@
       function isBranchManager() {
         return userRoles.includes("Branch Manager");
       }
+      // Reporting manager of support staff (no Branch Manager role):
+      // treated as manager for attendance/leave of direct reports.
+      let isSupervisorUser = false;
+      function isManager() {
+        return isBranchManager() || isSupervisorUser;
+      }
       function openDashboardDrawer() {
         document.getElementById("dashboardDrawer").classList.add("open");
         document.getElementById("drawerOverlay").classList.add("show");
@@ -5178,7 +5184,7 @@
       }
 
       async function updatePendingBadges() {
-        if (!isHR() && !isBranchManager()) return;
+        if (!isHR() && !isManager()) return;
         const leaves = await callAPI("get_pending_leaves", {}, "leave");
         const corr = await callAPI(
           "get_pending_attendance_corrections",
@@ -5227,7 +5233,7 @@
               "payroll",
               "emp_creation",
             ]
-          : isBranchManager()
+          : isManager()
             ? ["attendance", "leave", "corrections"]
             : ["attendance"];
         const fallback = isHR() ? "hr_dashboard" : "attendance";
@@ -5239,7 +5245,7 @@
         if (
           (tab === "leave" || tab === "corrections") &&
           !isHR() &&
-          !isBranchManager()
+          !isManager()
         ) {
           showToast("You are not authorized to access this tab.");
           return;
@@ -5292,14 +5298,18 @@
         if (dirCardHead) dirCardHead.style.display = "none";
 
         // Calendar Visibility Logic for HR
-        if (isHR() || isBranchManager()) {
+        if (isHR() || isManager()) {
           if (btnCreateEmployee)
             btnCreateEmployee.style.display =
-              tab === "attendance" ? "inline-block" : "none";
+              tab === "attendance" && (isHR() || isManager())
+                ? "inline-block"
+                : "none";
           const btnExitEmployee = document.getElementById("btnExitEmployee");
           if (btnExitEmployee)
             btnExitEmployee.style.display =
-              tab === "attendance" ? "inline-block" : "none";
+              tab === "attendance" && isManager()
+                ? "inline-block"
+                : "none";
           const btnImportEmployees =
             document.getElementById("btnImportEmployees");
           const btnFixDuplicateCodes = document.getElementById(
@@ -5330,8 +5340,8 @@
           }
         }
 
-        // Branch Manager: Exit button visibility
-        if (isBranchManager()) {
+        // Branch Manager / reporting manager: Exit button visibility
+        if (isManager()) {
           const btnExitEmployee = document.getElementById("btnExitEmployee");
           if (btnExitEmployee)
             btnExitEmployee.style.display =
@@ -5358,10 +5368,10 @@
           const empStatusFilters = document.getElementById("empStatusFilters");
           if (empStatusFilters) {
             empStatusFilters.style.display =
-              isHR() || isBranchManager() ? "flex" : "none";
+              isHR() || isManager() ? "flex" : "none";
             // Reset to Active when switching to attendance tab
             if (
-              (isHR() || isBranchManager()) &&
+              (isHR() || isManager()) &&
               employeeStatusFilter !== "Active"
             ) {
               employeeStatusFilter = "Active";
@@ -5758,6 +5768,7 @@
 
         if (data && data.team) {
           userRoles = data.roles || [];
+          isSupervisorUser = !!data.is_supervisor;
           allowHrToMarkAttendance = !!data.allow_hr_to_mark_attendance;
           cycleLockEnd = data.cycle_lock_end || "";
           staff = data.team.map((s, idx) => ({
@@ -5878,13 +5889,15 @@
           }
           populateAllFilters();
           updatePendingBadges();
-        } else if (isBranchManager()) {
+        } else if (isManager()) {
           isFirstLoad = false;
           if (attendanceTab) attendanceTab.textContent = "👥 Staff Directory";
           if (btnApplyLeave) btnApplyLeave.style.display = "inline-block";
           if (btnCreateEmployee)
             btnCreateEmployee.style.display =
-              currentTab === "attendance" ? "inline-block" : "none";
+              currentTab === "attendance" && isManager()
+                ? "inline-block"
+                : "none";
           if (leaveTab) {
             leaveTab.style.display = "flex";
             leaveTab.textContent = "📝 Leave Requests";
@@ -5898,7 +5911,9 @@
           const btnExitEmployee = document.getElementById("btnExitEmployee");
           if (btnExitEmployee)
             btnExitEmployee.style.display =
-              currentTab === "attendance" ? "inline-block" : "none";
+              currentTab === "attendance" && isManager()
+                ? "inline-block"
+                : "none";
           const empStatusFilters = document.getElementById("empStatusFilters");
           if (empStatusFilters) {
             empStatusFilters.style.display =
@@ -6684,7 +6699,7 @@
               extraInfo += `<div style="font-size:10px;color:var(--muted);margin-top:1px;">Reason: ${reason}</div>`;
             if (isHR()) {
               actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
-            } else if (isBranchManager()) {
+            } else if (isManager()) {
               actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
             }
           } else {
@@ -6718,7 +6733,7 @@
                 actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
               }
             } else {
-              const canManage = isBranchManager() || s.is_self;
+              const canManage = isManager() || s.is_self;
               if (canManage) {
                 if (status === "On Leave" || status === "Half Day") {
                   actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
@@ -6745,7 +6760,7 @@
           const checkboxHtml =
             !isLeft &&
             ((isHR() && allowHrToMarkAttendance) ||
-              (!isHR() && isBranchManager()))
+              (!isHR() && isManager()))
               ? `<input type="checkbox" class="emp-cb" ${isChecked ? "checked" : ""} onclick="event.stopPropagation();toggleEmpSelect('${s.name}',this)">`
               : "";
 
@@ -7355,7 +7370,7 @@
         const attendanceControls =
           document.getElementById("attendanceControls");
         const searchBoxWrap = document.getElementById("searchBoxWrap");
-        const isMgr = isBranchManager();
+        const isMgr = isManager();
         const isHrUser = isHR();
 
         if (attendanceControls) {
