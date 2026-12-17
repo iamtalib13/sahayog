@@ -475,7 +475,7 @@ function render_status_flow(frm) {
 	]);
 
 	if ((frm.doc.status || "") === "Pending from BM") {
-		const pencil = "<span class='bvr-edit-visit-details' title='Show visit details' style='flex:0 0 auto;margin-left:auto;cursor:pointer;color:#5e64ff;font-size:14px;'>&#9998;</span>";
+		const pencil = "<span class='bvr-edit-visit-details' title='Show visit details' style='flex:0 0 auto;margin-left:auto;cursor:pointer;color:#5e64ff;font-size:12px;font-weight:600;white-space:nowrap;'>&#9998; view visiting detail</span>";
 		const closing_index = visit_details_line.lastIndexOf("</div>");
 		visit_details_line =
 			visit_details_line.slice(0, closing_index) + pencil + visit_details_line.slice(closing_index);
