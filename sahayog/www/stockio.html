@@ -8845,13 +8845,13 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             <!-- Accounting: Stationery Accounting report data -->
             <div v-else-if="branchExpenseMode === 'accounting'" style="overflow-x: auto;">
               <div v-if="stationeryAccountingLoading" style="color: var(--text-muted); padding: 20px;">Loading...</div>
-              <table v-else class="items-table" style="width: 100%; min-width: 1200px;">
+              <table v-else class="items-table" style="width: max-content; min-width: 100%; table-layout: auto;">
                 <thead>
                   <tr>
                     <th
                       v-for="col in stationeryAccountingColumns"
                       :key="col.fieldname"
-                      style="padding: 10px 12px; white-space: nowrap;"
+                      style="padding: 10px 12px; white-space: nowrap; vertical-align: top;"
                     >
                       [[ col.label ]]
                     </th>
@@ -8862,7 +8862,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                     <td
                       v-for="col in stationeryAccountingColumns"
                       :key="col.fieldname"
-                      style="padding: 10px 12px; white-space: nowrap;"
+                      style="padding: 10px 12px; white-space: nowrap; vertical-align: top;"
                     >
                       [[ formatReportCell(row, col) ]]
                     </td>
