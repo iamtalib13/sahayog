@@ -1128,7 +1128,7 @@ function render_checklist(frm, template) {
 							? frappe.utils.get_form_link("Sahayog Ticket", linked.sahayog_ticket)
 							: "/app/sahayog-ticket/" + encodeURIComponent(linked.sahayog_ticket);
 						let status_suffix = linked.status ? " (" + bvr_escape(linked.status) + ")" : "";
-						return "<a class='raise-ticket-link' data-ticket='" + bvr_escape(linked.sahayog_ticket) + "' href='" + tlink + "' target='_blank' title='Sahayog Ticket'>" + bvr_escape(linked.sahayog_ticket) + status_suffix + "</a>";
+						return "<a class='raise-ticket-link' data-ticket='" + bvr_escape(linked.sahayog_ticket) + "' href='" + tlink + "' target='_blank' title='Sahayog Ticket' style='white-space:nowrap;'>" + bvr_escape(linked.sahayog_ticket) + status_suffix + "</a>";
 					}
 
 					function build_checklist_section(items_subset, is_branch_tab) {
@@ -1173,7 +1173,7 @@ function render_checklist(frm, template) {
 								}
 								thead += "<th style='width:200px; text-align:center;'>BM Remark</th>";
 							}
-							thead += "<th style='width:100px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead>";
+							thead += "<th style='width:180px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead>";
 							html += "<table class='category-table' data-category='" + safe_cat + "'>" + thead + "<tbody>";
 							grouped[cat].forEach(function (row) {
 								let i = row._idx;
@@ -1231,7 +1231,7 @@ function render_checklist(frm, template) {
 									}
 									html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
 								}
-								html += "<td class='raise-ticket-cell' style='text-align:center;width:100px;'>" + raise_ticket_cell_html(row.parameter_name) + "</td><td style='width:36px;'></td></tr>";
+								html += "<td class='raise-ticket-cell' style='text-align:center;width:180px;white-space:nowrap;'>" + raise_ticket_cell_html(row.parameter_name) + "</td><td style='width:36px;'></td></tr>";
 								sr++;
 							});
 							html += "</tbody></table>";
@@ -1270,7 +1270,7 @@ function render_checklist(frm, template) {
 						if (show_bm_input) {
 							additional_thead += "<th style='width:180px;'>BM Observation</th>";
 						}
-						additional_thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:100px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead><tbody>";
+						additional_thead += "<th style='width:200px; text-align:center;'>BM Remark</th><th style='width:180px; text-align:center;'>Raise Ticket</th><th style='width:36px;'></th></tr></thead><tbody>";
 						checklist_html += additional_thead;
 						custom_items.forEach(function (resp) {
 							let custom_i = all_items.length;
@@ -1293,7 +1293,7 @@ function render_checklist(frm, template) {
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
 							}
-							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:100px;'>" + raise_ticket_cell_html(resp.parameter_name) + "</td><td style='width:36px;'></td></tr>";
+							checklist_html += "<td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td><td class='raise-ticket-cell' style='text-align:center;width:180px;white-space:nowrap;'>" + raise_ticket_cell_html(resp.parameter_name) + "</td><td style='width:36px;'></td></tr>";
 							sr++;
 							all_items.push(resp);
 						});
