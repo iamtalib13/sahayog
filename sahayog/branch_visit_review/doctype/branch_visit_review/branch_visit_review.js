@@ -1080,6 +1080,19 @@ function render_checklist(frm, template) {
 				let checklist_html = "";
 				let branch_checklist_html = "";
 				let show_bm_input = (frm.doc.status || "Draft") !== "Draft";
+				// Rows with no observation/remark stay red once the record is
+				// more than 7 days old.
+				let creation_date = (frm.doc.creation || "").toString().split(" ")[0];
+				let days_since_creation = creation_date
+					? frappe.datetime.get_diff(frappe.datetime.nowdate(), creation_date)
+					: 0;
+				let is_overdue_checklist = days_since_creation > 7;
+				let has_observation_or_remark = function (response_row) {
+					if (!response_row) return false;
+					return ["observation", "admin_input", "review"].some(function (field) {
+						return ((response_row[field] || "") + "").trim() !== "";
+					});
+				};
 
 
 					let has_branch_items = all_items.some(function (row) {
@@ -1178,7 +1191,8 @@ function render_checklist(frm, template) {
 									? '<textarea rows="1" class="form-control bvr-comment-box admin-input" data-parameter="' + i + '" placeholder="Enter BM input">' + bvr_escape(saved_admin_input) + '</textarea>'
 									: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
 								let observation_remark_html = '<textarea rows="1" class="form-control bvr-comment-box observation-remark-input" data-parameter="' + i + '" data-parameter-name="' + bvr_escape(row.parameter_name || "") + '" data-category="' + bvr_escape(row.category || "") + '" placeholder="Enter remark">' + bvr_escape(saved ? (saved.observation || "") : "") + '</textarea>';
-								html += "<tr><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td>";
+								let row_overdue = is_overdue_checklist && !has_observation_or_remark(saved);
+								html += "<tr" + (row_overdue ? " class='bvr-row-overdue'" : "") + "><td>" + sr + "</td><td>" + (row.parameter_name || "") + "</td>";
 								if (is_branch_tab) {
 									html += "<td>" + admin_input_html + "</td><td class='review-cell' style='text-align:center;width:200px;'>" + review_cell_html + "</td>";
 									// html += "<td>" + observation_remark_html + "</td>"; // Administration Remark column commented out
@@ -1246,7 +1260,8 @@ function render_checklist(frm, template) {
 								? '<textarea rows="1" class="form-control bvr-comment-box admin-input" data-parameter="' + custom_i + '" placeholder="Enter BM input">' + bvr_escape(saved_admin_input) + '</textarea>'
 								: '<span class="admin-input-readonly">' + bvr_escape(saved_admin_input || "-") + '</span>';
 							let observation_remark_html = '<textarea rows="1" class="form-control bvr-comment-box observation-remark-input" data-parameter="' + custom_i + '" data-parameter-name="' + bvr_escape(resp.parameter_name || "") + '" data-category="' + bvr_escape(resp.category || "") + '" placeholder="Enter remark">' + bvr_escape(resp.observation || "") + '</textarea>';
-							checklist_html += "<tr><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
+							let custom_overdue = is_overdue_checklist && !has_observation_or_remark(resp);
+							checklist_html += "<tr" + (custom_overdue ? " class='bvr-row-overdue'" : "") + "><td>" + sr + "</td><td>" + (resp.parameter_name || "") + "</td><td>" + response_html + "</td><td>" + observation_remark_html + "</td>";
 							if (show_bm_input) {
 								checklist_html += "<td>" + admin_input_html + "</td>";
 							}
@@ -1457,6 +1472,8 @@ function render_checklist(frm, template) {
 				.bvr-tabs table tbody tr:last-child td { border-bottom: none; }
 				.bvr-tabs table tbody tr { transition: background 0.15s; }
 				.bvr-tabs table tbody tr:hover { background: #f5f6ff; }
+				.bvr-tabs table tbody tr.bvr-row-overdue td { background: #fde8e8 !important; color: #b42318; }
+				.bvr-tabs table tbody tr.bvr-row-overdue td textarea.form-control { border-color: #f04438; }
 				.bvr-tabs table tbody tr.action-row-edit { cursor: pointer; }
 				.bvr-tabs table tbody tr.action-row-edit:hover td { background: #f0f1ff; }
 				.bvr-tabs table tbody tr.action-row-add { cursor: pointer; }
