@@ -8788,6 +8788,12 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                     ? 'padding: 6px 14px; border: none; border-radius: 6px; background: #369696; color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;'
                     : 'padding: 6px 14px; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.82rem; cursor: pointer;'"
                 >Transfer</button>
+                <button
+                  @click="branchExpenseMode = 'accounting'"
+                  :style="branchExpenseMode === 'accounting'
+                    ? 'padding: 6px 14px; border: none; border-radius: 6px; background: #369696; color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;'
+                    : 'padding: 6px 14px; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.82rem; cursor: pointer;'"
+                >Accounting</button>
               </div>
               <div style="display: flex; gap: 4px; background: var(--bg-primary); padding: 3px; border-radius: 8px; border: 1px solid var(--border-color);">
                 <button
@@ -8828,8 +8834,11 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               <template v-else-if="branchExpenseMode === 'purchased'">
                 Purchased = value of material received at the branch (Purchase Receipt). Click any row for the full breakdown.
               </template>
-              <template v-else>
+              <template v-else-if="branchExpenseMode === 'transfer'">
                 Transfer = Material Transfer sent out from the branch to another warehouse/SOL. Click any row for the full breakdown.
+              </template>
+              <template v-else>
+                Accounting = Opening, Purchased, Transfer In, Used, Transfer Out and Closing stock per branch. Click any row for the full breakdown.
               </template>
             </div>
             <div v-if="branchExpenseLoading" style="color: var(--text-muted); padding: 20px;">Loading...</div>
@@ -8839,9 +8848,19 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                   <tr>
                     <th style="padding: 10px 12px;">Branch</th>
                     <th style="padding: 10px 12px;">SOL ID</th>
-                    <th style="padding: 10px 12px;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ m ]]</th>
-                    <th style="padding: 10px 12px; text-align: right;">[[ branchExpenseMode === 'transfer' ? 'Transfer Out (Total)' : 'Used (Total)' ]]</th>
-                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'transfer'">Purchased (Total)</th>
+                    <template v-if="branchExpenseMode === 'accounting'">
+                      <th style="padding: 10px 12px; text-align: right;">Opening</th>
+                      <th style="padding: 10px 12px; text-align: right;">Purchased</th>
+                      <th style="padding: 10px 12px; text-align: right;">Transfer In</th>
+                      <th style="padding: 10px 12px; text-align: right;">Used</th>
+                      <th style="padding: 10px 12px; text-align: right;">Transfer Out</th>
+                      <th style="padding: 10px 12px; text-align: right;">Closing</th>
+                    </template>
+                    <template v-else>
+                      <th style="padding: 10px 12px;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ m ]]</th>
+                      <th style="padding: 10px 12px; text-align: right;">[[ branchExpenseMode === 'transfer' ? 'Transfer Out (Total)' : 'Used (Total)' ]]</th>
+                      <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'transfer'">Purchased (Total)</th>
+                    </template>
                     <th style="padding: 10px 12px; text-align: center;">Unused Requested</th>
                     <th style="padding: 10px 12px; text-align: center;">Download</th>
                   </tr>
@@ -8850,9 +8869,19 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                   <tr v-for="b in filteredBranchExpenseRows()" :key="b.sol_id" style="cursor: pointer;" @click="openBranchDetail(b.sol_id)" title="Click for breakdown">
                     <td style="padding: 10px 12px; font-weight: 700;">[[ b.branch ]]</td>
                     <td style="padding: 10px 12px;">[[ b.sol_id ]]</td>
-                    <td style="padding: 10px 12px; text-align: right; white-space: nowrap;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ fmtBranchOpeningClosing(b, m) ]]</td>
-                    <td style="padding: 10px 12px; text-align: right; font-weight: 700;">[[ fmtBranchUsedTotal(b) ]]</td>
-                    <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'transfer'">[[ fmtBranchPurchasedTotal(b) ]]</td>
+                    <template v-if="branchExpenseMode === 'accounting'">
+                      <td style="padding: 10px 12px; text-align: right;">[[ fmtBranchAccounting(b, 'opening') ]]</td>
+                      <td style="padding: 10px 12px; text-align: right;">[[ fmtBranchAccounting(b, 'purchased') ]]</td>
+                      <td style="padding: 10px 12px; text-align: right;">[[ fmtBranchAccounting(b, 'transfer_in') ]]</td>
+                      <td style="padding: 10px 12px; text-align: right;">[[ fmtBranchAccounting(b, 'used') ]]</td>
+                      <td style="padding: 10px 12px; text-align: right;">[[ fmtBranchAccounting(b, 'transfer_out') ]]</td>
+                      <td style="padding: 10px 12px; text-align: right; font-weight: 700;">[[ fmtBranchAccounting(b, 'closing') ]]</td>
+                    </template>
+                    <template v-else>
+                      <td style="padding: 10px 12px; text-align: right; white-space: nowrap;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ fmtBranchOpeningClosing(b, m) ]]</td>
+                      <td style="padding: 10px 12px; text-align: right; font-weight: 700;">[[ fmtBranchUsedTotal(b) ]]</td>
+                      <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'transfer'">[[ fmtBranchPurchasedTotal(b) ]]</td>
+                    </template>
                     <td style="padding: 10px 12px; text-align: center;">[[ b.unused_requested ]]</td>
                     <td style="padding: 10px 12px; text-align: center;">
                       <button
@@ -19411,6 +19440,31 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           return this.fmtNumber((isQty ? row.monthly_expense_qty : row.monthly_expense || {})[this.branchExpenseMonth]);
         }
         return this.fmtNumber(isQty ? row.used_total_qty : row.used_total);
+      },
+      fmtBranchAccounting(row, type) {
+        const isQty = this.branchExpenseValueMode === "qty";
+        const suffix = isQty ? "_qty" : "";
+        const monthMapKeys = {
+          opening: "monthly_opening",
+          purchased: "monthly_purchased",
+          transfer_in: "monthly_transfers_in",
+          used: "monthly_expense",
+          transfer_out: "monthly_transfers_out",
+          closing: "monthly_closing",
+        };
+        const totalKeys = {
+          opening: "opening_total",
+          purchased: "purchased_total",
+          transfer_in: "transfers_in_total",
+          used: "used_total",
+          transfer_out: "transfers_out_total",
+          closing: "closing_total",
+        };
+        if (this.branchExpenseMonth) {
+          const map = row[monthMapKeys[type] + suffix] || {};
+          return this.fmtNumber(map[this.branchExpenseMonth]);
+        }
+        return this.fmtNumber(row[totalKeys[type] + suffix]);
       },
       fmtBranchPurchasedTotal(row) {
         const isQty = this.branchExpenseValueMode === "qty";
