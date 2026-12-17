@@ -65,7 +65,7 @@
    "fetch_from": "branch.branch",
    "fieldname": "branch_code",
    "fieldtype": "Data",
-   "label": "Branch Code"
+   "label": "Branch Name"
   },
   {
    "fetch_from": "branch.district",
