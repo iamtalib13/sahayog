@@ -230,6 +230,9 @@ def get_bootstrap():
 			total = raw.get("", 0)
 			eff = {"JLL": total, "Retail Branch Banking": total}
 		b["head_count_by_division"] = eff
+	for b in branches:
+		b["zone"] = canon_geo(b.get("zone"))
+		b["region"] = canon_geo(b.get("region"))
 
 	return {
 		"divisions": division_choices(),
