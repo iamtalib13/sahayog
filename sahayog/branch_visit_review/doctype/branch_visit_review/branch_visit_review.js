@@ -436,22 +436,40 @@ function render_status_flow(frm) {
 	});
 	html += "</div>";
 
-	// Visit details in a single line at the bottom.
-	const meta_items = [
+	// Visit details in single lines at the bottom.
+	const render_meta_line = function (items) {
+		let line = "<div class='bvr-status-flow-meta' style='display:flex;align-items:center;gap:16px;width:100%;padding:8px 12px;background:#f8f9fb;border:1px solid #e6e9ef;border-radius:8px;margin-bottom:10px;font-size:12px;white-space:nowrap;overflow-x:auto;'>";
+		items.forEach(function (entry) {
+			const label = entry[0];
+			const value = entry[1] ? frappe.utils.escape_html(String(entry[1])) : "-";
+			line += "<span style='flex:0 0 auto;'><span style='color:#667085;font-weight:500;'>" + label + ":</span> <span style='color:#16181d;font-weight:600;'>" + value + "</span></span>";
+		});
+		line += "</div>";
+		return line;
+	};
+
+	const visited_by_display = frm.doc.visited_by
+		? (frm.doc.visitor_name ? frm.doc.visitor_name + " (" + frm.doc.visited_by + ")" : frm.doc.visited_by)
+		: "";
+
+	html += render_meta_line([
 		["Branch code", frm.doc.branch],
 		["Branch Name", frm.doc.branch_code],
 		["District", frm.doc.district],
 		["Region", frm.doc.region],
 		["Zone", frm.doc.zone],
 		["Branch is", frm.doc.branch_is],
-	];
-	html += "<div class='bvr-status-flow-meta' style='display:flex;align-items:center;gap:16px;width:100%;padding:8px 12px;background:#f8f9fb;border:1px solid #e6e9ef;border-radius:8px;margin-bottom:10px;font-size:12px;white-space:nowrap;overflow-x:auto;'>";
-	meta_items.forEach(function (entry) {
-		const label = entry[0];
-		const value = entry[1] ? frappe.utils.escape_html(String(entry[1])) : "-";
-		html += "<span style='flex:0 0 auto;'><span style='color:#667085;font-weight:500;'>" + label + ":</span> <span style='color:#16181d;font-weight:600;'>" + value + "</span></span>";
-	});
-	html += "</div>";
+	]);
+
+	html += render_meta_line([
+		["Visit Date", frm.doc.visit_date],
+		["Visited By", visited_by_display],
+		["Department", frm.doc.department],
+		["Status", frm.doc.status],
+		["Branch Head", frm.doc.branch_head],
+		["Visit Duration", frm.doc.visit_duration],
+		["Checklist Template", frm.doc.template],
+	]);
 
 	field.$wrapper.html(html);
 }
