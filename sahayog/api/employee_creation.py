@@ -137,12 +137,14 @@ def create_request(
     if not user_emp:
         frappe.throw(_("No Employee record linked to your user account."))
 
-    # A Branch Manager can only request for their own branch.
-    is_hr = any(r in roles for r in ("HR Manager", "Administrator"))
-    if not is_hr:
-        branch = user_emp.sahayog_branch or branch
+    # Branch defaults to the requester's own branch but stays editable in
+    # the request dialog; HR approval still gates employee creation.
+    if not branch:
+        branch = user_emp.sahayog_branch
     if not branch:
         frappe.throw(_("Branch is required."))
+    if not frappe.db.exists("Sahayog Branch", branch):
+        frappe.throw(_("Invalid branch."))
 
     doc = frappe.get_doc(
         {
