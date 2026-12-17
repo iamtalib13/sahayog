@@ -1158,7 +1158,7 @@ function render_checklist(frm, template) {
 								}
 							});
 							let category_count_label = category_filled + "/" + grouped[cat].length;
-							html += "<div class='category-header'><h5>" + cat + " <span class='bvr-category-count' style='font-size:11px;font-weight:700;color:#5e64ff;margin-left:6px;'>(" + category_count_label + ")</span></h5><button class='bvr-btn-add add-category-row' data-category='" + safe_cat + "' title='Add new row'>+</button></div>";
+							html += "<div class='category-header'><h5 class='bvr-category-collapse' style='cursor:pointer;display:flex;align-items:center;gap:6px;'><span class='bvr-cat-caret' style='font-size:11px;line-height:1;'>&#9662;</span>" + cat + " <span class='bvr-category-count' style='font-size:11px;font-weight:700;color:#5e64ff;margin-left:6px;'>(" + category_count_label + ")</span></h5><button class='bvr-btn-add add-category-row' data-category='" + safe_cat + "' title='Add new row'>+</button></div>";
 							let checklist_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Observation" : "Observation");
 							let checklist_remark_label = (bvr_checklist_department_name(frm.doc.department) ? bvr_checklist_department_name(frm.doc.department) + " Remark" : "Remark");
 							if (is_branch_tab) checklist_remark_label = "Administration Remark";
@@ -1577,6 +1577,20 @@ function render_checklist(frm, template) {
 			frm.fields_dict.checklist.$wrapper.prepend(style);
 
 				let template_items = all_items.slice();
+
+			// Clicking a category title collapses/expands its checklist table.
+			frm.fields_dict.checklist.$wrapper
+				.off("click.bvr-cat-collapse")
+				.on("click.bvr-cat-collapse", ".bvr-category-collapse", function () {
+					let $header = $(this).closest(".category-header");
+					let $table = $header.next("table.category-table");
+					if (!$table.length) return;
+					// Use the table's own display (not :visible) so a hidden
+					// parent tab doesn't flip the collapse state.
+					let will_hide = $table.css("display") !== "none";
+					$table.toggle(!will_hide);
+					$(this).find(".bvr-cat-caret").html(will_hide ? "&#9656;" : "&#9662;");
+				});
 
 			let tab_map = {
 				".tab-review": ".tab-content-review",
