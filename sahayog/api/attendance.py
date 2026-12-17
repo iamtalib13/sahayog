@@ -24,6 +24,20 @@ def can_override_cycle_lock():
     return bool(set(roles) & {"Administrator", "System Manager", "HR Manager"})
 
 
+def _is_support_supervisor(employee_name):
+    """True if this employee is the reporting manager (reports_to) of any
+    support-staff employee.
+
+    Client definition: the person support staff report to is their branch
+    manager for portal attendance/leave management, even without the
+    "Branch Manager" role.
+    """
+    if not employee_name:
+        return False
+    return bool(frappe.db.exists(
+        "Employee", {"reports_to": employee_name, "custom_is_support_staff": 1}))
+
+
 def is_cycle_locked(date):
     """True if `date` falls in a manually locked attendance cycle.
 
@@ -121,11 +135,13 @@ def get_team_attendance_data(employee_status="Active"):
     roles = frappe.get_roles(user)
     manager = frappe.db.get_value("Employee", {"user_id": user}, ["name", "employee_name", "sahayog_branch", "sol_id", "custom_is_support_staff"], as_dict=True)
     
-    # Access Control: Only HR, Branch Manager, Admin, or Support Staff can access
+    # Access Control: Only HR, Branch Manager, Admin, Support Staff, or a
+    # reporting manager (supervisor) of support staff can access
     is_authorized_manager = any(r in roles for r in ["HR Manager", "HR User", "Branch Manager", "Administrator"])
     is_support_staff = manager.custom_is_support_staff if manager else False
-    
-    if not (is_authorized_manager or is_support_staff):
+    is_supervisor = _is_support_supervisor(manager.name if manager else None)
+
+    if not (is_authorized_manager or is_support_staff or is_supervisor):
         frappe.throw(_("Access denied. This portal is only for support staff and authorized managers."), frappe.PermissionError)
 
     if not manager and user != "Administrator":
@@ -180,6 +196,29 @@ def get_team_attendance_data(employee_status="Active"):
             filters = {**base_branch_filter, "status": "Left"}
         else:
             filters = {**base_branch_filter, "status": employee_status}
+    elif is_supervisor:
+        # Reporting manager without Branch Manager role: direct reports only
+        base_reports_filter = {"reports_to": manager.name, "user_id": ["!=", user], "custom_is_support_staff": 1}
+        count_result = frappe.db.sql("""
+            SELECT
+                SUM(CASE WHEN status = 'Active' THEN 1 ELSE 0 END) as active,
+                SUM(CASE WHEN status = 'Left' THEN 1 ELSE 0 END) as left_count,
+                COUNT(*) as all_count
+            FROM `tabEmployee`
+            WHERE (user_id != %s OR user_id IS NULL) AND custom_is_support_staff = 1 AND reports_to = %s
+        """, (user, manager.name), as_dict=True)
+        if count_result:
+            status_counts = {
+                "Active": count_result[0].active,
+                "Left": count_result[0].left_count,
+                "All": count_result[0].all_count,
+            }
+        if employee_status == "all":
+            filters = base_reports_filter
+        elif employee_status == "Left":
+            filters = {**base_reports_filter, "status": "Left"}
+        else:
+            filters = {**base_reports_filter, "status": employee_status}
     else:
         # Regular employees only manage themselves
         filters = {"name": manager.name} if manager else {"user_id": user}
@@ -305,6 +344,7 @@ def get_team_attendance_data(employee_status="Active"):
         },
         "current_user": manager,
         "roles": roles,
+        "is_supervisor": bool(is_supervisor),
         "status_counts": status_counts,
         "allow_hr_to_mark_attendance": allow_hr_to_mark,
         "cycle_lock_end": str(cycle_lock_end)
@@ -745,9 +785,11 @@ def get_pending_attendance_corrections():
 
     # If not Admin or HR, filter by branch staff
     if "HR Manager" not in roles and "HR User" not in roles and "Administrator" not in roles:
-        if "Branch Manager" in roles and emp_data:
+        is_bm = "Branch Manager" in roles
+        is_sup = bool(emp_data) and _is_support_supervisor(emp_data.name)
+        if (is_bm or is_sup) and emp_data:
             branch_id = emp_data.sahayog_branch or emp_data.sol_id
-            if branch_id:
+            if is_bm and branch_id:
                 # Get all employees in the branch
                 branch_staff = frappe.get_all("Employee", filters={"sahayog_branch": branch_id, "custom_is_support_staff": 1}, fields=["name"])
                 staff_names = [s.name for s in branch_staff]
@@ -813,9 +855,12 @@ def cancel_attendance_correction(employee, attendance_date):
 
     user = frappe.session.user
     roles = frappe.get_roles(user)
+    mgr_emp = frappe.db.get_value("Employee", {"user_id": user}, "name")
+    is_supervisor = bool(mgr_emp) and frappe.db.exists(
+        "Employee", {"name": doc.employee, "reports_to": mgr_emp})
     is_authorized = any(
         r in roles for r in ["HR Manager", "HR User", "Branch Manager", "Administrator"]
-    )
+    ) or is_supervisor
 
     if doc.requested_by != user and not is_authorized:
         frappe.throw(
