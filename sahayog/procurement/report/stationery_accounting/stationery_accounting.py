@@ -8,7 +8,7 @@ import frappe
 # the Loss in Transit Stock Entry link.
 REPORT_COLUMNS = [
 	("name", "Stock Entry"),
-	("custom_material_request", "EMR Name"),
+	("custom_material_request", "Request ID"),
 	("posting_date", "Posting Date"),
 	("posting_time", "Posting Time"),
 	("custom_loss_in_transit_stock_entry", "Loss in Transit Stock Entry"),
