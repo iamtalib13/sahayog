@@ -3290,14 +3290,6 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               <!-- Attachment Section (half) -->
               <div style="flex: 1; min-width: 280px; padding: 14px; background: rgba(100, 116, 139, 0.02); border-radius: 10px; border: 1px dashed var(--border-color); display: flex; align-items: center; gap: 12px; min-width: 0;">
                 <label class="form-label" style="font-size: 0.85rem !important; margin-bottom: 0 !important; white-space: nowrap;">Attachment:</label>
-                <label
-                  for="inwardAttachmentInput"
-                  class="btn-create-inline"
-                  style="width: 32px; height: 32px; min-width: 32px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0;"
-                  title="Add Attachment"
-                >
-                  <i class="fas fa-plus"></i>
-                </label>
                 <input
                   id="inwardAttachmentInput"
                   type="file"
@@ -3313,6 +3305,14 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                   [[ inwardAttachmentName ]]
                 </span>
                 <span v-else style="color: var(--text-muted); font-size: 0.85rem;">No file selected</span>
+                <label
+                  for="inwardAttachmentInput"
+                  class="btn-create-inline"
+                  style="width: 32px; height: 32px; min-width: 32px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0 0 0 auto;"
+                  title="Add Attachment"
+                >
+                  <i class="fas fa-plus"></i>
+                </label>
               </div>
             </div>
 
