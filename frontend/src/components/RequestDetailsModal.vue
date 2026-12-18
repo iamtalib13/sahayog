@@ -60,7 +60,7 @@ onBeforeUnmount(() => {
       size="sm"
       @update:open="$emit('update:open', $event)"
     >
-      <TravelDetailsPanel :request="request" plain @close="close" />
+      <TravelDetailsPanel :request="request" plain bounded @close="close" />
     </Dialog>
   </div>
 
