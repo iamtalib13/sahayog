@@ -12016,35 +12016,38 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                 <option value="Zonal Office">Zonal Office</option>
               </select>
             </div>
-          </div>
-          <div
-            v-show="dispatchForm.mode !== 'receive'"
-            style="display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; background: rgba(100, 116, 139, 0.02); border-radius: 10px; border: 1px dashed var(--border-color);"
-          >
-            <label class="form-label" style="margin-bottom: 0; white-space: nowrap;">Attachment:</label>
-            <input
-              id="dispatchAttachmentInput"
-              type="file"
-              style="display: none;"
-              @change="onDispatchAttachmentChange"
-            />
-            <span
-              v-if="dispatchAttachmentName"
-              style="cursor: pointer; color: #369696; font-weight: 600; text-decoration: underline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;"
-              :title="dispatchAttachmentName"
-              @click="openDispatchAttachment()"
+            <div
+              v-show="dispatchForm.mode !== 'receive'"
+              class="form-group"
+              style="flex: 1; margin-bottom: 0;"
             >
-              [[ dispatchAttachmentName ]]
-            </span>
-            <span v-else style="color: var(--text-muted); font-size: 0.85rem;">No file selected</span>
-            <label
-              for="dispatchAttachmentInput"
-              class="btn-create-inline"
-              style="width: 32px; height: 32px; min-width: 32px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0 0 0 auto;"
-              title="Add Attachment"
-            >
-              <i class="fas fa-plus"></i>
-            </label>
+              <label class="form-label">Attachment</label>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--border-color); border-radius: 8px; min-height: 38px; background: var(--bg-surface);">
+                <input
+                  id="dispatchAttachmentInput"
+                  type="file"
+                  style="display: none;"
+                  @change="onDispatchAttachmentChange"
+                />
+                <span
+                  v-if="dispatchAttachmentName"
+                  style="cursor: pointer; color: #369696; font-weight: 600; text-decoration: underline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 0.85rem;"
+                  :title="dispatchAttachmentName"
+                  @click="openDispatchAttachment()"
+                >
+                  [[ dispatchAttachmentName ]]
+                </span>
+                <span v-else style="color: var(--text-muted); font-size: 0.85rem;">No file selected</span>
+                <label
+                  for="dispatchAttachmentInput"
+                  class="btn-create-inline"
+                  style="width: 28px; height: 28px; min-width: 28px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0 0 0 auto;"
+                  title="Add Attachment"
+                >
+                  <i class="fas fa-plus"></i>
+                </label>
+              </div>
+            </div>
           </div>
           <div
             v-else-if="dispatchForm.items.length > 0"
