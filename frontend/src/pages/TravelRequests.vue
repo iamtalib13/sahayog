@@ -475,7 +475,7 @@ function previousPage() {
             class="relative flex items-center gap-2 pb-3 pt-5 text-[12px] leading-[15px]"
             :class="
               activeTab === tab.key
-                ? 'font-semibold text-[#3B7374]'
+                ? 'font-semibold text-[#1D2C2C]'
                 : 'font-medium text-[#6C7B7B] hover:text-[#1D2C2C]'
             "
             @click="activeTab = tab.key"
@@ -485,7 +485,7 @@ function previousPage() {
               class="inline-flex h-[23px] min-w-[27px] items-center justify-center rounded-[5px] px-1.5 text-[10px] font-medium leading-[12px]"
               :class="
                 activeTab === tab.key
-                  ? 'bg-[#EAF2F1] text-[#3B7374]'
+                  ? 'bg-surface-gray-2 text-ink-gray-8'
                   : 'bg-[#EFF3F2] text-[#6C7B7B]'
               "
             >
@@ -493,7 +493,7 @@ function previousPage() {
             </span>
             <span
               v-if="activeTab === tab.key"
-              class="absolute inset-x-0 -bottom-px h-[3px] rounded-[1px] bg-[#3B7374]"
+              class="absolute inset-x-0 -bottom-px h-[3px] rounded-[1px] bg-ink-gray-8"
             />
           </button>
         </div>
@@ -522,7 +522,7 @@ function previousPage() {
             v-model="search"
             type="search"
             placeholder="Search by request ID, employee or route"
-            class="h-11 w-full rounded-[6px] border border-[#E5ECEA] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#3B7374] focus:outline-none sm:h-[38px]"
+            class="h-11 w-full rounded-[6px] border border-[#E5ECEA] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#D8E2E1] focus:outline-none sm:h-[38px]"
           />
         </div>
 
