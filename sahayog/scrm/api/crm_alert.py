@@ -499,6 +499,7 @@ def generate_crm_alert_table_html(employees, to_recipients=None, cc_recipients=N
         <tr style="border-bottom: 1px solid #e2e8f0; text-align: center;">
             <td style="padding: 10px 12px; font-weight: 600; color: #1e293b;">{emp.get('employee_code')}</td>
             <td style="padding: 10px 12px; text-align: left; color: #0f172a;">{emp.get('employee_name')}</td>
+            <td style="padding: 10px 12px; text-align: left; color: #475569;">{emp.get('designation') or ''}</td>
             <td style="padding: 10px 12px; color: #475569;">{emp.get('from_date')}</td>
             <td style="padding: 10px 12px; color: #475569;">{emp.get('to_date')}</td>
             <td style="padding: 10px 12px; font-weight: 700; color: #dc2626; background: #fef2f2;">{emp.get('continuous_days')}</td>
@@ -541,6 +542,7 @@ def generate_crm_alert_table_html(employees, to_recipients=None, cc_recipients=N
                     <tr style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1; font-weight: 600; color: #334155;">
                         <th style="padding: 10px 12px; text-align: center;">Employee Code</th>
                         <th style="padding: 10px 12px; text-align: left;">Employee Name</th>
+                        <th style="padding: 10px 12px; text-align: left;">Designation</th>
                         <th style="padding: 10px 12px; text-align: center;">From Date</th>
                         <th style="padding: 10px 12px; text-align: center;">To Date</th>
                         <th style="padding: 10px 12px; text-align: center;">No of Continuous Not update Days</th>
