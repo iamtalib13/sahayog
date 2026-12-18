@@ -81,13 +81,6 @@ const mobileQuickLinks = computed(() => [
     icon: 'plane',
     count: upcomingIn30.value.length,
   },
-  {
-    key: 'calendar',
-    title: 'Travel Calendar',
-    to: '/calendar',
-    icon: 'calendar',
-    count: null as number | null,
-  },
 ])
 
 function openDetails(row: TravelRequestRow) {
