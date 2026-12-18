@@ -3,6 +3,8 @@ from frappe.utils import getdate, nowdate, add_days
 
 # Normalized keywords/prefixes for target designations
 TARGET_DESIGNATION_PATTERNS = [
+    # Branch Manager
+    "%branch manager%",
     # Assistant Branch Manager
     "%asst%branch manager%",
     "%assistant branch manager%",
@@ -42,7 +44,6 @@ def get_eligible_employees():
         FROM `tabEmployee`
         WHERE status = 'Active'
           AND ({like_conditions})
-          AND LOWER(designation) NOT IN ('branch manager', 'sr. branch manager')
           AND LOWER(designation) NOT LIKE '%%area manager%%'
           AND LOWER(designation) NOT LIKE '%%regional%%'
           AND LOWER(designation) NOT LIKE '%%zonal%%'
@@ -174,7 +175,6 @@ def get_inactive_employees_for_alert(days=3, branch=None):
         WHERE status = 'Active'
           {branch_clause}
           AND ({ " OR ".join([f"LOWER(designation) LIKE {frappe.db.escape(p)}" for p in TARGET_DESIGNATION_PATTERNS]) })
-          AND LOWER(designation) NOT IN ('branch manager', 'sr. branch manager')
           AND LOWER(designation) NOT LIKE '%%area manager%%'
           AND LOWER(designation) NOT LIKE '%%regional%%'
           AND LOWER(designation) NOT LIKE '%%zonal%%'
@@ -355,11 +355,54 @@ def find_sahayog_branch(sahayog_branch_code=None, branch_name=None):
     return None
 
 
-def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, reports_to_emp_id=None):
+def get_cc_designation_patterns_for_employees(employees):
+    """Return normalized lowercase substring patterns for CC designations based on inactive staff roles."""
+    patterns = set()
+    common_dh = ["assistant district head", "senior district head", "district head"]
+
+    for emp in (employees or []):
+        desig = (emp.get("designation") or "").lower()
+        if "assistant branch manager" in desig or "asst" in desig and "branch manager" in desig or "abm" in desig:
+            patterns.update(common_dh + ["assistant regional manager", "regional manager", "zonal manager"])
+        elif "branch manager" in desig:
+            patterns.update(common_dh + ["assistant regional manager", "regional manager", "zonal manager"])
+        elif (
+            "branch operation" in desig
+            or "assi" in desig and "operation manager" in desig
+            or "bom" in desig
+            or "branch officer" in desig
+            or "customer service" in desig
+            or "cso" in desig
+            or "account" in desig and "executive" in desig
+        ):
+            patterns.update(common_dh + ["cluster operation manager", "assistant zonal manager"])
+        elif "block development officer" in desig or "bdo" in desig:
+            patterns.update(common_dh + ["team leader", "team leader - smbg", "sales manager - smbg", "area sales manager - smbg"])
+        elif "business development executive" in desig or "bde" in desig:
+            patterns.update(common_dh + ["team leader - dds", "sr. team leader - dds", "sales manager - dds", "area sales manager - dds"])
+        elif "relationship officer" in desig:
+            patterns.update(
+                common_dh
+                + [
+                    "team leader - smbg",
+                    "team leader - dds",
+                    "sales manager - dds",
+                    "sales manager - smbg",
+                    "area sales manager - dds",
+                    "area sales manager - smbg",
+                    "am/rm- insurance",
+                    "am/rm - insurance",
+                ]
+            )
+
+    return patterns
+
+
+def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, reports_to_emp_id=None, employees=None):
     """
     Routing Rules:
-    1. To: Official Branch Email from Sahayog Branch (Fallback: BM email).
-    2. CC: Branch Manager (BM) company email + BM's Reporting Manager (Skip Manager).
+    1. To: Official Branch Email from Sahayog Branch + Branch Manager (BM) company email.
+    2. CC: Reporting/Skip Managers matching the new designation-based CC levels.
     Returns list of dicts: [{"email": "...", "detail": "..."}]
     """
     to_recipients = []
@@ -367,16 +410,31 @@ def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, re
     seen_to = set()
     seen_cc = set()
 
+    def _add_to(obj):
+        if not obj:
+            return
+        em = obj["email"].lower()
+        if em not in seen_to:
+            to_recipients.append(obj)
+            seen_to.add(em)
+
+    def _add_cc(obj):
+        if not obj:
+            return
+        em = obj["email"].lower()
+        if em not in seen_to and em not in seen_cc:
+            cc_recipients.append(obj)
+            seen_cc.add(em)
+
     # 1. Fetch Official Branch Email for 'To' (Smart Normalized Lookup)
     b_data = find_sahayog_branch(sahayog_branch_code, branch_name)
 
     if b_data and b_data.get("email") and b_data.get("email").strip():
         b_email = b_data["email"].strip()
         detail = f"Branch Official Email - {b_data.get('branch', '')} ({b_data.get('sol_id') or sahayog_branch_code}) - {b_email}"
-        to_recipients.append({"email": b_email, "detail": detail})
-        seen_to.add(b_email.lower())
+        _add_to({"email": b_email, "detail": detail})
 
-    # 2. Fetch Branch Manager (BM) for 'CC' (Only for CC, never override TO)
+    # 2. Fetch Branch Manager (BM) for 'To'
     conditions = []
     if sahayog_branch_code:
         conditions.append(f"sahayog_branch = {frappe.db.escape(str(sahayog_branch_code))}")
@@ -393,55 +451,30 @@ def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, re
               AND designation LIKE '%%BRANCH MANAGER%%'
               AND LOWER(designation) NOT LIKE '%%asst%%'
               AND LOWER(designation) NOT LIKE '%%assistant%%'
-            LIMIT 1
+              AND LOWER(designation) NOT LIKE '%%jll%%'
             """,
             as_dict=True
         )
-        if bm_list:
-            bm = bm_list[0]
-            bm_obj = get_employee_email(bm)
-            if bm_obj:
-                em = bm_obj["email"].lower()
-                # If official branch email not found/branch doesn't exist, BM receives 'To', else BM goes to 'CC'
-                if not to_recipients:
-                    to_recipients.append(bm_obj)
-                    seen_to.add(em)
-                elif em not in seen_to and em not in seen_cc:
-                    cc_recipients.append(bm_obj)
-                    seen_cc.add(em)
+        for bm in bm_list:
+            _add_to(get_employee_email(bm))
 
-            # BM's Reporting Manager (Skip Manager) in CC
-            if bm.get("reports_to"):
-                bm_mgr = frappe.db.get_value(
-                    "Employee", 
-                    bm.get("reports_to"), 
-                    ["name", "employee_name", "designation", "company_email", "user_id", "reports_to"], 
-                    as_dict=True
-                )
-                if bm_mgr:
-                    mgr_obj = get_employee_email(bm_mgr)
-                    if mgr_obj:
-                        em = mgr_obj["email"].lower()
-                        if em not in seen_to and em not in seen_cc:
-                            cc_recipients.append(mgr_obj)
-                            seen_cc.add(em)
-                    if bm_mgr.get("reports_to"):
-                        top_obj = get_employee_email(bm_mgr.get("reports_to"))
-                        if top_obj:
-                            em = top_obj["email"].lower()
-                            if em not in seen_to and em not in seen_cc:
-                                cc_recipients.append(top_obj)
-                                seen_cc.add(em)
-
-    # 3. If official branch email and BM email are both missing, do not guess direct reports_to for TO.
-    # Leave to_recipients empty so the branch is safely SKIPPED for admin manual review.
-    if not cc_recipients and reports_to_emp_id:
-        direct_obj = get_employee_email(reports_to_emp_id)
-        if direct_obj:
-            em = direct_obj["email"].lower()
-            if em not in seen_to and em not in seen_cc:
-                cc_recipients.append(direct_obj)
-                seen_cc.add(em)
+    # 3. Fetch branch-level managers matching Excel-based CC designations
+    cc_patterns = get_cc_designation_patterns_for_employees(employees)
+    if conditions and cc_patterns:
+        like_cc = " OR ".join([f"LOWER(designation) LIKE {frappe.db.escape('%' + p + '%')}" for p in cc_patterns])
+        branch_cc_emps = frappe.db.sql(
+            f"""
+            SELECT name, employee_name, designation, company_email, user_id
+            FROM `tabEmployee`
+            WHERE status = 'Active'
+              AND ({ ' OR '.join(conditions) })
+              AND ({like_cc})
+              AND LOWER(designation) NOT LIKE '%%jll%%'
+            """,
+            as_dict=True,
+        )
+        for cc_emp in branch_cc_emps:
+            _add_cc(get_employee_email(cc_emp))
 
     return {
         "to": to_recipients,
@@ -465,6 +498,7 @@ def generate_crm_alert_table_html(employees, to_recipients=None, cc_recipients=N
         <tr style="border-bottom: 1px solid #e2e8f0; text-align: center;">
             <td style="padding: 10px 12px; font-weight: 600; color: #1e293b;">{emp.get('employee_code')}</td>
             <td style="padding: 10px 12px; text-align: left; color: #0f172a;">{emp.get('employee_name')}</td>
+            <td style="padding: 10px 12px; text-align: left; color: #475569;">{emp.get('designation') or ''}</td>
             <td style="padding: 10px 12px; color: #475569;">{emp.get('from_date')}</td>
             <td style="padding: 10px 12px; color: #475569;">{emp.get('to_date')}</td>
             <td style="padding: 10px 12px; font-weight: 700; color: #dc2626; background: #fef2f2;">{emp.get('continuous_days')}</td>
@@ -507,6 +541,7 @@ def generate_crm_alert_table_html(employees, to_recipients=None, cc_recipients=N
                     <tr style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1; font-weight: 600; color: #334155;">
                         <th style="padding: 10px 12px; text-align: center;">Employee Code</th>
                         <th style="padding: 10px 12px; text-align: left;">Employee Name</th>
+                        <th style="padding: 10px 12px; text-align: left;">Designation</th>
                         <th style="padding: 10px 12px; text-align: center;">From Date</th>
                         <th style="padding: 10px 12px; text-align: center;">To Date</th>
                         <th style="padding: 10px 12px; text-align: center;">No of Continuous Not update Days</th>
@@ -645,7 +680,8 @@ def get_crm_alert_preview(branch=None, days=3):
     hierarchy = get_reporting_hierarchy_for_branch(
         sahayog_branch_code=sample_emp.get("sahayog_branch"),
         branch_name=sample_emp.get("branch"),
-        reports_to_emp_id=sample_emp.get("reports_to")
+        reports_to_emp_id=sample_emp.get("reports_to"),
+        employees=inactive_employees
     )
 
     b_name = frappe.db.get_value("Sahayog Branch", branch_str, "branch") or sample_emp.get("branch") or branch_str
@@ -783,7 +819,8 @@ def send_crm_inactivity_alerts(days=3):
             hierarchy = get_reporting_hierarchy_for_branch(
                 sahayog_branch_code=sample_emp.get("sahayog_branch"),
                 branch_name=sample_emp.get("branch"),
-                reports_to_emp_id=sample_emp.get("reports_to")
+                reports_to_emp_id=sample_emp.get("reports_to"),
+                employees=emp_list
             )
 
             to_emails = [r["email"] for r in hierarchy.get("to", [])] if alert_settings["enable_to"] else []
