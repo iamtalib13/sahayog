@@ -59,7 +59,7 @@ watch(
 <template>
   <div class="mx-auto w-full max-w-[1220px] px-5 pb-24 pt-3 md:py-6 sm:px-6 lg:px-8">
     <!-- Profile Card -->
-    <section class="rounded-[16px] bg-[#F5F8F7] p-5 md:border md:border-[#E5ECEA]">
+    <section class="rounded-[16px] border border-[#E5ECEA] bg-white p-5">
       <div class="flex items-center gap-4">
         <Avatar
           :image="travelStore.employee?.image || ''"
@@ -73,7 +73,7 @@ watch(
           <p class="mt-0.5 truncate text-[13px] text-[#6C7B7B]">
             {{ designation }}
           </p>
-          <p v-if="travelStore.employee?.name" class="mt-1 text-[11px] font-medium text-[#356C6D]">
+          <p v-if="travelStore.employee?.name" class="mt-1 text-[11px] font-medium text-ink-gray-7">
             {{ travelStore.employee.name }}
           </p>
         </div>
@@ -124,7 +124,7 @@ watch(
             <a
               v-if="mobile"
               :href="`tel:${mobile}`"
-              class="text-[#356C6D] active:underline"
+              class="text-ink-gray-7 active:underline"
             >
               {{ mobile }}
             </a>
@@ -137,7 +137,7 @@ watch(
             <a
               v-if="email"
               :href="`mailto:${email}`"
-              class="text-[#356C6D] active:underline"
+              class="text-ink-gray-7 active:underline"
             >
               {{ email }}
             </a>
@@ -148,34 +148,34 @@ watch(
     </section>
 
     <!-- Quick Actions -->
-    <section class="mt-5 divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] bg-[#F5F8F7] md:border md:border-[#E5ECEA]">
+    <section class="mt-5 divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] border border-[#E5ECEA] bg-white">
       <RouterLink
         to="/calendar"
-        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-[#EAF2F1]"
+        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-surface-gray-2"
       >
         <span>Travel calendar</span>
         <span class="text-[#6C7B7B]">→</span>
       </RouterLink>
       <RouterLink
         to="/requests"
-        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-[#EAF2F1]"
+        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-surface-gray-2"
       >
         <span>All travel requests</span>
         <span class="text-[#6C7B7B]">→</span>
       </RouterLink>
       <a
         href="/app/travel-request"
-        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-[#EAF2F1]"
+        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-surface-gray-2"
       >
         <span>Open in Desk</span>
-        <span class="text-[#356C6D]">↗</span>
+        <span class="text-ink-gray-7">↗</span>
       </a>
       <a
         href="/app/sahayog-home"
-        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-[#EAF2F1]"
+        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-surface-gray-2"
       >
         <span>Back to Sahayog Home</span>
-        <span class="text-[#356C6D]">↗</span>
+        <span class="text-ink-gray-7">↗</span>
       </a>
     </section>
   </div>
