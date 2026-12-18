@@ -103,7 +103,7 @@ function applyFilters() {
             </h2>
             <button
               type="button"
-              class="text-sm font-medium text-ink-blue-6"
+              class="text-sm font-medium text-ink-gray-6"
               @click="resetAll"
             >
               Reset
@@ -123,7 +123,7 @@ function applyFilters() {
                 class="flex h-[44px] w-full items-center justify-between rounded-[12px] px-3 text-left text-[14px] font-medium transition"
                 :class="
                   draftStatus === option.key
-                    ? 'bg-surface-blue-2 text-ink-blue-7'
+                    ? 'bg-surface-gray-2 text-ink-gray-8'
                     : 'bg-transparent text-ink-gray-7'
                 "
                 @click="draftStatus = option.key"
@@ -133,7 +133,7 @@ function applyFilters() {
                   class="flex h-[17px] w-[17px] items-center justify-center rounded-full border-[1.5px]"
                   :class="
                     draftStatus === option.key
-                      ? 'border-ink-blue-6 bg-ink-blue-6'
+                      ? 'border-ink-gray-7 bg-ink-gray-7'
                       : 'border-outline-gray-3 bg-white'
                   "
                 >
@@ -159,7 +159,7 @@ function applyFilters() {
                 class="flex-1 rounded-[9px] text-[12px] transition"
                 :class="
                   draftDate === preset.key
-                    ? 'bg-white font-semibold text-ink-blue-7 shadow-sm'
+                    ? 'bg-white font-semibold text-ink-gray-8 shadow-sm'
                     : 'font-medium text-ink-gray-5'
                 "
                 @click="draftDate = preset.key"
@@ -193,7 +193,7 @@ function applyFilters() {
 
           <button
             type="button"
-            class="mt-5 h-11 w-full shrink-0 rounded-4 bg-surface-blue-7 text-base font-semibold text-white transition active:scale-[0.99]"
+            class="mt-5 h-11 w-full shrink-0 rounded bg-ink-gray-9 text-base font-semibold text-white transition active:scale-[0.99]"
             @click="applyFilters"
           >
             Apply filters
