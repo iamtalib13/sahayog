@@ -4,6 +4,12 @@ import frappe
 from frappe import _
 from erpnext.stock.report.stock_balance.stock_balance import execute
 
+@frappe.whitelist()
+def get_csrf_token():
+    """Return (and create if needed) the CSRF token for the current session."""
+    return frappe.sessions.get_csrf_token()
+
+
 # sahayog/procurement/api/stock_balance_ledger.get_stock_balance_data
 @frappe.whitelist(allow_guest=True)
 def get_stock_balance_data(company=None, from_date=None, to_date=None, item_code=None, warehouse=None):

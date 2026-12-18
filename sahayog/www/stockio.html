@@ -1931,6 +1931,35 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             detailRecord.hasOwnProperty('docstatus') ? 'docstatus' : 'status'))
             : '') ]]
           </span>
+          <span
+            v-if="activeItem === 'Inward' && showDetailView && detailRecord"
+            style="display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; min-width: 0;"
+          >
+            <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); white-space: nowrap;">Attachment:</span>
+            <span
+              v-for="f in inwardRecordAttachments"
+              :key="f.name"
+              style="cursor: pointer; color: #369696; font-weight: 600; font-size: 0.8rem; text-decoration: underline; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+              :title="f.file_name"
+              @click="openAttachment(f.file_url)"
+            >
+              [[ f.file_name ]]
+            </span>
+            <input
+              id="inwardRecordAttachmentInput"
+              type="file"
+              style="display: none;"
+              @change="onInwardRecordAttachmentChange"
+            />
+            <label
+              for="inwardRecordAttachmentInput"
+              class="btn-create-inline"
+              style="width: 26px; height: 26px; min-width: 26px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0;"
+              title="Add Attachment"
+            >
+              <i class="fas fa-plus"></i>
+            </label>
+          </span>
           <button
             v-if="activeItem === 'Asset Master' && showDetailView && detailRecord"
             class="btn-view-toggle"
@@ -3267,21 +3296,52 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               </div>
             </div>
 
-            <!-- Past Stock Section -->
-            <div style="margin-bottom: 20px; padding: 14px; background: rgba(100, 116, 139, 0.02); border-radius: 10px; border: 1px dashed var(--border-color); display: flex; align-items: center; gap: 24px;">
-              <label class="form-checkbox-label" style="font-size: 0.9rem; margin-bottom: 0 !important;">
-                <input type="checkbox" class="form-checkbox" v-model="inwardForm.is_past_stock_date" />
-                <span class="checkbox-text" style="font-weight: 600;">Past Stock Date</span>
-              </label>
-              
-              <div v-if="inwardForm.is_past_stock_date" style="display: flex; align-items: center; gap: 12px; flex: 1;">
-                <label class="form-label" style="font-size: 0.8rem !important; margin-bottom: 0 !important; white-space: nowrap;">Existing Stock Date:</label>
+            <!-- Past Stock + Attachment Section -->
+            <div style="display: flex; gap: 16px; align-items: stretch; margin-bottom: 20px; flex-wrap: wrap;">
+              <!-- Past Stock Section (half) -->
+              <div style="flex: 1; min-width: 280px; padding: 14px; background: rgba(100, 116, 139, 0.02); border-radius: 10px; border: 1px dashed var(--border-color); display: flex; align-items: center; gap: 24px;">
+                <label class="form-checkbox-label" style="font-size: 0.9rem; margin-bottom: 0 !important;">
+                  <input type="checkbox" class="form-checkbox" v-model="inwardForm.is_past_stock_date" />
+                  <span class="checkbox-text" style="font-weight: 600;">Past Stock Date</span>
+                </label>
+
+                <div v-if="inwardForm.is_past_stock_date" style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
+                  <label class="form-label" style="font-size: 0.8rem !important; margin-bottom: 0 !important; white-space: nowrap;">Existing Stock Date:</label>
+                  <input
+                    type="date"
+                    class="form-input"
+                    style="padding: 8px 12px !important; font-size: 0.85rem !important; width: 180px; max-width: 100%;"
+                    v-model="inwardForm.existing_stock_date"
+                  />
+                </div>
+              </div>
+
+              <!-- Attachment Section (half) -->
+              <div style="flex: 1; min-width: 280px; padding: 14px; background: rgba(100, 116, 139, 0.02); border-radius: 10px; border: 1px dashed var(--border-color); display: flex; align-items: center; gap: 12px; min-width: 0;">
+                <label class="form-label" style="font-size: 0.85rem !important; margin-bottom: 0 !important; white-space: nowrap;">Attachment:</label>
                 <input
-                  type="date"
-                  class="form-input"
-                  style="padding: 8px 12px !important; font-size: 0.85rem !important; width: 180px;"
-                  v-model="inwardForm.existing_stock_date"
+                  id="inwardAttachmentInput"
+                  type="file"
+                  style="display: none;"
+                  @change="onInwardAttachmentChange"
                 />
+                <span
+                  v-if="inwardAttachmentName"
+                  style="cursor: pointer; color: #369696; font-weight: 600; text-decoration: underline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;"
+                  :title="inwardAttachmentName"
+                  @click="openInwardAttachment()"
+                >
+                  [[ inwardAttachmentName ]]
+                </span>
+                <span v-else style="color: var(--text-muted); font-size: 0.85rem;">No file selected</span>
+                <label
+                  for="inwardAttachmentInput"
+                  class="btn-create-inline"
+                  style="width: 32px; height: 32px; min-width: 32px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0 0 0 auto;"
+                  title="Add Attachment"
+                >
+                  <i class="fas fa-plus"></i>
+                </label>
               </div>
             </div>
 
@@ -5390,10 +5450,16 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                           [[ entry.name ]]
                         </div>
                         <span 
-                          :class="'status-badge status-' + (entry.docstatus === 1 ? 'submitted' : 'draft') "
+                          :class="['status-badge', getBadgeClass(entry, 'docstatus')]"
                           style="font-size: 0.7rem; padding: 2px 8px;"
                         >
-                          [[ entry.stock_entry_type ? (entry.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (entry.stock_entry_type === 'Material Transfer' ? 'Received' : entry.stock_entry_type)) : (entry.docstatus === 1 ? 'Submitted' : 'Draft') ]]
+                          [[ getBadgeText(entry, 'docstatus') ]]
+                        </span>
+                        <span
+                          v-if="entry.custom_stock_office"
+                          style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); white-space: nowrap;"
+                        >
+                          [[ entry.custom_stock_office ]]
                         </span>
                       </div>
                       
@@ -8788,6 +8854,12 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                     ? 'padding: 6px 14px; border: none; border-radius: 6px; background: #369696; color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;'
                     : 'padding: 6px 14px; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.82rem; cursor: pointer;'"
                 >Transfer</button>
+                <button
+                  @click="branchExpenseMode = 'accounting'; fetchStationeryAccounting()"
+                  :style="branchExpenseMode === 'accounting'
+                    ? 'padding: 6px 14px; border: none; border-radius: 6px; background: #369696; color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;'
+                    : 'padding: 6px 14px; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.82rem; cursor: pointer;'"
+                >Accounting</button>
               </div>
               <div style="display: flex; gap: 4px; background: var(--bg-primary); padding: 3px; border-radius: 8px; border: 1px solid var(--border-color);">
                 <button
@@ -8828,20 +8900,57 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               <template v-else-if="branchExpenseMode === 'purchased'">
                 Purchased = value of material received at the branch (Purchase Receipt). Click any row for the full breakdown.
               </template>
-              <template v-else>
+              <template v-else-if="branchExpenseMode === 'transfer'">
                 Transfer = Material Transfer sent out from the branch to another warehouse/SOL. Click any row for the full breakdown.
+              </template>
+              <template v-else>
+                Accounting = Opening, Purchased, Transfer In, Used, Transfer Out and Closing stock per branch. Click any row for the full breakdown.
               </template>
             </div>
             <div v-if="branchExpenseLoading" style="color: var(--text-muted); padding: 20px;">Loading...</div>
+            <!-- Accounting: Stationery Accounting report data -->
+            <div v-else-if="branchExpenseMode === 'accounting'" style="overflow-x: auto;">
+              <div v-if="stationeryAccountingLoading" style="color: var(--text-muted); padding: 20px;">Loading...</div>
+              <table v-else class="items-table" style="width: max-content; min-width: 100%; table-layout: auto;">
+                <thead>
+                  <tr>
+                    <th
+                      v-for="col in stationeryAccountingColumns"
+                      :key="col.fieldname"
+                      style="padding: 10px 12px; white-space: nowrap; vertical-align: top;"
+                    >
+                      [[ col.label ]]
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(row, idx) in stationeryAccountingRows" :key="idx">
+                    <td
+                      v-for="col in stationeryAccountingColumns"
+                      :key="col.fieldname"
+                      style="padding: 10px 12px; white-space: nowrap; vertical-align: top;"
+                    >
+                      [[ formatReportCell(row, col) ]]
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <div v-else-if="filteredBranchExpenseRows().length" style="overflow-x: auto;">
               <table class="items-table" style="width: 100%; min-width: 900px;">
                 <thead>
                   <tr>
                     <th style="padding: 10px 12px;">Branch</th>
                     <th style="padding: 10px 12px;">SOL ID</th>
-                    <th style="padding: 10px 12px;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ m ]]</th>
-                    <th style="padding: 10px 12px; text-align: right;">[[ branchExpenseMode === 'transfer' ? 'Transfer Out (Total)' : 'Used (Total)' ]]</th>
-                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'transfer'">Purchased (Total)</th>
+                    <th style="padding: 10px 12px;" v-for="m in visibleBranchExpenseMonths()" :key="m" v-show="branchExpenseMode !== 'accounting'">[[ m ]]</th>
+                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'accounting'">[[ branchExpenseMode === 'transfer' ? 'Transfer Out (Total)' : 'Used (Total)' ]]</th>
+                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'accounting' && branchExpenseMode !== 'transfer'">Purchased (Total)</th>
+                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">Opening</th>
+                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">Purchased</th>
+                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">Transfer In</th>
+                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">Used</th>
+                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">Transfer Out</th>
+                    <th style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">Closing</th>
                     <th style="padding: 10px 12px; text-align: center;">Unused Requested</th>
                     <th style="padding: 10px 12px; text-align: center;">Download</th>
                   </tr>
@@ -8850,9 +8959,18 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                   <tr v-for="b in filteredBranchExpenseRows()" :key="b.sol_id" style="cursor: pointer;" @click="openBranchDetail(b.sol_id)" title="Click for breakdown">
                     <td style="padding: 10px 12px; font-weight: 700;">[[ b.branch ]]</td>
                     <td style="padding: 10px 12px;">[[ b.sol_id ]]</td>
-                    <td style="padding: 10px 12px; text-align: right; white-space: nowrap;" v-for="m in visibleBranchExpenseMonths()" :key="m">[[ fmtBranchOpeningClosing(b, m) ]]</td>
-                    <td style="padding: 10px 12px; text-align: right; font-weight: 700;">[[ fmtBranchUsedTotal(b) ]]</td>
-                    <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'transfer'">[[ fmtBranchPurchasedTotal(b) ]]</td>
+                    <td style="padding: 10px 12px; text-align: right; white-space: nowrap;" v-for="m in visibleBranchExpenseMonths()" :key="m" v-show="branchExpenseMode !== 'accounting'">
+                      [[ fmtBranchExpense(b, m) ]]
+                      <span style="color: var(--text-muted);">[[ fmtBranchOpeningClosing(b, m) ]]</span>
+                    </td>
+                    <td style="padding: 10px 12px; text-align: right; font-weight: 700;" v-if="branchExpenseMode !== 'accounting'">[[ fmtBranchUsedTotal(b) ]]</td>
+                    <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode !== 'accounting' && branchExpenseMode !== 'transfer'">[[ fmtBranchPurchasedTotal(b) ]]</td>
+                    <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">[[ fmtBranchAccounting(b, 'opening') ]]</td>
+                    <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">[[ fmtBranchAccounting(b, 'purchased') ]]</td>
+                    <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">[[ fmtBranchAccounting(b, 'transfer_in') ]]</td>
+                    <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">[[ fmtBranchAccounting(b, 'used') ]]</td>
+                    <td style="padding: 10px 12px; text-align: right;" v-if="branchExpenseMode === 'accounting'">[[ fmtBranchAccounting(b, 'transfer_out') ]]</td>
+                    <td style="padding: 10px 12px; text-align: right; font-weight: 700;" v-if="branchExpenseMode === 'accounting'">[[ fmtBranchAccounting(b, 'closing') ]]</td>
                     <td style="padding: 10px 12px; text-align: center;">[[ b.unused_requested ]]</td>
                     <td style="padding: 10px 12px; text-align: center;">
                       <button
@@ -11109,7 +11227,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         <div>
           <div style="font-size: 1rem; font-weight: 800; color: var(--text-main);">Stock Entry Details</div>
           <div v-if="seHistoryDoc" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
-            [[ seHistoryDoc.name ]] · [[ seHistoryDoc.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (seHistoryDoc.stock_entry_type || '') ]]
+            [[ seHistoryDoc.name ]] · [[ seHistoryDoc.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (seHistoryDoc.stock_entry_type || '') ]]<span v-if="seHistoryDoc.custom_stock_office"> · [[ seHistoryDoc.custom_stock_office ]]</span>
           </div>
         </div>
         <div v-if="seHistoryDoc && seHistoryDoc.custom_loss_in_transit_stock_entry" style="padding: 10px 12px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; font-size: 0.85rem; color: var(--text-main);">
@@ -11884,15 +12002,83 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           >
             <i class="fas fa-spinner fa-spin"></i> Loading requested items...
           </div>
-          <div class="form-group">
-            <label class="form-label"
-              >Stock Entry Type <span class="form-required">*</span></label
+          <div style="display: flex; gap: 12px; align-items: flex-start;">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+              <label class="form-label"
+                >Stock Entry Type <span class="form-required">*</span></label
+              >
+              <select class="form-input" v-model="dispatchForm.stock_entry_type">
+                <option v-for="type in stockEntryTypes" :key="type" :value="type">
+                  [[ type ]]
+                </option>
+              </select>
+            </div>
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+              <label class="form-label">Stock Office</label>
+              <div class="searchable-select-wrapper">
+                <input
+                  type="text"
+                  class="form-input searchable-select-input"
+                  :class="{ focused: focusedField === 'dispatch_stock_office' }"
+                  v-model="stockOfficeSearch"
+                  @focus="onFocusSearchable('dispatch_stock_office')"
+                  @blur="onBlurSearchable('dispatch_stock_office')"
+                  placeholder="Search Stock Office"
+                />
+                <div
+                  class="searchable-select-dropdown"
+                  v-if="focusedField === 'dispatch_stock_office'"
+                >
+                  <div
+                    v-for="o in filteredStockOfficeOptions"
+                    :key="o"
+                    class="searchable-select-option"
+                    @mousedown="dispatchForm.custom_stock_office = o; stockOfficeSearch = o; focusedField = null;"
+                  >
+                    [[ o ]]
+                  </div>
+                  <div
+                    v-if="!filteredStockOfficeOptions.length"
+                    class="searchable-select-option"
+                    style="cursor: default; color: var(--text-muted);"
+                  >
+                    No matching office
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              v-show="dispatchForm.mode !== 'receive'"
+              class="form-group"
+              style="flex: 1; margin-bottom: 0;"
             >
-            <select class="form-input" v-model="dispatchForm.stock_entry_type">
-              <option v-for="type in stockEntryTypes" :key="type" :value="type">
-                [[ type ]]
-              </option>
-            </select>
+              <label class="form-label">Attachment</label>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--border-color); border-radius: 8px; min-height: 38px; background: var(--bg-surface);">
+                <input
+                  id="dispatchAttachmentInput"
+                  type="file"
+                  style="display: none;"
+                  @change="onDispatchAttachmentChange"
+                />
+                <span
+                  v-if="dispatchAttachmentName"
+                  style="cursor: pointer; color: #369696; font-weight: 600; text-decoration: underline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 0.85rem;"
+                  :title="dispatchAttachmentName"
+                  @click="openDispatchAttachment()"
+                >
+                  [[ dispatchAttachmentName ]]
+                </span>
+                <span v-else style="color: var(--text-muted); font-size: 0.85rem;">No file selected</span>
+                <label
+                  for="dispatchAttachmentInput"
+                  class="btn-create-inline"
+                  style="width: 28px; height: 28px; min-width: 28px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0 0 0 auto;"
+                  title="Add Attachment"
+                >
+                  <i class="fas fa-plus"></i>
+                </label>
+              </div>
+            </div>
           </div>
           <div
             v-else-if="dispatchForm.items.length > 0"
@@ -15282,6 +15468,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         source_warehouse: "",
         target_warehouse: "",
         stock_entry_type: "Material Issue",
+        custom_stock_office: "",
         items: [],
         loading: false,
         isFromList: false,
@@ -15628,6 +15815,22 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         remarks: "",
       },
       inwardItems: [],
+      inwardAttachment: null,
+      inwardAttachmentName: "",
+      inwardAttachmentUrl: "",
+      inwardRecordAttachments: [],
+      dispatchAttachment: null,
+      dispatchAttachmentName: "",
+      dispatchAttachmentUrl: "",
+      stockOfficeOptions: [
+        "Multistate-1138",
+        "JLL-9901",
+        "CHANDIGARH ZO-9009",
+        "BHOPAL ZO-9010",
+        "SHRINAGAR RO-9011",
+        "HUBLI RO-9013",
+      ],
+      stockOfficeSearch: "",
 
       outwardForm: {
         stock_entry_type: "Material Transfer",
@@ -15676,6 +15879,9 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       fixedFixLines: [],
       branchExpenseReport: null,
       branchExpenseLoading: false,
+      stationeryAccountingLoading: false,
+      stationeryAccountingColumns: [],
+      stationeryAccountingRows: [],
       branchExpenseMode: "expense",
       branchExpenseValueMode: "qty",
       branchExpenseMonth: "",
@@ -18189,6 +18395,10 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               warehouse: "",
             },
           ];
+          this.inwardAttachment = null;
+          this.inwardAttachmentName = "";
+          if (this.inwardAttachmentUrl) URL.revokeObjectURL(this.inwardAttachmentUrl);
+          this.inwardAttachmentUrl = "";
           return;
         }
 
@@ -18345,6 +18555,12 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           return { sol: s.location, branch: br ? br.branch : s.location, count: s.count };
         });
         this.showShortageModal = true;
+      },
+      get filteredStockOfficeOptions() {
+        const term = (this.stockOfficeSearch || "").trim().toLowerCase();
+        const list = this.stockOfficeOptions || [];
+        if (!term) return list;
+        return list.filter((o) => String(o).toLowerCase().includes(term));
       },
       get filteredGLSolOptions() {
         const term = (this.glSolSearch || "").trim().toLowerCase();
@@ -19411,6 +19627,71 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           return this.fmtNumber((isQty ? row.monthly_expense_qty : row.monthly_expense || {})[this.branchExpenseMonth]);
         }
         return this.fmtNumber(isQty ? row.used_total_qty : row.used_total);
+      },
+      async fetchStationeryAccounting() {
+        this.stationeryAccountingLoading = true;
+        try {
+          const res = await frappe.call({
+            method: "frappe.desk.query_report.run",
+            args: {
+              report_name: "Stationery Accounting",
+              filters: "{}",
+              ignore_prepared_report: true,
+            },
+          });
+          const msg = res.message || {};
+          const cols = (msg.columns || []).map((c) =>
+            typeof c === "string" ? { label: c, fieldname: c } : c,
+          );
+          const fieldnames = cols.map((c) => c.fieldname);
+          this.stationeryAccountingColumns = cols.filter((c) => c.fieldname);
+          this.stationeryAccountingRows = (msg.result || []).map((row) => {
+            if (Array.isArray(row)) {
+              const obj = {};
+              fieldnames.forEach((f, i) => { obj[f] = row[i]; });
+              return obj;
+            }
+            return row;
+          });
+        } catch (e) {
+          console.error("Stationery Accounting report error:", e);
+          frappe.msgprint(e.message || "Error loading Stationery Accounting");
+        } finally {
+          this.stationeryAccountingLoading = false;
+        }
+      },
+      formatReportCell(row, col) {
+        const value = row ? row[col.fieldname] : "";
+        if (value === null || value === undefined || value === "") return "-";
+        if (["Currency", "Float", "Int", "Percent"].includes(col.fieldtype)) {
+          return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(value) || 0);
+        }
+        return value;
+      },
+      fmtBranchAccounting(row, type) {
+        const isQty = this.branchExpenseValueMode === "qty";
+        const suffix = isQty ? "_qty" : "";
+        const monthMapKeys = {
+          opening: "monthly_opening",
+          purchased: "monthly_purchased",
+          transfer_in: "monthly_transfers_in",
+          used: "monthly_expense",
+          transfer_out: "monthly_transfers_out",
+          closing: "monthly_closing",
+        };
+        const totalKeys = {
+          opening: "opening_total",
+          purchased: "purchased_total",
+          transfer_in: "transfers_in_total",
+          used: "used_total",
+          transfer_out: "transfers_out_total",
+          closing: "closing_total",
+        };
+        if (this.branchExpenseMonth) {
+          const map = row[monthMapKeys[type] + suffix] || {};
+          return this.fmtNumber(map[this.branchExpenseMonth]);
+        }
+        return this.fmtNumber(row[totalKeys[type] + suffix]);
       },
       fmtBranchPurchasedTotal(row) {
         const isQty = this.branchExpenseValueMode === "qty";
@@ -21053,6 +21334,11 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.dispatchForm.custom_input_gst_mh_amount = 0;
         this.dispatchForm.custom_input_gst_state_amount = 0;
         this.dispatchForm.loss_in_transit = false;
+        this.dispatchAttachment = null;
+        this.dispatchAttachmentName = "";
+        if (this.dispatchAttachmentUrl) URL.revokeObjectURL(this.dispatchAttachmentUrl);
+        this.dispatchAttachmentUrl = "";
+        this.stockOfficeSearch = this.dispatchForm.custom_stock_office || "";
         this.showDispatchItems = false;
         this.dispatchForm.dispatchStep = 1;
         this.showDispatchModal = true;
@@ -21581,6 +21867,19 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             // 1) Create loss SE (Material Issue) first
             const lossHalfGstTotal = lossItems.reduce((sum, it) => sum + parseFloat(it.additional_cost || 0), 0);
             const lossBasePlusHalfGstTotal = lossItems.reduce((sum, it) => sum + (parseFloat(it.basic_rate || 0) * parseFloat(it.qty || 0)), 0);
+            // Loss in Transit target GL (only for the loss record)
+            let lossTargetGl = "";
+            const lossGlRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: { account_number: "100001810010002", company: seDoc.company },
+                fieldname: "name",
+              },
+            });
+            if (lossGlRes.message && lossGlRes.message.name) {
+              lossTargetGl = lossGlRes.message.name;
+            }
             const lossSE = {
               doctype: "Stock Entry",
               stock_entry_type: "Material Issue",
@@ -21588,7 +21887,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               from_warehouse: seDoc.from_warehouse,
               custom_material_request_doctype: seDoc.custom_material_request_doctype || "Employee Material Request",
               custom_material_request: seDoc.custom_material_request || this.dispatchForm.name,
-              custom_target_warehouse_expense_gl: seDoc.custom_target_warehouse_expense_gl || "",
+              custom_target_warehouse_expense_gl: lossTargetGl || seDoc.custom_target_warehouse_expense_gl || "",
               custom_source_warehouse_expense_gl: seDoc.custom_source_warehouse_expense_gl || "",
               custom_input_gst_mh_gl: seDoc.custom_input_gst_mh_gl || "",
               custom_input_gst_state_gl: seDoc.custom_input_gst_state_gl || "",
@@ -21842,6 +22141,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         const stockEntry = {
           doctype: "Stock Entry",
           stock_entry_type: this.dispatchForm.stock_entry_type,
+          custom_stock_office: this.dispatchForm.custom_stock_office || "",
           company: company,
           from_warehouse: this.dispatchForm.source_warehouse,
           to_warehouse: this.dispatchForm.target_warehouse,
@@ -21887,6 +22187,20 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         });
 
         if (res.message) {
+          // Attach the selected file to the created Stock Entry
+          if (this.dispatchAttachment) {
+            try {
+              await this.uploadDispatchAttachment(res.message.name);
+              frappe.show_alert({ message: "Attachment added to Stock Entry", indicator: "green" });
+            } catch (attachErr) {
+              console.error("dispatch attachment error", attachErr);
+              frappe.msgprint("Stock Entry created, but attachment upload failed.");
+            }
+            this.dispatchAttachment = null;
+            this.dispatchAttachmentName = "";
+            if (this.dispatchAttachmentUrl) URL.revokeObjectURL(this.dispatchAttachmentUrl);
+            this.dispatchAttachmentUrl = "";
+          }
           // Keep Stock Entry in Draft; update EMR and child item statuses to Dispatch
           try {
             const ddRes = await frappe.call({
@@ -22347,6 +22661,160 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           this.creatingEMR = false;
         }
       },
+      async ensureCsrfToken() {
+        if (frappe.csrf_token) return frappe.csrf_token;
+        try {
+          const r = await fetch(
+            "/api/method/sahayog.procurement.api.stock_balance_ledger.get_csrf_token",
+            { headers: { Accept: "application/json" } },
+          );
+          const data = await r.json();
+          frappe.csrf_token = data.message || "";
+        } catch (e) {
+          console.error("csrf token error", e);
+        }
+        return frappe.csrf_token || "";
+      },
+      async fetchInwardAttachments() {
+        this.inwardRecordAttachments = [];
+        if (!this.detailRecord || !this.detailRecord.name) return;
+        try {
+          const res = await frappe.call({
+            method: "frappe.client.get_list",
+            args: {
+              doctype: "File",
+              filters: {
+                attached_to_doctype: "Purchase Receipt",
+                attached_to_name: this.detailRecord.name,
+              },
+              fields: ["name", "file_name", "file_url"],
+              limit_page_length: 0,
+            },
+          });
+          this.inwardRecordAttachments = res.message || [];
+        } catch (e) {
+          console.error("fetch inward attachments error", e);
+        }
+      },
+      async onInwardRecordAttachmentChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !this.detailRecord) return;
+        const csrfToken = await this.ensureCsrfToken();
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("is_private", 1);
+        formData.append("doctype", "Purchase Receipt");
+        formData.append("docname", this.detailRecord.name);
+        if (csrfToken) formData.append("csrf_token", csrfToken);
+        try {
+          await new Promise((resolve, reject) => {
+            $.ajax({
+              type: "POST",
+              url: "/api/method/upload_file",
+              data: formData,
+              processData: false,
+              contentType: false,
+              headers: csrfToken ? { "X-Frappe-CSRF-Token": csrfToken } : {},
+              success: resolve,
+              error: (r) => {
+                const serverMessages =
+                  r.responseJSON && r.responseJSON._server_messages
+                    ? r.responseJSON._server_messages
+                    : null;
+                reject(new Error(serverMessages || r.statusText || "Upload failed"));
+              },
+            });
+          });
+          await this.fetchInwardAttachments();
+          frappe.show_alert({ message: "Attachment added", indicator: "green" });
+        } catch (err) {
+          console.error("inward record attachment error", err);
+          frappe.msgprint("Attachment upload failed: " + (err.message || ""));
+        }
+        e.target.value = "";
+      },
+      openAttachment(url) {
+        if (url) window.open(url, "_blank");
+      },
+      onDispatchAttachmentChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (this.dispatchAttachmentUrl) URL.revokeObjectURL(this.dispatchAttachmentUrl);
+        this.dispatchAttachment = file;
+        this.dispatchAttachmentName = file.name;
+        this.dispatchAttachmentUrl = URL.createObjectURL(file);
+      },
+      openDispatchAttachment() {
+        if (!this.dispatchAttachmentUrl) return;
+        window.open(this.dispatchAttachmentUrl, "_blank");
+      },
+      async uploadDispatchAttachment(stockEntryName) {
+        if (!this.dispatchAttachment || !stockEntryName) return;
+        const csrfToken = await this.ensureCsrfToken();
+        const formData = new FormData();
+        formData.append("file", this.dispatchAttachment);
+        formData.append("is_private", 1);
+        formData.append("doctype", "Stock Entry");
+        formData.append("docname", stockEntryName);
+        if (csrfToken) formData.append("csrf_token", csrfToken);
+        await new Promise((resolve, reject) => {
+          $.ajax({
+            type: "POST",
+            url: "/api/method/upload_file",
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: csrfToken ? { "X-Frappe-CSRF-Token": csrfToken } : {},
+            success: resolve,
+            error: (r) => {
+              const serverMessages =
+                r.responseJSON && r.responseJSON._server_messages
+                  ? r.responseJSON._server_messages
+                  : null;
+              reject(new Error(serverMessages || r.statusText || "Upload failed"));
+            },
+          });
+        });
+      },
+      onInwardAttachmentChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (this.inwardAttachmentUrl) URL.revokeObjectURL(this.inwardAttachmentUrl);
+        this.inwardAttachment = file;
+        this.inwardAttachmentName = file.name;
+        this.inwardAttachmentUrl = URL.createObjectURL(file);
+      },
+      openInwardAttachment() {
+        if (!this.inwardAttachmentUrl) return;
+        window.open(this.inwardAttachmentUrl, "_blank");
+      },
+      async uploadInwardAttachment(docname) {
+        if (!this.inwardAttachment || !docname) return;
+        const csrfToken = await this.ensureCsrfToken();
+        const formData = new FormData();
+        formData.append("file", this.inwardAttachment);
+        formData.append("is_private", 1);
+        formData.append("doctype", "Purchase Receipt");
+        formData.append("docname", docname);
+        if (csrfToken) formData.append("csrf_token", csrfToken);
+        await new Promise((resolve, reject) => {
+          $.ajax({
+            type: "POST",
+            url: "/api/method/upload_file",
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: csrfToken ? { "X-Frappe-CSRF-Token": csrfToken } : {},
+            success: resolve,
+            error: (r) =>
+              reject(
+                new Error(
+                  r.responseJSON ? r.responseJSON._server_messages : "Upload failed",
+                ),
+              ),
+          });
+        });
+      },
       async submitInward() {
         // Validation — accept either a resolved supplier ID or a typed display name
         const typedName = (this.inwardForm.supplier_display || '').trim();
@@ -22565,8 +23033,20 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           });
 
           if (res.message) {
+            if (this.inwardAttachment) {
+              try {
+                await this.uploadInwardAttachment(res.message.name);
+              } catch (attachErr) {
+                console.error("Inward attachment upload error:", attachErr);
+                frappe.msgprint("Purchase Receipt created, but attachment upload failed.");
+              }
+            }
             frappe.msgprint(`Purchase Receipt ${res.message.name} created!`);
             this.showInwardCreateView = false;
+            this.inwardAttachment = null;
+            this.inwardAttachmentName = "";
+            if (this.inwardAttachmentUrl) URL.revokeObjectURL(this.inwardAttachmentUrl);
+            this.inwardAttachmentUrl = "";
             await this.fetchData("Purchase Receipt");
           }
         } catch (e) {
@@ -22669,6 +23149,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.showDispatchHistory = false;
         this.dispatchHistory = [];
         this.receiveLossByItemCode = {};
+        this.inwardRecordAttachments = [];
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
         this.showLinkedAssetDetails = false;
@@ -22733,6 +23214,9 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             this.detailRecord._originalName = row.name;
           } finally {
             this.loading = false;
+          }
+          if (this.activeItem === "Inward") {
+            this.fetchInwardAttachments();
           }
           this.detailFields = this.currentView.detailFields;
           return;
@@ -23498,7 +23982,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                   : { custom_material_request: this.detailRecord.name },
                 fields: isAsset 
                   ? ["name", "owner", "creation", "modified_by", "modified", "docstatus"]
-                  : ["name", "posting_date", "stock_entry_type", "custom_loss_in_transit_stock_entry", "owner", "creation", "modified_by", "modified", "docstatus"],
+                  : ["name", "posting_date", "stock_entry_type", "custom_loss_in_transit_stock_entry", "custom_stock_office", "owner", "creation", "modified_by", "modified", "docstatus"],
               },
             });
             this.dispatchHistory = res.message || [];
