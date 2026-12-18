@@ -12015,16 +12015,37 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             </div>
             <div class="form-group" style="flex: 1; margin-bottom: 0;">
               <label class="form-label">Stock Office</label>
-              <input
-                type="text"
-                class="form-input"
-                list="stockOfficeOptions"
-                v-model="dispatchForm.custom_stock_office"
-                placeholder="Search Stock Office"
-              />
-              <datalist id="stockOfficeOptions">
-                <option v-for="o in stockOfficeOptions" :key="o" :value="o"></option>
-              </datalist>
+              <div class="searchable-select-wrapper">
+                <input
+                  type="text"
+                  class="form-input searchable-select-input"
+                  :class="{ focused: focusedField === 'dispatch_stock_office' }"
+                  v-model="stockOfficeSearch"
+                  @focus="onFocusSearchable('dispatch_stock_office')"
+                  @blur="onBlurSearchable('dispatch_stock_office')"
+                  placeholder="Search Stock Office"
+                />
+                <div
+                  class="searchable-select-dropdown"
+                  v-if="focusedField === 'dispatch_stock_office'"
+                >
+                  <div
+                    v-for="o in filteredStockOfficeOptions"
+                    :key="o"
+                    class="searchable-select-option"
+                    @mousedown="dispatchForm.custom_stock_office = o; stockOfficeSearch = o; focusedField = null;"
+                  >
+                    [[ o ]]
+                  </div>
+                  <div
+                    v-if="!filteredStockOfficeOptions.length"
+                    class="searchable-select-option"
+                    style="cursor: default; color: var(--text-muted);"
+                  >
+                    No matching office
+                  </div>
+                </div>
+              </div>
             </div>
             <div
               v-show="dispatchForm.mode !== 'receive'"
@@ -15809,6 +15830,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         "SHRINAGAR RO-9011",
         "HUBLI RO-9013",
       ],
+      stockOfficeSearch: "",
 
       outwardForm: {
         stock_entry_type: "Material Transfer",
@@ -18533,6 +18555,12 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           return { sol: s.location, branch: br ? br.branch : s.location, count: s.count };
         });
         this.showShortageModal = true;
+      },
+      get filteredStockOfficeOptions() {
+        const term = (this.stockOfficeSearch || "").trim().toLowerCase();
+        const list = this.stockOfficeOptions || [];
+        if (!term) return list;
+        return list.filter((o) => String(o).toLowerCase().includes(term));
       },
       get filteredGLSolOptions() {
         const term = (this.glSolSearch || "").trim().toLowerCase();
@@ -21310,6 +21338,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.dispatchAttachmentName = "";
         if (this.dispatchAttachmentUrl) URL.revokeObjectURL(this.dispatchAttachmentUrl);
         this.dispatchAttachmentUrl = "";
+        this.stockOfficeSearch = this.dispatchForm.custom_stock_office || "";
         this.showDispatchItems = false;
         this.dispatchForm.dispatchStep = 1;
         this.showDispatchModal = true;
