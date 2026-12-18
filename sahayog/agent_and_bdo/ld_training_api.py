@@ -708,7 +708,7 @@ def get_calendar_data(year, month, zone=None, region=None, district=None, branch
             "program_duration_hours": r.program_duration_hours or 0,
             "is_adhoc": r.is_adhoc or 0,
             "docstatus": r.docstatus,
-            "status": r.status or get_training_status(r),
+            "status": get_training_status(r),
             "status_override": r.status_override or "",
             "postponed_on": str(r.postponed_on or "")[:10],
             "postponement_reason": r.postponement_reason or "",
@@ -797,7 +797,7 @@ def get_training_list(
 
     out = []
     for r in rows:
-        st = (r.status or get_training_status(r) or "").strip().lower().replace(" ", "")
+        st = (get_training_status(r) or "").strip().lower().replace(" ", "")
         if req_status and st != req_status:
             continue
         from_date_v = str(r.from_date or "")[:10]
@@ -916,7 +916,7 @@ def get_status_overview(year, month, zone=None, region=None, district=None, bran
     scope_or_filters = _owner_scope()
 
     rows = frappe.db.get_all(
-        "Training", filters=filters, or_filters=scope_or_filters, fields=["name", "from_date", "to_date", "docstatus", "status", *COMPLETION_FIELDS, "zone", "region", "district", "branch"]
+        "Training", filters=filters, or_filters=scope_or_filters, fields=["name", "from_date", "to_date", "docstatus", "status", "status_override", "scheduled_dates", *COMPLETION_FIELDS, "zone", "region", "district", "branch"]
     )
     month_start = f"{year}-{month:02d}-01"
     rows = [r for r in rows if str(r.to_date or r.from_date or "")[:10] >= month_start]
@@ -944,7 +944,7 @@ def get_status_overview(year, month, zone=None, region=None, district=None, bran
 
     counts = {"draft": 0, "upcoming": 0, "inprogress": 0, "completed": 0, "pending": 0}
     for r in rows:
-        st = r.status or get_training_status(r)
+        st = get_training_status(r)
         key = st.lower()
         if st == "In Progress":
             key = "inprogress"
@@ -2026,7 +2026,7 @@ def get_adherence_report(
     select_fields = (
         "SELECT t.name, t.training_program, t.training_type, t.from_date, t.to_date, "
         "t.scheduled_dates, "
-        "t.trainer, t.zone, t.branch, t.training_location, t.status, t.docstatus, "
+        "t.trainer, t.zone, t.branch, t.training_location, t.status, t.status_override, t.docstatus, "
         "t.training_delivered, t.attendance_marked, t.pre_assessment_taken, "
         "t.post_assessment_taken, t.feedback_taken, t.number_of_participants, "
         "t.number_of_participants_attended, t.start_time, t.end_time, "
@@ -2113,7 +2113,10 @@ def get_adherence_report(
         if invited < attended:
             invited = attended
 
-        status = t.status or get_training_status(_row_tag(t))
+        # Status is time-dependent (Upcoming -> Pending) and reschedules set
+        # status_override without rewriting the stored status column, so derive
+        # it fresh here instead of trusting the denormalised `status` value.
+        status = get_training_status(_row_tag(t))
         is_completed = status == "Completed"
         geos = geo_map.get(t.name, [])
         codes = [g["branch"] for g in geos if g["branch"]] or ([t.branch] if t.branch else [])
@@ -2243,6 +2246,7 @@ def get_trainer_performance_report(
         "t.start_time, t.end_time, t.trainer, "
         "t.program_duration_hours, t.training_delivered, t.attendance_marked, "
         "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, "
+        "t.status_override, "
         "t.number_of_participants, t.number_of_participants_attended "
         "FROM `tabTraining` t WHERE {where} "
         "ORDER BY t.from_date ASC, t.start_time ASC".format(where=where),
@@ -2275,7 +2279,7 @@ def get_trainer_performance_report(
             "hours": 0.0, "completed_hours": 0.0,
         })
         a["total"] += 1
-        status = t.status or get_training_status(_row_tag(t))
+        status = get_training_status(_row_tag(t))
         end_str = str(t.to_date or t.from_date or "")[:10]
         # Keep lifecycle statuses out of the generic "Pending" bucket so
         # cancelled / postponed / rescheduled programmes are visible separately.
@@ -2502,7 +2506,7 @@ def get_employee_training_report(
         rows = frappe.db.sql(
             "SELECT t.name AS training_name, t.training_program, t.from_date, t.to_date, "
             "t.trainer, t.zone, t.training_delivered, t.attendance_marked, "
-            "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, t.docstatus, "
+            "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, t.status_override, t.scheduled_dates, t.docstatus, "
             "p.idx, p.reference_doctype, p.agent_employee, p.full_name "
             + base
             + " ORDER BY t.from_date ASC, t.start_time ASC, p.idx ASC "
@@ -2514,7 +2518,7 @@ def get_employee_training_report(
         rows = frappe.db.sql(
             "SELECT t.name AS training_name, t.training_program, t.from_date, t.to_date, "
             "t.trainer, t.zone, t.training_delivered, t.attendance_marked, "
-            "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, t.docstatus, "
+            "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, t.status_override, t.scheduled_dates, t.docstatus, "
             "p.idx, p.reference_doctype, p.agent_employee, p.full_name "
             + base
             + " ORDER BY t.from_date ASC, t.start_time ASC, p.idx ASC",
@@ -2548,7 +2552,7 @@ def get_employee_training_report(
         if r.to_date and str(r.to_date)[:10] != str(r.from_date or "")[:10]:
             date_label += " to " + str(r.to_date)[:10]
         display_name = r.full_name or (e.employee_name if e else "") or r.agent_employee or ""
-        status = r.status or get_training_status(_row_tag(r))
+        status = get_training_status(_row_tag(r))
         out.append({
             "s_no": seq,
             "emp_id": (r.agent_employee or "") if is_emp else "",
@@ -2714,7 +2718,8 @@ def get_team_training_report(
         "SELECT t.name AS training_name, t.training_program, t.from_date, t.to_date, "
         "t.start_time, t.end_time, t.trainer, t.training_location, "
         "t.training_delivered, t.attendance_marked, "
-        "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, t.docstatus "
+        "t.pre_assessment_taken, t.post_assessment_taken, t.feedback_taken, t.status, "
+        "t.status_override, t.scheduled_dates, t.docstatus "
     )
     order_limit = " ORDER BY t.from_date ASC, t.start_time ASC"
     if page_size:
@@ -2744,7 +2749,7 @@ def get_team_training_report(
         branch_meta_row = branch_meta.get(emp_branch_code) if emp_branch_code else None
         from_str = str(r.from_date or "")[:10]
         to_str = str(r.to_date or r.from_date or "")[:10]
-        status = r.status or get_training_status(_row_tag(r))
+        status = get_training_status(_row_tag(r))
         start_fmt = _format_time(r.start_time)
         end_fmt = _format_time(r.end_time)
         if start_fmt and end_fmt:
@@ -4647,6 +4652,7 @@ def get_trainer_profile(employee_id):
         },
         fields=["name", "training_program", "from_date", "to_date",
                 "training_type", "training_location",
+                "status_override", "scheduled_dates",
                 *COMPLETION_FIELDS],
         order_by="from_date asc",
         limit=5,
@@ -4663,6 +4669,7 @@ def get_trainer_profile(employee_id):
         },
         fields=["name", "training_program", "from_date", "to_date",
                 "training_type", "training_location",
+                "status_override", "scheduled_dates",
                 *COMPLETION_FIELDS],
         order_by="from_date desc",
         limit=5,
@@ -4786,7 +4793,7 @@ def get_trainer_dashboard_data(trainer=None, months=6, year=None, month=None):
     fields = ["name", "training_program", "from_date", "to_date", "start_time", "end_time",
               "training_type", "training_location", "zone", "region", "district", "branch",
               "number_of_participants", "number_of_participants_attended", "program_duration_hours", *COMPLETION_FIELDS,
-              "budget_amount", "actual_expense", "status_override"]
+              "budget_amount", "actual_expense", "status_override", "scheduled_dates"]
 
     rows = frappe.db.get_all(
         "Training",
