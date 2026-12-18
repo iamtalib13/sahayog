@@ -5,6 +5,7 @@ import EmptyState from '../components/EmptyState.vue'
 import KpiCard from '../components/KpiCard.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
+import StatusBadge from '../components/StatusBadge.vue'
 import {
   formatDateLong,
   formatDayPadded,
@@ -49,6 +50,7 @@ const upcomingPreview = computed(() =>
 )
 const nextTrip = computed(() => upcomingPreview.value[0] || null)
 const recentRows = computed(() => rows.value.slice(0, 5))
+const mobileRecentRows = computed(() => rows.value.slice(0, 3))
 
 const greetingName = computed(() => firstName(travelStore.employee?.employee_name))
 const longDate = formatDateLong(todayDate)
@@ -116,7 +118,7 @@ function departureDate(row: TravelRequestRow): Date | null {
 
       <RouterLink
         to="/requests/new"
-        class="flex h-10 shrink-0 items-center gap-1.5 rounded-[10px] bg-[#3B7374] px-3.5 text-[13px] font-semibold text-white transition active:scale-[0.98]"
+        class="flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] bg-[#3B7374] px-3.5 text-[13px] font-semibold text-white transition active:scale-[0.98]"
         aria-label="New request"
       >
         <svg
@@ -265,26 +267,7 @@ function departureDate(row: TravelRequestRow): Date | null {
           </p>
         </div>
 
-        <span
-          class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold"
-          :class="{
-            'bg-[#E9F7EF] text-[#217344]':
-              nextTrip.workflow_state === STATES.approved,
-            'bg-[#FFF6DD] text-[#8D620C]':
-              nextTrip.workflow_state !== STATES.approved &&
-              nextTrip.workflow_state !== STATES.draft,
-            'bg-[#EEF2F1] text-[#596574]':
-              nextTrip.workflow_state === STATES.draft,
-          }"
-        >
-          {{
-            nextTrip.workflow_state === STATES.approved
-              ? 'Approved'
-              : nextTrip.workflow_state === STATES.draft
-                ? 'Draft'
-                : 'Pending'
-          }}
-        </span>
+        <StatusBadge :state="nextTrip.workflow_state" class="shrink-0" />
       </button>
 
       <div
@@ -292,6 +275,54 @@ function departureDate(row: TravelRequestRow): Date | null {
         class="mt-2.5 rounded-[16px] bg-[#F5F8F7] p-4 text-[13px] font-medium text-[#6C7B7B]"
       >
         No upcoming trips.
+        <RouterLink to="/requests/new" class="font-semibold text-[#356C6D]">
+          Create one →
+        </RouterLink>
+      </div>
+    </section>
+
+    <!-- Recent requests -->
+    <section class="w-full">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Recent requests</h2>
+        <RouterLink
+          v-if="mobileRecentRows.length"
+          to="/requests"
+          class="shrink-0 text-[13px] font-semibold text-[#356C6D]"
+        >
+          View all →
+        </RouterLink>
+      </div>
+
+      <div
+        v-if="mobileRecentRows.length"
+        class="mt-2.5 flex flex-col divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] bg-[#F5F8F7]"
+      >
+        <button
+          v-for="row in mobileRecentRows"
+          :key="row.name"
+          type="button"
+          class="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-[#EAF2F1]"
+          :aria-label="`View details for ${row.name}`"
+          @click="openDetails(row)"
+        >
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[14px] font-semibold leading-[18px] text-[#1D2C2C]">
+              {{ formatRouteChain(row) }}
+            </span>
+            <span class="mt-0.5 block truncate text-[12px] leading-[16px] text-[#6C7B7B]">
+              {{ row.name }} · {{ formatRange(row.departure_date, row.return_date) }}
+            </span>
+          </span>
+          <StatusBadge :state="row.workflow_state" class="shrink-0" />
+        </button>
+      </div>
+
+      <div
+        v-else
+        class="mt-2.5 rounded-[16px] bg-[#F5F8F7] p-4 text-[13px] font-medium text-[#6C7B7B]"
+      >
+        No travel requests yet.
         <RouterLink to="/requests/new" class="font-semibold text-[#356C6D]">
           Create one →
         </RouterLink>
@@ -375,8 +406,12 @@ function departureDate(row: TravelRequestRow): Date | null {
         <div
           v-for="(trip, index) in upcomingPreview"
           :key="trip.name"
-          class="px-[22px] py-3.5 sm:border-l sm:border-[#E5ECEA] sm:first:border-l-0"
-          :class="index > 0 ? 'border-t border-[#E5ECEA] sm:border-t-0' : ''"
+          class="border-[#E5ECEA] px-[22px] py-3.5"
+          :class="{
+            'border-t': index > 0,
+            'sm:border-t-0': index > 0 && index < 3,
+            'sm:border-l': index % 3 !== 0,
+          }"
         >
           <div class="flex items-start gap-3">
             <div
@@ -405,30 +440,13 @@ function departureDate(row: TravelRequestRow): Date | null {
           </div>
 
           <div class="mt-2.5 flex items-center justify-between gap-2">
-            <span
-              class="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 text-[10px] font-medium leading-[12px]"
-              :class="{
-                'bg-[#E9F7EF] text-[#217344]': trip.workflow_state === STATES.approved,
-                'bg-[#FFF6DD] text-[#8D620C]':
-                  trip.workflow_state !== STATES.approved &&
-                  trip.workflow_state !== STATES.draft,
-                'bg-[#F0F2F5] text-[#596574]': trip.workflow_state === STATES.draft,
-              }"
-            >
-              {{
-                trip.workflow_state === STATES.approved
-                  ? 'Approved'
-                  : trip.workflow_state === STATES.draft
-                    ? 'Draft'
-                    : 'Pending approval'
-              }}
-            </span>
+            <StatusBadge :state="trip.workflow_state" />
             <button
               type="button"
               class="text-[11px] font-medium text-[#3B7374] hover:underline"
               @click="openDetails(trip)"
             >
-              {{ trip.name }} →
+              View details
             </button>
           </div>
         </div>
@@ -444,13 +462,13 @@ function departureDate(row: TravelRequestRow): Date | null {
     <section
       class="mt-6 rounded-[9px] border border-[#E5ECEA] bg-white shadow-[0_2px_5px_rgba(29,44,44,0.025)]"
     >
-      <div class="flex flex-wrap items-center justify-between gap-3 px-[22px] py-5">
-        <h2 class="text-[16px] font-semibold leading-[19px] text-[#1D2C2C]">
+      <div class="flex flex-wrap items-center justify-between gap-3 px-[22px] py-3.5">
+        <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
           Recent travel requests
         </h2>
         <RouterLink
           to="/requests"
-          class="inline-flex min-h-[40px] items-center text-[12px] font-medium leading-[15px] text-[#3B7374] hover:underline"
+          class="inline-flex items-center text-[12px] font-medium leading-[15px] text-[#3B7374] hover:underline"
         >
           View all requests →
         </RouterLink>
