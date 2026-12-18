@@ -6505,6 +6505,37 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                       <span class="info-value">[[ detailRecord.total_qty || '0' ]]</span>
                     </div>
                   </div>
+                  <div class="info-item" style="align-items: flex-start;">
+                    <div class="info-icon" style="color: #f59e0b"><i class="fas fa-paperclip"></i></div>
+                    <div class="info-content" style="min-width: 0;">
+                      <span class="info-label">Attachment:</span>
+                      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <span
+                          v-for="f in inwardRecordAttachments"
+                          :key="f.name"
+                          style="cursor: pointer; color: #369696; font-weight: 600; text-decoration: underline;"
+                          :title="f.file_name"
+                          @click="openAttachment(f.file_url)"
+                        >
+                          [[ f.file_name ]]
+                        </span>
+                        <input
+                          id="inwardRecordAttachmentInput"
+                          type="file"
+                          style="display: none;"
+                          @change="onInwardRecordAttachmentChange"
+                        />
+                        <label
+                          for="inwardRecordAttachmentInput"
+                          class="btn-create-inline"
+                          style="width: 28px; height: 28px; min-width: 28px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0;"
+                          title="Add Attachment"
+                        >
+                          <i class="fas fa-plus"></i>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -15726,6 +15757,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       inwardAttachment: null,
       inwardAttachmentName: "",
       inwardAttachmentUrl: "",
+      inwardRecordAttachments: [],
 
       outwardForm: {
         stock_entry_type: "Material Transfer",
@@ -22518,6 +22550,58 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           this.creatingEMR = false;
         }
       },
+      async fetchInwardAttachments() {
+        this.inwardRecordAttachments = [];
+        if (!this.detailRecord || !this.detailRecord.name) return;
+        try {
+          const res = await frappe.call({
+            method: "frappe.client.get_list",
+            args: {
+              doctype: "File",
+              filters: {
+                attached_to_doctype: "Purchase Receipt",
+                attached_to_name: this.detailRecord.name,
+              },
+              fields: ["name", "file_name", "file_url"],
+              limit_page_length: 0,
+            },
+          });
+          this.inwardRecordAttachments = res.message || [];
+        } catch (e) {
+          console.error("fetch inward attachments error", e);
+        }
+      },
+      async onInwardRecordAttachmentChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !this.detailRecord) return;
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("is_private", 1);
+        formData.append("doctype", "Purchase Receipt");
+        formData.append("docname", this.detailRecord.name);
+        try {
+          await new Promise((resolve, reject) => {
+            $.ajax({
+              type: "POST",
+              url: "/api/method/upload_file",
+              data: formData,
+              processData: false,
+              contentType: false,
+              success: resolve,
+              error: reject,
+            });
+          });
+          await this.fetchInwardAttachments();
+          frappe.show_alert({ message: "Attachment added", indicator: "green" });
+        } catch (err) {
+          console.error("inward record attachment error", err);
+          frappe.msgprint("Attachment upload failed");
+        }
+        e.target.value = "";
+      },
+      openAttachment(url) {
+        if (url) window.open(url, "_blank");
+      },
       onInwardAttachmentChange(e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -22888,6 +22972,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.showDispatchHistory = false;
         this.dispatchHistory = [];
         this.receiveLossByItemCode = {};
+        this.inwardRecordAttachments = [];
         this.linkedSerialRecord = null;
         this.linkedSerialEditing = false;
         this.showLinkedAssetDetails = false;
@@ -22952,6 +23037,9 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             this.detailRecord._originalName = row.name;
           } finally {
             this.loading = false;
+          }
+          if (this.activeItem === "Inward") {
+            this.fetchInwardAttachments();
           }
           this.detailFields = this.currentView.detailFields;
           return;
