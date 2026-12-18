@@ -775,7 +775,7 @@ function cancel() {
           <!-- Desktop Compact Single-Row Table per Leg -->
           <div class="mt-3 hidden space-y-2 md:block">
             <div
-              class="grid grid-cols-[24px_1.15fr_1.15fr_126px_126px_104px_92px_auto] items-center gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6C7B7B]"
+              class="grid grid-cols-[24px_minmax(0,1.15fr)_minmax(0,1.15fr)_126px_126px_104px_92px_136px] items-center gap-2 px-[9px] text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6C7B7B]"
             >
               <span>#</span>
               <span>Travel from *</span>
@@ -793,7 +793,7 @@ function cancel() {
               class="rounded-[7px] border border-[#E5ECEA] bg-[#F7FAF9] p-2"
             >
               <div
-                class="grid grid-cols-[24px_1.15fr_1.15fr_126px_126px_104px_92px_auto] items-center gap-2"
+                class="grid grid-cols-[24px_minmax(0,1.15fr)_minmax(0,1.15fr)_126px_126px_104px_92px_136px] items-center gap-2"
               >
                 <span class="text-center text-[11px] font-semibold text-[#6C7B7B]">
                   {{ index + 1 }}
