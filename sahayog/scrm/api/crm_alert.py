@@ -452,6 +452,7 @@ def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, re
               AND designation LIKE '%%BRANCH MANAGER%%'
               AND LOWER(designation) NOT LIKE '%%asst%%'
               AND LOWER(designation) NOT LIKE '%%assistant%%'
+              AND LOWER(designation) NOT LIKE '%%jll%%'
             LIMIT 1
             """,
             as_dict=True
@@ -471,6 +472,7 @@ def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, re
             WHERE status = 'Active'
               AND ({ ' OR '.join(conditions) })
               AND ({like_cc})
+              AND LOWER(designation) NOT LIKE '%%jll%%'
             """,
             as_dict=True,
         )
