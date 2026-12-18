@@ -315,8 +315,8 @@ function previousPage() {
   <!-- Mobile: flat frappe-ui list -->
   <div class="flex flex-col bg-white pb-24 md:hidden">
     <!-- Scope Tabs (My Request | Team Request) -->
-    <div class="px-5 pt-1">
-      <TabButtons v-model="scopeTab" fluid :options="scopeOptions" />
+    <div class="scope-tabs px-5 pt-1">
+      <TabButtons v-model="scopeTab" fluid size="md" :options="scopeOptions" />
     </div>
 
     <!-- Search + Filter Row -->
