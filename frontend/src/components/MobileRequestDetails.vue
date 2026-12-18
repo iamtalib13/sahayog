@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import {
   formatCurrency,
   formatDate,
+  formatDuration,
   formatRange,
   toTitleCase,
 } from '../lib/format'
@@ -183,6 +184,26 @@ const summaryFacts = computed(() => {
   }
   return facts
 })
+
+// Trip-level facts the mobile screens did not show before (the desktop
+// panel carries them): overall travel window, duration and reporting manager.
+const tripDetails = computed(() => [
+  {
+    label: 'Travel dates',
+    value: formatRange(props.request.departure_date, props.request.return_date),
+  },
+  {
+    label: 'Duration',
+    value: formatDuration(props.request.departure_date, props.request.return_date),
+  },
+  {
+    label: 'Reporting manager',
+    value:
+      toTitleCase(travelStore.managerNames[props.request.reporting_manager || '']) ||
+      props.request.reporting_manager ||
+      '—',
+  },
+])
 
 const notes = computed(() => {
   const items: string[] = []
@@ -560,6 +581,29 @@ async function confirmReject() {
                   </span>
                 </template>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Trip facts already on the request but missing on mobile -->
+        <section>
+          <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
+            Trip details
+          </h2>
+          <div class="mt-2.5 rounded-[14px] bg-[#F5F8F7] px-3.5 py-3">
+            <div
+              v-for="fact in tripDetails"
+              :key="fact.label"
+              class="flex items-center justify-between gap-3 py-1.5 first:pt-0 last:pb-0"
+            >
+              <span class="shrink-0 text-[12px] leading-4 text-[#5B6B6B]">
+                {{ fact.label }}
+              </span>
+              <span
+                class="min-w-0 truncate text-right text-[13px] font-medium leading-4 text-[#1D2C2C]"
+              >
+                {{ fact.value }}
+              </span>
             </div>
           </div>
         </section>
