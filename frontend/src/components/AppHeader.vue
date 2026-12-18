@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toTitleCase } from '../lib/format'
-import { PENDING_STATES, travelStore } from '../lib/travel'
+import { travelStore } from '../lib/travel'
 
 defineEmits<{ toggleNav: [] }>()
 
@@ -36,12 +36,6 @@ const mobileTitle = computed(() => {
   if (route.path === '/profile') return 'Profile'
   return 'Travel'
 })
-
-const hasPending = computed(() =>
-  travelStore.requests.some((row) =>
-    PENDING_STATES.includes(row.workflow_state || ''),
-  ),
-)
 
 function goBack() {
   if (window.history.length > 1) {
@@ -103,10 +97,10 @@ function goBack() {
         </svg>
       </RouterLink>
 
-      <RouterLink
-        to="/requests?scope=team"
-        class="relative flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
-        aria-label="Notifications"
+      <a
+        href="/app/home"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
+        aria-label="Sahayog home"
       >
         <svg
           viewBox="0 0 24 24"
@@ -117,14 +111,11 @@ function goBack() {
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z" />
-          <path d="M9.5 19a2.5 2.5 0 0 0 5 0" />
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M9 21v-6h6v6" />
         </svg>
-        <span
-          v-if="hasPending"
-          class="absolute right-[11px] top-[9px] h-[6px] w-[6px] rounded-full bg-[#478384]"
-        />
-      </RouterLink>
+      </a>
     </div>
   </header>
 
