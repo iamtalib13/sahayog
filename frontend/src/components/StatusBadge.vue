@@ -19,7 +19,7 @@ const toneClasses: Record<StatusTone, string> = {
   green: 'bg-[#E9F7EF] text-[#217344]',
   amber: 'bg-[#FFF6DD] text-[#8D620C]',
   gray: 'bg-[#F0F2F5] text-[#596574]',
-  blue: 'bg-[#EAF2F1] text-[#356C6D]',
+  blue: 'bg-surface-gray-2 text-ink-gray-7',
   red: 'bg-[#FDECEC] text-[#B43930]',
 }
 
