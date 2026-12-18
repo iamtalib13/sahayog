@@ -139,7 +139,7 @@ const banner = computed(() => {
   if (state.value === STATES.draft) {
     return {
       tone: 'bg-[#EFF3F2]',
-      titleClass: 'text-[#356C6D]',
+      titleClass: 'text-[#5B6B6B]',
       title: 'Draft request',
       text: 'Submit this request for approval when you are ready.',
     }
@@ -147,14 +147,14 @@ const banner = computed(() => {
   if (awaitingMyApproval.value) {
     return {
       tone: 'bg-[#EAF2F1]',
-      titleClass: 'text-[#356C6D]',
+      titleClass: 'text-[#5B6B6B]',
       title: 'Awaiting your decision',
       text: 'Review the itinerary before approving or rejecting.',
     }
   }
   return {
     tone: 'bg-[#EAF2F1]',
-    titleClass: 'text-[#356C6D]',
+    titleClass: 'text-[#5B6B6B]',
     title: 'Request submitted',
     text: 'Your request is awaiting approval.',
   }
@@ -441,7 +441,7 @@ async function confirmReject() {
               {{ journeyTitle }}
             </h2>
             <span
-              class="inline-flex items-center rounded-[11px] bg-[#EAF2F1] px-2.5 py-1 text-[11px] font-medium leading-[14px] text-[#356C6D]"
+              class="inline-flex items-center rounded-[11px] bg-[#F5F8F7] px-2.5 py-1 text-[11px] font-medium leading-[14px] text-[#5B6B6B]"
             >
               {{ journeyCountLabel }}
             </span>
@@ -468,7 +468,7 @@ async function confirmReject() {
                     viewBox="0 0 24 24"
                     class="h-4 w-4 shrink-0"
                     fill="none"
-                    stroke="#478384"
+                    stroke="#6C7B7B"
                     stroke-width="1.8"
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -487,7 +487,7 @@ async function confirmReject() {
                     viewBox="0 0 24 24"
                     class="h-[15px] w-[15px] shrink-0"
                     fill="none"
-                    stroke="#478384"
+                    stroke="#6C7B7B"
                     stroke-width="1.7"
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -499,7 +499,7 @@ async function confirmReject() {
                       :d="path"
                     />
                   </svg>
-                  <span class="text-[12px] font-medium leading-4 text-[#356C6D]">
+                  <span class="text-[12px] font-medium leading-4 text-[#5B6B6B]">
                     {{ legName(leg).mode || 'Travel' }}
                   </span>
                   <template v-if="legName(leg).date">
@@ -541,7 +541,7 @@ async function confirmReject() {
                   viewBox="0 0 24 24"
                   class="h-4 w-4 shrink-0"
                   fill="none"
-                  stroke="#478384"
+                  stroke="#6C7B7B"
                   stroke-width="1.8"
                   stroke-linecap="round"
                   stroke-linejoin="round"
@@ -559,7 +559,7 @@ async function confirmReject() {
                   viewBox="0 0 24 24"
                   class="h-[15px] w-[15px] shrink-0"
                   fill="none"
-                  stroke="#478384"
+                  stroke="#6C7B7B"
                   stroke-width="1.7"
                   stroke-linecap="round"
                   stroke-linejoin="round"
@@ -571,7 +571,7 @@ async function confirmReject() {
                     :d="path"
                   />
                 </svg>
-                <span class="text-[12px] font-medium leading-4 text-[#356C6D]">
+                <span class="text-[12px] font-medium leading-4 text-[#5B6B6B]">
                   {{ request.mode_of_travel || 'Travel' }}
                 </span>
                 <template v-if="legDate(request.departure_date)">
@@ -634,7 +634,7 @@ async function confirmReject() {
             v-model="remarks"
             rows="2"
             placeholder="Add a note for the employee"
-            class="mt-1 w-full resize-none rounded-[10px] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+            class="mt-1 w-full resize-none rounded-[10px] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
           />
         </section>
       </div>
@@ -665,7 +665,7 @@ async function confirmReject() {
         </button>
         <button
           type="button"
-          class="h-11 flex-1 rounded-[10px] bg-[#3B7374] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
+          class="h-11 flex-1 rounded-[10px] border border-[#D8E2E1] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
           :disabled="acting"
           @click="runPrimary"
         >
@@ -676,7 +676,7 @@ async function confirmReject() {
       <button
         v-else-if="primaryAction"
         type="button"
-        class="h-11 w-full rounded-[10px] bg-[#3B7374] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
+        class="h-11 w-full rounded-[10px] border border-[#D8E2E1] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
         :disabled="acting"
         @click="runPrimary"
       >
@@ -686,7 +686,7 @@ async function confirmReject() {
       <button
         v-else
         type="button"
-        class="h-11 w-full rounded-[10px] bg-[#3B7374] text-[14px] font-medium leading-[18px] text-white active:opacity-90"
+        class="h-11 w-full rounded-[10px] border border-[#D8E2E1] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7]"
         @click="$emit('close')"
       >
         {{ isOwnRequest ? 'Back to my requests' : 'Back to team requests' }}
@@ -747,7 +747,7 @@ async function confirmReject() {
                 v-model="remarks"
                 rows="3"
                 placeholder="Why is this request being rejected?"
-                class="mt-1.5 w-full resize-none rounded-[10px] border border-[#DCE6E4] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#478384] focus:outline-none"
+                class="mt-1.5 w-full resize-none rounded-[10px] border border-[#DCE6E4] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#D8E2E1] focus:outline-none"
               />
             </div>
 
