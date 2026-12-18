@@ -41,6 +41,11 @@ const currentUser = computed(() => travelStore.user)
 const currentEmployee = computed(() => travelStore.employee?.name || '')
 const roles = computed(() => travelStore.roles)
 
+// Desktop dialog only (plain without its own close button): cap the panel
+// height so the body scrolls inside the dialog and the footer stays visible,
+// instead of the whole dialog scrolling past the viewport.
+const bounded = computed(() => props.plain && !props.closable)
+
 const availableActions = computed(() =>
   getAvailableTravelActions(
     props.request,
@@ -146,9 +151,12 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
   <div
     v-if="request"
     class="flex flex-col"
-    :class="plain ? '' : 'h-full rounded-lg border border-[#E5ECEA] bg-white'"
+    :class="[
+      plain ? '' : 'h-full rounded-lg border border-[#E5ECEA] bg-white',
+      bounded ? 'max-h-[calc(100dvh_-_12.5rem)]' : '',
+    ]"
   >
-    <div class="flex items-center justify-between px-5 pt-4">
+    <div v-if="!plain || closable" class="flex items-center justify-between px-5 pt-4">
       <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#6C7B7B]">
         Travel details
       </p>
@@ -173,7 +181,10 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
       </button>
     </div>
 
-    <div class="flex-1 px-5 pb-4 pt-3">
+    <div
+      class="flex-1 px-5 pb-4 pt-3"
+      :class="bounded ? 'min-h-0 overflow-y-auto panel-scroll' : ''"
+    >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <StatusBadge :state="request.workflow_state" :full="true" />
         <span class="text-[11px] font-medium text-[#6C7B7B]">
@@ -331,12 +342,21 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
       <p v-if="request.approver_remarks" class="mt-2 text-[11px] leading-[16px] text-[#6C7B7B]">
         {{ request.approver_remarks }}
       </p>
+    </div>
 
-      <div v-if="availableActions.length" class="mt-4">
+    <div
+      class="px-5 pb-4"
+      :class="bounded ? 'shrink-0 border-t border-[#E5ECEA] bg-white pt-3' : ''"
+    >
+      <div v-if="availableActions.length" class="mb-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#6C7B7B]">
-            Approval action
-          </p>
+          <label
+            for="desktop-approver-note"
+            class="text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#6C7B7B]"
+          >
+            Approver note
+            <span class="font-normal normal-case tracking-normal text-[#6C7B7B]">(optional)</span>
+          </label>
           <span
             v-if="awaitingMyApproval"
             class="inline-flex items-center gap-1 rounded-full bg-[#FFF6DD] px-2 py-0.5 text-[10px] font-medium leading-[14px] text-[#8D620C]"
@@ -346,10 +366,11 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
           </span>
         </div>
         <textarea
+          id="desktop-approver-note"
           v-model="remarks"
           rows="2"
-          placeholder="Approver remarks (required to reject)"
-          class="mt-2 w-full rounded-[6px] border border-[#E5ECEA] bg-white px-3 py-2 text-[12px] leading-[16px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#3B7374] focus:outline-none"
+          placeholder="Add a note (reason required to reject)"
+          class="mt-1.5 w-full resize-none rounded-[6px] border border-[#E5ECEA] bg-white px-3 py-2 text-[12px] leading-[16px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#3B7374] focus:outline-none"
         />
         <p v-if="actionError" class="mt-2 text-[11px] leading-[14px] text-[#B43930]">
           {{ actionError }}
@@ -368,9 +389,7 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
           </button>
         </div>
       </div>
-    </div>
 
-    <div class="px-5 pb-4">
       <RouterLink
         v-if="request.workflow_state === 'Draft'"
         :to="`/requests/${request.name}/edit`"
