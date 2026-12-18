@@ -173,14 +173,18 @@ def _owner_scope_sql(params, prefix="scope"):
 def _pref_geo_scope():
     """Current user's geography access from Report Preference (Permission Mgr).
 
-    Returns None when unrestricted (admin, or no/disabled/empty preference),
-    else {"zones": set, "regions": set, "districts": set, "sols": set} in
-    TRAINING vocab (zones/regions digit-normalised, HO kept as-is).
-    Training rows match when ANY of their geographies (or legacy fields)
-    intersects the allowed sets.
+    Returns None when unrestricted (L&D Admin / Trainer, or no/disabled/empty
+    preference), else {"zones": set, "regions": set, "districts": set,
+    "sols": set} in TRAINING vocab (zones/regions digit-normalised, HO kept
+    as-is). Training rows match when ANY of their geographies (or legacy
+    fields) intersects the allowed sets.
+
+    Trainers and L&D Admins are intentionally exempt from the Permission
+    Manager geography restriction. Trainers still see only their own /
+    assigned trainings via ``_owner_scope()``; Admins see everything.
     """
     import re as _re
-    if _is_admin():
+    if _is_admin() or _is_trainer():
         return None
     pref_name = frappe.db.get_value("Report Preference", {"user": frappe.session.user}, "name")
     if not pref_name and frappe.db.exists("Report Preference", frappe.session.user):
@@ -4029,7 +4033,7 @@ def get_dashboard_data(year=None, month=None, zone=None, region=None, district=N
     all_rows = frappe.db.get_all(
         "Training", filters=filters,
         fields=[
-            "name", "from_date", "to_date", "start_time", "status",
+            "name", "owner", "from_date", "to_date", "start_time", "status",
             "training_program", "trainer", "zone", "region", "district", "branch",
             "training_type", "is_adhoc", "number_of_participants",
             *COMPLETION_FIELDS, "budget_amount", "actual_expense", "status_override",
@@ -4039,6 +4043,16 @@ def get_dashboard_data(year=None, month=None, zone=None, region=None, district=N
     )
     # keep only rows whose end (to_date or from_date) falls within the month
     all_rows = [r for r in all_rows if str(r.to_date or r.from_date or "")[:10] >= month_start]
+
+    # Trainers are exempt from the Permission Manager geo filter, so keep their
+    # dashboard limited to their own / assigned trainings.
+    if _is_trainer() and not _is_admin():
+        _own = _owner_scope()
+        all_rows = [
+            r for r in all_rows
+            if r.owner == _own.get("owner")
+            or (_own.get("trainer") and r.trainer == _own.get("trainer"))
+        ]
 
     # trainer filter (param was previously unused)
     trainer_keys_set = None
