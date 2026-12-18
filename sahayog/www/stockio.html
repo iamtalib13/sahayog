@@ -5455,6 +5455,12 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                         >
                           [[ getBadgeText(entry, 'docstatus') ]]
                         </span>
+                        <span
+                          v-if="entry.custom_stock_office"
+                          style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); white-space: nowrap;"
+                        >
+                          [[ entry.custom_stock_office ]]
+                        </span>
                       </div>
                       
                       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.8rem;">
@@ -23922,7 +23928,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                   : { custom_material_request: this.detailRecord.name },
                 fields: isAsset 
                   ? ["name", "owner", "creation", "modified_by", "modified", "docstatus"]
-                  : ["name", "posting_date", "stock_entry_type", "custom_loss_in_transit_stock_entry", "owner", "creation", "modified_by", "modified", "docstatus"],
+                  : ["name", "posting_date", "stock_entry_type", "custom_loss_in_transit_stock_entry", "custom_stock_office", "owner", "creation", "modified_by", "modified", "docstatus"],
               },
             });
             this.dispatchHistory = res.message || [];
