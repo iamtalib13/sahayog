@@ -12015,15 +12015,16 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             </div>
             <div class="form-group" style="flex: 1; margin-bottom: 0;">
               <label class="form-label">Stock Office</label>
-              <select class="form-input" v-model="dispatchForm.custom_stock_office">
-                <option value="">Select Stock Office</option>
-                <option value="Multistate-1138">Multistate-1138</option>
-                <option value="JLL-9901">JLL-9901</option>
-                <option value="CHANDIGARH ZO-9009">CHANDIGARH ZO-9009</option>
-                <option value="BHOPAL ZO-9010">BHOPAL ZO-9010</option>
-                <option value="SHRINAGAR RO-9011">SHRINAGAR RO-9011</option>
-                <option value="HUBLI RO-9013">HUBLI RO-9013</option>
-              </select>
+              <input
+                type="text"
+                class="form-input"
+                list="stockOfficeOptions"
+                v-model="dispatchForm.custom_stock_office"
+                placeholder="Search Stock Office"
+              />
+              <datalist id="stockOfficeOptions">
+                <option v-for="o in stockOfficeOptions" :key="o" :value="o"></option>
+              </datalist>
             </div>
             <div
               v-show="dispatchForm.mode !== 'receive'"
@@ -15800,6 +15801,14 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       dispatchAttachment: null,
       dispatchAttachmentName: "",
       dispatchAttachmentUrl: "",
+      stockOfficeOptions: [
+        "Multistate-1138",
+        "JLL-9901",
+        "CHANDIGARH ZO-9009",
+        "BHOPAL ZO-9010",
+        "SHRINAGAR RO-9011",
+        "HUBLI RO-9013",
+      ],
 
       outwardForm: {
         stock_entry_type: "Material Transfer",
