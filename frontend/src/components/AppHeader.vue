@@ -29,6 +29,7 @@ const isFormRoute = computed(
 )
 
 const isCalendarRoute = computed(() => route.path === '/calendar')
+const isRequestsRoute = computed(() => route.path === '/requests')
 
 const mobileTitle = computed(() => {
   if (route.path === '/requests') return 'Requests'
@@ -77,7 +78,7 @@ function goBack() {
       </h1>
     </div>
 
-    <div class="flex items-center gap-1">
+    <div v-if="!isRequestsRoute" class="flex items-center gap-1">
       <RouterLink
         to="/calendar"
         class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
