@@ -22548,6 +22548,20 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           this.creatingEMR = false;
         }
       },
+      async ensureCsrfToken() {
+        if (frappe.csrf_token) return frappe.csrf_token;
+        try {
+          const r = await fetch(
+            "/api/method/sahayog.procurement.api.stock_balance_ledger.get_csrf_token",
+            { headers: { Accept: "application/json" } },
+          );
+          const data = await r.json();
+          frappe.csrf_token = data.message || "";
+        } catch (e) {
+          console.error("csrf token error", e);
+        }
+        return frappe.csrf_token || "";
+      },
       async fetchInwardAttachments() {
         this.inwardRecordAttachments = [];
         if (!this.detailRecord || !this.detailRecord.name) return;
@@ -22572,11 +22586,13 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       async onInwardRecordAttachmentChange(e) {
         const file = e.target.files && e.target.files[0];
         if (!file || !this.detailRecord) return;
+        const csrfToken = await this.ensureCsrfToken();
         const formData = new FormData();
         formData.append("file", file);
         formData.append("is_private", 1);
         formData.append("doctype", "Purchase Receipt");
         formData.append("docname", this.detailRecord.name);
+        if (csrfToken) formData.append("csrf_token", csrfToken);
         try {
           await new Promise((resolve, reject) => {
             $.ajax({
@@ -22585,15 +22601,22 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               data: formData,
               processData: false,
               contentType: false,
+              headers: csrfToken ? { "X-Frappe-CSRF-Token": csrfToken } : {},
               success: resolve,
-              error: reject,
+              error: (r) => {
+                const serverMessages =
+                  r.responseJSON && r.responseJSON._server_messages
+                    ? r.responseJSON._server_messages
+                    : null;
+                reject(new Error(serverMessages || r.statusText || "Upload failed"));
+              },
             });
           });
           await this.fetchInwardAttachments();
           frappe.show_alert({ message: "Attachment added", indicator: "green" });
         } catch (err) {
           console.error("inward record attachment error", err);
-          frappe.msgprint("Attachment upload failed");
+          frappe.msgprint("Attachment upload failed: " + (err.message || ""));
         }
         e.target.value = "";
       },
@@ -22614,11 +22637,13 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       },
       async uploadInwardAttachment(docname) {
         if (!this.inwardAttachment || !docname) return;
+        const csrfToken = await this.ensureCsrfToken();
         const formData = new FormData();
         formData.append("file", this.inwardAttachment);
         formData.append("is_private", 1);
         formData.append("doctype", "Purchase Receipt");
         formData.append("docname", docname);
+        if (csrfToken) formData.append("csrf_token", csrfToken);
         await new Promise((resolve, reject) => {
           $.ajax({
             type: "POST",
@@ -22626,6 +22651,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             data: formData,
             processData: false,
             contentType: false,
+            headers: csrfToken ? { "X-Frappe-CSRF-Token": csrfToken } : {},
             success: resolve,
             error: (r) =>
               reject(
