@@ -98,7 +98,7 @@ function goBack() {
       </RouterLink>
 
       <a
-        href="/app/home"
+        href="/app/sahayog-home"
         class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
         aria-label="Sahayog home"
       >
