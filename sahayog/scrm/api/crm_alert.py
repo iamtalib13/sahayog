@@ -460,38 +460,8 @@ def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, re
             bm = bm_list[0]
             _add_to(get_employee_email(bm))
 
-    # 3. Walk up reporting chain from BM and inactive employees for CC
+    # 3. Fetch branch-level managers matching Excel-based CC designations
     cc_patterns = get_cc_designation_patterns_for_employees(employees)
-    visited_emp = set()
-    queue = []
-    if bm and bm.get("reports_to"):
-        queue.append((bm.get("reports_to"), 1))
-    if reports_to_emp_id:
-        queue.append((reports_to_emp_id, 1))
-    for emp in (employees or []):
-        if emp.get("reports_to"):
-            queue.append((emp.get("reports_to"), 1))
-
-    while queue:
-        curr_id, depth = queue.pop(0)
-        if not curr_id or curr_id in visited_emp or depth > 5:
-            continue
-        visited_emp.add(curr_id)
-        mgr = frappe.db.get_value(
-            "Employee",
-            curr_id,
-            ["name", "employee_name", "designation", "company_email", "user_id", "reports_to"],
-            as_dict=True,
-        )
-        if not mgr:
-            continue
-        mgr_desig = (mgr.get("designation") or "").lower()
-        if not cc_patterns or any(p in mgr_desig for p in cc_patterns):
-            _add_cc(get_employee_email(mgr))
-        if mgr.get("reports_to"):
-            queue.append((mgr.get("reports_to"), depth + 1))
-
-    # 4. Also check branch-level managers matching cc_patterns (e.g. TL, SM, ASM, Cluster Ops, etc.)
     if conditions and cc_patterns:
         like_cc = " OR ".join([f"LOWER(designation) LIKE {frappe.db.escape('%' + p + '%')}" for p in cc_patterns])
         branch_cc_emps = frappe.db.sql(
