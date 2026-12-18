@@ -83,27 +83,27 @@ function applyFilters() {
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-end bg-[#1D2C2C]/35 md:hidden"
+        class="fixed inset-0 z-50 flex items-end bg-black/40 md:hidden"
         role="dialog"
         aria-modal="true"
         @click.self="close"
       >
         <div
-          class="flex max-h-[88vh] w-full flex-col rounded-t-[28px] bg-white px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-2.5 shadow-2xl"
+          class="flex max-h-[88vh] w-full flex-col rounded-t-[20px] bg-white px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-2.5 shadow-2xl"
         >
           <!-- Drag handle -->
           <div class="flex justify-center pb-3">
-            <span class="h-1 w-[41px] rounded-[2px] bg-[#D7DDE5]" />
+            <span class="h-1 w-[41px] rounded-[2px] bg-outline-gray-3" />
           </div>
 
           <!-- Title + Reset -->
           <div class="flex items-center justify-between pb-4">
-            <h2 class="text-[20px] font-semibold leading-6 text-[#1D2C2C]">
+            <h2 class="text-xl-semibold text-ink-gray-8">
               Filter requests
             </h2>
             <button
               type="button"
-              class="text-[13px] font-medium text-[#356C6D]"
+              class="text-sm font-medium text-ink-blue-6"
               @click="resetAll"
             >
               Reset
@@ -112,7 +112,7 @@ function applyFilters() {
 
           <div class="flex-1 overflow-y-auto">
             <!-- STATUS -->
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-[#6C7B7B]">
+            <p class="text-xs font-semibold uppercase tracking-wide text-ink-gray-5">
               Status
             </p>
             <div class="mt-2.5 space-y-1">
@@ -123,8 +123,8 @@ function applyFilters() {
                 class="flex h-[44px] w-full items-center justify-between rounded-[12px] px-3 text-left text-[14px] font-medium transition"
                 :class="
                   draftStatus === option.key
-                    ? 'bg-[#EDF4F3] text-[#356C6D]'
-                    : 'bg-transparent text-[#465A59]'
+                    ? 'bg-surface-blue-2 text-ink-blue-7'
+                    : 'bg-transparent text-ink-gray-7'
                 "
                 @click="draftStatus = option.key"
               >
@@ -133,8 +133,8 @@ function applyFilters() {
                   class="flex h-[17px] w-[17px] items-center justify-center rounded-full border-[1.5px]"
                   :class="
                     draftStatus === option.key
-                      ? 'border-[#478384] bg-[#478384]'
-                      : 'border-[#CBD6D4] bg-white'
+                      ? 'border-ink-blue-6 bg-ink-blue-6'
+                      : 'border-outline-gray-3 bg-white'
                   "
                 >
                   <span
@@ -145,13 +145,13 @@ function applyFilters() {
               </button>
             </div>
 
-            <div class="my-4 h-px bg-[#E5ECEA]" />
+            <div class="my-4 h-px bg-outline-gray-1" />
 
             <!-- TRAVEL DATE -->
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-[#6C7B7B]">
+            <p class="text-xs font-semibold uppercase tracking-wide text-ink-gray-5">
               Travel date
             </p>
-            <div class="mt-2.5 flex h-[44px] rounded-[12px] bg-[#EFF3F2] p-[3px]">
+            <div class="mt-2.5 flex h-[44px] rounded-[12px] bg-surface-gray-2 p-[3px]">
               <button
                 v-for="preset in datePresets"
                 :key="preset.key"
@@ -159,8 +159,8 @@ function applyFilters() {
                 class="flex-1 rounded-[9px] text-[12px] transition"
                 :class="
                   draftDate === preset.key
-                    ? 'bg-white font-semibold text-[#356C6D] shadow-sm'
-                    : 'font-medium text-[#6C7B7B]'
+                    ? 'bg-white font-semibold text-ink-blue-7 shadow-sm'
+                    : 'font-medium text-ink-gray-5'
                 "
                 @click="draftDate = preset.key"
               >
@@ -170,7 +170,7 @@ function applyFilters() {
 
             <div v-if="draftDate === 'custom'" class="mt-3.5 grid grid-cols-2 gap-3">
               <div>
-                <label class="text-[12px] text-[#6C7B7B]">From</label>
+                <label class="text-[12px] text-ink-gray-5">From</label>
                 <AppDatePicker
                   v-model="draftFrom"
                   class="mt-1.5"
@@ -179,7 +179,7 @@ function applyFilters() {
                 />
               </div>
               <div>
-                <label class="text-[12px] text-[#6C7B7B]">To</label>
+                <label class="text-[12px] text-ink-gray-5">To</label>
                 <AppDatePicker
                   v-model="draftTo"
                   class="mt-1.5"
@@ -193,7 +193,7 @@ function applyFilters() {
 
           <button
             type="button"
-            class="mt-5 h-[52px] w-full shrink-0 rounded-[14px] bg-[#3B7374] text-[16px] font-semibold text-white transition active:scale-[0.99]"
+            class="mt-5 h-11 w-full shrink-0 rounded-4 bg-surface-blue-7 text-base font-semibold text-white transition active:scale-[0.99]"
             @click="applyFilters"
           >
             Apply filters
