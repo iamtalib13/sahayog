@@ -441,7 +441,6 @@ def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, re
     if branch_name:
         conditions.append(f"branch = {frappe.db.escape(str(branch_name))}")
 
-    bm = None
     if conditions:
         bm_list = frappe.db.sql(
             f"""
@@ -453,12 +452,10 @@ def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, re
               AND LOWER(designation) NOT LIKE '%%asst%%'
               AND LOWER(designation) NOT LIKE '%%assistant%%'
               AND LOWER(designation) NOT LIKE '%%jll%%'
-            LIMIT 1
             """,
             as_dict=True
         )
-        if bm_list:
-            bm = bm_list[0]
+        for bm in bm_list:
             _add_to(get_employee_email(bm))
 
     # 3. Fetch branch-level managers matching Excel-based CC designations
