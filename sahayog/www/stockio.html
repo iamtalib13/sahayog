@@ -21867,6 +21867,19 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             // 1) Create loss SE (Material Issue) first
             const lossHalfGstTotal = lossItems.reduce((sum, it) => sum + parseFloat(it.additional_cost || 0), 0);
             const lossBasePlusHalfGstTotal = lossItems.reduce((sum, it) => sum + (parseFloat(it.basic_rate || 0) * parseFloat(it.qty || 0)), 0);
+            // Loss in Transit target GL (only for the loss record)
+            let lossTargetGl = "";
+            const lossGlRes = await frappe.call({
+              method: "frappe.client.get_value",
+              args: {
+                doctype: "Account",
+                filters: { account_number: "100001810010002", company: seDoc.company },
+                fieldname: "name",
+              },
+            });
+            if (lossGlRes.message && lossGlRes.message.name) {
+              lossTargetGl = lossGlRes.message.name;
+            }
             const lossSE = {
               doctype: "Stock Entry",
               stock_entry_type: "Material Issue",
@@ -21874,7 +21887,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               from_warehouse: seDoc.from_warehouse,
               custom_material_request_doctype: seDoc.custom_material_request_doctype || "Employee Material Request",
               custom_material_request: seDoc.custom_material_request || this.dispatchForm.name,
-              custom_target_warehouse_expense_gl: seDoc.custom_target_warehouse_expense_gl || "",
+              custom_target_warehouse_expense_gl: lossTargetGl || seDoc.custom_target_warehouse_expense_gl || "",
               custom_source_warehouse_expense_gl: seDoc.custom_source_warehouse_expense_gl || "",
               custom_input_gst_mh_gl: seDoc.custom_input_gst_mh_gl || "",
               custom_input_gst_state_gl: seDoc.custom_input_gst_state_gl || "",
