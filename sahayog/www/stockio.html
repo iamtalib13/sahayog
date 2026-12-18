@@ -1931,6 +1931,35 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             detailRecord.hasOwnProperty('docstatus') ? 'docstatus' : 'status'))
             : '') ]]
           </span>
+          <span
+            v-if="activeItem === 'Inward' && showDetailView && detailRecord"
+            style="display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; min-width: 0;"
+          >
+            <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); white-space: nowrap;">Attachment:</span>
+            <span
+              v-for="f in inwardRecordAttachments"
+              :key="f.name"
+              style="cursor: pointer; color: #369696; font-weight: 600; font-size: 0.8rem; text-decoration: underline; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+              :title="f.file_name"
+              @click="openAttachment(f.file_url)"
+            >
+              [[ f.file_name ]]
+            </span>
+            <input
+              id="inwardRecordAttachmentInput"
+              type="file"
+              style="display: none;"
+              @change="onInwardRecordAttachmentChange"
+            />
+            <label
+              for="inwardRecordAttachmentInput"
+              class="btn-create-inline"
+              style="width: 26px; height: 26px; min-width: 26px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0;"
+              title="Add Attachment"
+            >
+              <i class="fas fa-plus"></i>
+            </label>
+          </span>
           <button
             v-if="activeItem === 'Asset Master' && showDetailView && detailRecord"
             class="btn-view-toggle"
@@ -6503,37 +6532,6 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                     <div class="info-content">
                       <span class="info-label">Total Qty</span>
                       <span class="info-value">[[ detailRecord.total_qty || '0' ]]</span>
-                    </div>
-                  </div>
-                  <div class="info-item" style="align-items: flex-start;">
-                    <div class="info-icon" style="color: #f59e0b"><i class="fas fa-paperclip"></i></div>
-                    <div class="info-content" style="min-width: 0;">
-                      <span class="info-label">Attachment:</span>
-                      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span
-                          v-for="f in inwardRecordAttachments"
-                          :key="f.name"
-                          style="cursor: pointer; color: #369696; font-weight: 600; text-decoration: underline;"
-                          :title="f.file_name"
-                          @click="openAttachment(f.file_url)"
-                        >
-                          [[ f.file_name ]]
-                        </span>
-                        <input
-                          id="inwardRecordAttachmentInput"
-                          type="file"
-                          style="display: none;"
-                          @change="onInwardRecordAttachmentChange"
-                        />
-                        <label
-                          for="inwardRecordAttachmentInput"
-                          class="btn-create-inline"
-                          style="width: 28px; height: 28px; min-width: 28px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0;"
-                          title="Add Attachment"
-                        >
-                          <i class="fas fa-plus"></i>
-                        </label>
-                      </div>
                     </div>
                   </div>
                 </div>
