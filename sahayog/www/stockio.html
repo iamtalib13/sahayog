@@ -5450,10 +5450,10 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                           [[ entry.name ]]
                         </div>
                         <span 
-                          :class="'status-badge status-' + (entry.docstatus === 1 ? 'submitted' : 'draft') "
+                          :class="['status-badge', getBadgeClass(entry, 'docstatus')]"
                           style="font-size: 0.7rem; padding: 2px 8px;"
                         >
-                          [[ entry.stock_entry_type ? (entry.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (entry.stock_entry_type === 'Material Transfer' ? 'Received' : entry.stock_entry_type)) : (entry.docstatus === 1 ? 'Submitted' : 'Draft') ]]
+                          [[ getBadgeText(entry, 'docstatus') ]]
                         </span>
                       </div>
                       
