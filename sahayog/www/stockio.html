@@ -11227,7 +11227,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         <div>
           <div style="font-size: 1rem; font-weight: 800; color: var(--text-main);">Stock Entry Details</div>
           <div v-if="seHistoryDoc" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
-            [[ seHistoryDoc.name ]] · [[ seHistoryDoc.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (seHistoryDoc.stock_entry_type || '') ]]
+            [[ seHistoryDoc.name ]] · [[ seHistoryDoc.stock_entry_type === 'Material Issue' ? 'Loss in Transit' : (seHistoryDoc.stock_entry_type || '') ]]<span v-if="seHistoryDoc.custom_stock_office"> · [[ seHistoryDoc.custom_stock_office ]]</span>
           </div>
         </div>
         <div v-if="seHistoryDoc && seHistoryDoc.custom_loss_in_transit_stock_entry" style="padding: 10px 12px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; font-size: 0.85rem; color: var(--text-main);">
