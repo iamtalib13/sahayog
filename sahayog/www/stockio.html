@@ -12018,6 +12018,35 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             </div>
           </div>
           <div
+            v-show="dispatchForm.mode !== 'receive'"
+            style="display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; background: rgba(100, 116, 139, 0.02); border-radius: 10px; border: 1px dashed var(--border-color);"
+          >
+            <label class="form-label" style="margin-bottom: 0; white-space: nowrap;">Attachment:</label>
+            <input
+              id="dispatchAttachmentInput"
+              type="file"
+              style="display: none;"
+              @change="onDispatchAttachmentChange"
+            />
+            <span
+              v-if="dispatchAttachmentName"
+              style="cursor: pointer; color: #369696; font-weight: 600; text-decoration: underline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;"
+              :title="dispatchAttachmentName"
+              @click="openDispatchAttachment()"
+            >
+              [[ dispatchAttachmentName ]]
+            </span>
+            <span v-else style="color: var(--text-muted); font-size: 0.85rem;">No file selected</span>
+            <label
+              for="dispatchAttachmentInput"
+              class="btn-create-inline"
+              style="width: 32px; height: 32px; min-width: 32px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0 0 0 auto;"
+              title="Add Attachment"
+            >
+              <i class="fas fa-plus"></i>
+            </label>
+          </div>
+          <div
             v-else-if="dispatchForm.items.length > 0"
             style="margin-bottom: 20px"
           >
@@ -15756,6 +15785,9 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       inwardAttachmentName: "",
       inwardAttachmentUrl: "",
       inwardRecordAttachments: [],
+      dispatchAttachment: null,
+      dispatchAttachmentName: "",
+      dispatchAttachmentUrl: "",
 
       outwardForm: {
         stock_entry_type: "Material Transfer",
@@ -21253,6 +21285,10 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.dispatchForm.custom_input_gst_mh_amount = 0;
         this.dispatchForm.custom_input_gst_state_amount = 0;
         this.dispatchForm.loss_in_transit = false;
+        this.dispatchAttachment = null;
+        this.dispatchAttachmentName = "";
+        if (this.dispatchAttachmentUrl) URL.revokeObjectURL(this.dispatchAttachmentUrl);
+        this.dispatchAttachmentUrl = "";
         this.showDispatchItems = false;
         this.dispatchForm.dispatchStep = 1;
         this.showDispatchModal = true;
@@ -22088,6 +22124,20 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         });
 
         if (res.message) {
+          // Attach the selected file to the created Stock Entry
+          if (this.dispatchAttachment) {
+            try {
+              await this.uploadDispatchAttachment(res.message.name);
+              frappe.show_alert({ message: "Attachment added to Stock Entry", indicator: "green" });
+            } catch (attachErr) {
+              console.error("dispatch attachment error", attachErr);
+              frappe.msgprint("Stock Entry created, but attachment upload failed.");
+            }
+            this.dispatchAttachment = null;
+            this.dispatchAttachmentName = "";
+            if (this.dispatchAttachmentUrl) URL.revokeObjectURL(this.dispatchAttachmentUrl);
+            this.dispatchAttachmentUrl = "";
+          }
           // Keep Stock Entry in Draft; update EMR and child item statuses to Dispatch
           try {
             const ddRes = await frappe.call({
@@ -22622,6 +22672,46 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       },
       openAttachment(url) {
         if (url) window.open(url, "_blank");
+      },
+      onDispatchAttachmentChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (this.dispatchAttachmentUrl) URL.revokeObjectURL(this.dispatchAttachmentUrl);
+        this.dispatchAttachment = file;
+        this.dispatchAttachmentName = file.name;
+        this.dispatchAttachmentUrl = URL.createObjectURL(file);
+      },
+      openDispatchAttachment() {
+        if (!this.dispatchAttachmentUrl) return;
+        window.open(this.dispatchAttachmentUrl, "_blank");
+      },
+      async uploadDispatchAttachment(stockEntryName) {
+        if (!this.dispatchAttachment || !stockEntryName) return;
+        const csrfToken = await this.ensureCsrfToken();
+        const formData = new FormData();
+        formData.append("file", this.dispatchAttachment);
+        formData.append("is_private", 1);
+        formData.append("doctype", "Stock Entry");
+        formData.append("docname", stockEntryName);
+        if (csrfToken) formData.append("csrf_token", csrfToken);
+        await new Promise((resolve, reject) => {
+          $.ajax({
+            type: "POST",
+            url: "/api/method/upload_file",
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: csrfToken ? { "X-Frappe-CSRF-Token": csrfToken } : {},
+            success: resolve,
+            error: (r) => {
+              const serverMessages =
+                r.responseJSON && r.responseJSON._server_messages
+                  ? r.responseJSON._server_messages
+                  : null;
+              reject(new Error(serverMessages || r.statusText || "Upload failed"));
+            },
+          });
+        });
       },
       onInwardAttachmentChange(e) {
         const file = e.target.files && e.target.files[0];
