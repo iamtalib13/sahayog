@@ -105,7 +105,7 @@ function departureDate(row: TravelRequestRow): Date | null {
   <div class="flex flex-col gap-6 bg-white px-5 pb-6 pt-2 md:hidden">
     <!-- Greeting & primary action -->
     <section
-      class="flex w-full items-center justify-between gap-3 rounded-[16px] bg-[#F5F8F7] px-4 py-4"
+      class="flex w-full items-center justify-between gap-3 rounded-[16px] border border-[#E5ECEA] bg-white px-4 py-4"
     >
       <div class="min-w-0">
         <h2 class="truncate text-[18px] font-semibold text-[#1D2C2C]">
@@ -118,7 +118,7 @@ function departureDate(row: TravelRequestRow): Date | null {
 
       <RouterLink
         to="/requests/new"
-        class="flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] bg-[#3B7374] px-3.5 text-[13px] font-semibold text-white transition active:scale-[0.98]"
+        class="flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#D8E2E1] bg-white px-3.5 text-[13px] font-semibold text-[#1D2C2C] transition active:scale-[0.98]"
         aria-label="New request"
       >
         <svg
@@ -140,18 +140,18 @@ function departureDate(row: TravelRequestRow): Date | null {
       <h2 class="text-[16px] font-semibold text-[#1D2C2C]">
         Quick Links
       </h2>
-      <div class="flex flex-col divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] bg-[#F5F8F7]">
+      <div class="flex flex-col divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] border border-[#E5ECEA] bg-white">
         <RouterLink
           v-for="link in mobileQuickLinks"
           :key="link.key"
           :to="link.to"
-          class="flex items-center justify-between p-4 transition active:bg-[#EAF2F1]"
+          class="flex items-center justify-between p-4 transition active:bg-surface-gray-2"
         >
           <div class="flex items-center gap-3">
             <svg
               v-if="link.icon === 'list'"
               viewBox="0 0 20 20"
-              class="h-5 w-5 text-[#478384]"
+              class="h-5 w-5 text-ink-gray-6"
               fill="none"
               stroke="currentColor"
               stroke-width="1.7"
@@ -164,7 +164,7 @@ function departureDate(row: TravelRequestRow): Date | null {
             <svg
               v-else-if="link.icon === 'clock'"
               viewBox="0 0 20 20"
-              class="h-5 w-5 text-[#478384]"
+              class="h-5 w-5 text-ink-gray-6"
               fill="none"
               stroke="currentColor"
               stroke-width="1.7"
@@ -177,7 +177,7 @@ function departureDate(row: TravelRequestRow): Date | null {
             <svg
               v-else-if="link.icon === 'plane'"
               viewBox="0 0 20 20"
-              class="h-5 w-5 text-[#478384]"
+              class="h-5 w-5 text-ink-gray-6"
               fill="none"
               stroke="currentColor"
               stroke-width="1.7"
@@ -190,7 +190,7 @@ function departureDate(row: TravelRequestRow): Date | null {
             <svg
               v-else
               viewBox="0 0 20 20"
-              class="h-5 w-5 text-[#478384]"
+              class="h-5 w-5 text-ink-gray-6"
               fill="none"
               stroke="currentColor"
               stroke-width="1.7"
@@ -208,7 +208,7 @@ function departureDate(row: TravelRequestRow): Date | null {
           <div class="flex items-center gap-2">
             <span
               v-if="link.count !== null"
-              class="rounded-full bg-[#EAF2F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#356C6D]"
+              class="rounded-full bg-surface-gray-2 px-2.5 py-0.5 text-[11px] font-semibold text-ink-gray-7"
             >
               {{ link.count }}
             </span>
@@ -235,7 +235,7 @@ function departureDate(row: TravelRequestRow): Date | null {
       <button
         v-if="nextTrip"
         type="button"
-        class="mt-2.5 flex w-full items-center gap-3 rounded-[16px] bg-[#F5F8F7] p-4 text-left transition active:bg-[#EAF2F1]"
+        class="mt-2.5 flex w-full items-center gap-3 rounded-[16px] border border-[#E5ECEA] bg-white p-4 text-left transition active:bg-surface-gray-2"
         @click="openDetails(nextTrip)"
       >
         <div
@@ -272,10 +272,10 @@ function departureDate(row: TravelRequestRow): Date | null {
 
       <div
         v-else
-        class="mt-2.5 rounded-[16px] bg-[#F5F8F7] p-4 text-[13px] font-medium text-[#6C7B7B]"
+        class="mt-2.5 rounded-[16px] border border-[#E5ECEA] bg-white p-4 text-[13px] font-medium text-[#6C7B7B]"
       >
         No upcoming trips.
-        <RouterLink to="/requests/new" class="font-semibold text-[#356C6D]">
+        <RouterLink to="/requests/new" class="font-semibold text-ink-gray-8">
           Create one →
         </RouterLink>
       </div>
@@ -288,7 +288,7 @@ function departureDate(row: TravelRequestRow): Date | null {
         <RouterLink
           v-if="mobileRecentRows.length"
           to="/requests"
-          class="shrink-0 text-[13px] font-semibold text-[#356C6D]"
+          class="shrink-0 text-[13px] font-semibold text-ink-gray-7"
         >
           View all →
         </RouterLink>
@@ -296,13 +296,13 @@ function departureDate(row: TravelRequestRow): Date | null {
 
       <div
         v-if="mobileRecentRows.length"
-        class="mt-2.5 flex flex-col divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] bg-[#F5F8F7]"
+        class="mt-2.5 flex flex-col divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] border border-[#E5ECEA] bg-white"
       >
         <button
           v-for="row in mobileRecentRows"
           :key="row.name"
           type="button"
-          class="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-[#EAF2F1]"
+          class="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-surface-gray-2"
           :aria-label="`View details for ${row.name}`"
           @click="openDetails(row)"
         >
@@ -320,10 +320,10 @@ function departureDate(row: TravelRequestRow): Date | null {
 
       <div
         v-else
-        class="mt-2.5 rounded-[16px] bg-[#F5F8F7] p-4 text-[13px] font-medium text-[#6C7B7B]"
+        class="mt-2.5 rounded-[16px] border border-[#E5ECEA] bg-white p-4 text-[13px] font-medium text-[#6C7B7B]"
       >
         No travel requests yet.
-        <RouterLink to="/requests/new" class="font-semibold text-[#356C6D]">
+        <RouterLink to="/requests/new" class="font-semibold text-ink-gray-8">
           Create one →
         </RouterLink>
       </div>
@@ -394,7 +394,7 @@ function departureDate(row: TravelRequestRow): Date | null {
         </div>
         <RouterLink
           to="/calendar"
-          class="inline-flex items-center text-[12px] font-medium leading-[15px] text-[#3B7374] hover:underline"
+          class="inline-flex items-center text-[12px] font-medium leading-[15px] text-ink-gray-7 hover:underline"
         >
           View calendar →
         </RouterLink>
@@ -416,7 +416,7 @@ function departureDate(row: TravelRequestRow): Date | null {
           <div class="flex items-start gap-3">
             <div
               v-if="departureDate(trip)"
-              class="w-[44px] shrink-0 rounded-[7px] bg-[#EAF2F1] py-1 text-center"
+              class="w-[44px] shrink-0 rounded-[7px] bg-surface-gray-2 py-1 text-center"
             >
               <p class="text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
                 {{ formatDayPadded(departureDate(trip) as Date) }}
@@ -443,7 +443,7 @@ function departureDate(row: TravelRequestRow): Date | null {
             <StatusBadge :state="trip.workflow_state" />
             <button
               type="button"
-              class="text-[11px] font-medium text-[#3B7374] hover:underline"
+              class="text-[11px] font-medium text-ink-gray-7 hover:underline"
               @click="openDetails(trip)"
             >
               View details
@@ -468,7 +468,7 @@ function departureDate(row: TravelRequestRow): Date | null {
         </h2>
         <RouterLink
           to="/requests"
-          class="inline-flex items-center text-[12px] font-medium leading-[15px] text-[#3B7374] hover:underline"
+          class="inline-flex items-center text-[12px] font-medium leading-[15px] text-ink-gray-7 hover:underline"
         >
           View all requests →
         </RouterLink>
