@@ -76,7 +76,7 @@ const mobileQuickLinks = computed(() => [
   },
   {
     key: 'upcoming',
-    title: 'Upcoming Trips (30d)',
+    title: 'Upcoming Trips',
     to: '/requests?date=upcoming',
     icon: 'plane',
     count: upcomingIn30.value.length,
