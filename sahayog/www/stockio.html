@@ -3267,21 +3267,52 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               </div>
             </div>
 
-            <!-- Past Stock Section -->
-            <div style="margin-bottom: 20px; padding: 14px; background: rgba(100, 116, 139, 0.02); border-radius: 10px; border: 1px dashed var(--border-color); display: flex; align-items: center; gap: 24px;">
-              <label class="form-checkbox-label" style="font-size: 0.9rem; margin-bottom: 0 !important;">
-                <input type="checkbox" class="form-checkbox" v-model="inwardForm.is_past_stock_date" />
-                <span class="checkbox-text" style="font-weight: 600;">Past Stock Date</span>
-              </label>
-              
-              <div v-if="inwardForm.is_past_stock_date" style="display: flex; align-items: center; gap: 12px; flex: 1;">
-                <label class="form-label" style="font-size: 0.8rem !important; margin-bottom: 0 !important; white-space: nowrap;">Existing Stock Date:</label>
+            <!-- Past Stock + Attachment Section -->
+            <div style="display: flex; gap: 16px; align-items: stretch; margin-bottom: 20px; flex-wrap: wrap;">
+              <!-- Past Stock Section (half) -->
+              <div style="flex: 1; min-width: 280px; padding: 14px; background: rgba(100, 116, 139, 0.02); border-radius: 10px; border: 1px dashed var(--border-color); display: flex; align-items: center; gap: 24px;">
+                <label class="form-checkbox-label" style="font-size: 0.9rem; margin-bottom: 0 !important;">
+                  <input type="checkbox" class="form-checkbox" v-model="inwardForm.is_past_stock_date" />
+                  <span class="checkbox-text" style="font-weight: 600;">Past Stock Date</span>
+                </label>
+
+                <div v-if="inwardForm.is_past_stock_date" style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
+                  <label class="form-label" style="font-size: 0.8rem !important; margin-bottom: 0 !important; white-space: nowrap;">Existing Stock Date:</label>
+                  <input
+                    type="date"
+                    class="form-input"
+                    style="padding: 8px 12px !important; font-size: 0.85rem !important; width: 180px; max-width: 100%;"
+                    v-model="inwardForm.existing_stock_date"
+                  />
+                </div>
+              </div>
+
+              <!-- Attachment Section (half) -->
+              <div style="flex: 1; min-width: 280px; padding: 14px; background: rgba(100, 116, 139, 0.02); border-radius: 10px; border: 1px dashed var(--border-color); display: flex; align-items: center; gap: 12px; min-width: 0;">
+                <label class="form-label" style="font-size: 0.85rem !important; margin-bottom: 0 !important; white-space: nowrap;">Attachment:</label>
+                <label
+                  for="inwardAttachmentInput"
+                  class="btn-create-inline"
+                  style="width: 32px; height: 32px; min-width: 32px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 0;"
+                  title="Add Attachment"
+                >
+                  <i class="fas fa-plus"></i>
+                </label>
                 <input
-                  type="date"
-                  class="form-input"
-                  style="padding: 8px 12px !important; font-size: 0.85rem !important; width: 180px;"
-                  v-model="inwardForm.existing_stock_date"
+                  id="inwardAttachmentInput"
+                  type="file"
+                  style="display: none;"
+                  @change="onInwardAttachmentChange"
                 />
+                <span
+                  v-if="inwardAttachmentName"
+                  style="cursor: pointer; color: #369696; font-weight: 600; text-decoration: underline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;"
+                  :title="inwardAttachmentName"
+                  @click="openInwardAttachment()"
+                >
+                  [[ inwardAttachmentName ]]
+                </span>
+                <span v-else style="color: var(--text-muted); font-size: 0.85rem;">No file selected</span>
               </div>
             </div>
 
@@ -15692,6 +15723,9 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         remarks: "",
       },
       inwardItems: [],
+      inwardAttachment: null,
+      inwardAttachmentName: "",
+      inwardAttachmentUrl: "",
 
       outwardForm: {
         stock_entry_type: "Material Transfer",
@@ -18256,6 +18290,10 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
               warehouse: "",
             },
           ];
+          this.inwardAttachment = null;
+          this.inwardAttachmentName = "";
+          if (this.inwardAttachmentUrl) URL.revokeObjectURL(this.inwardAttachmentUrl);
+          this.inwardAttachmentUrl = "";
           return;
         }
 
@@ -22480,6 +22518,42 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           this.creatingEMR = false;
         }
       },
+      onInwardAttachmentChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (this.inwardAttachmentUrl) URL.revokeObjectURL(this.inwardAttachmentUrl);
+        this.inwardAttachment = file;
+        this.inwardAttachmentName = file.name;
+        this.inwardAttachmentUrl = URL.createObjectURL(file);
+      },
+      openInwardAttachment() {
+        if (!this.inwardAttachmentUrl) return;
+        window.open(this.inwardAttachmentUrl, "_blank");
+      },
+      async uploadInwardAttachment(docname) {
+        if (!this.inwardAttachment || !docname) return;
+        const formData = new FormData();
+        formData.append("file", this.inwardAttachment);
+        formData.append("is_private", 1);
+        formData.append("doctype", "Purchase Receipt");
+        formData.append("docname", docname);
+        await new Promise((resolve, reject) => {
+          $.ajax({
+            type: "POST",
+            url: "/api/method/upload_file",
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: resolve,
+            error: (r) =>
+              reject(
+                new Error(
+                  r.responseJSON ? r.responseJSON._server_messages : "Upload failed",
+                ),
+              ),
+          });
+        });
+      },
       async submitInward() {
         // Validation — accept either a resolved supplier ID or a typed display name
         const typedName = (this.inwardForm.supplier_display || '').trim();
@@ -22698,8 +22772,20 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           });
 
           if (res.message) {
+            if (this.inwardAttachment) {
+              try {
+                await this.uploadInwardAttachment(res.message.name);
+              } catch (attachErr) {
+                console.error("Inward attachment upload error:", attachErr);
+                frappe.msgprint("Purchase Receipt created, but attachment upload failed.");
+              }
+            }
             frappe.msgprint(`Purchase Receipt ${res.message.name} created!`);
             this.showInwardCreateView = false;
+            this.inwardAttachment = null;
+            this.inwardAttachmentName = "";
+            if (this.inwardAttachmentUrl) URL.revokeObjectURL(this.inwardAttachmentUrl);
+            this.inwardAttachmentUrl = "";
             await this.fetchData("Purchase Receipt");
           }
         } catch (e) {
