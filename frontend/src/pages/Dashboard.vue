@@ -221,59 +221,6 @@ function departureDate(row: TravelRequestRow): Date | null {
       </div>
     </section>
 
-    <!-- Next upcoming trip -->
-    <section class="w-full">
-      <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Next trip</h2>
-
-      <button
-        v-if="nextTrip"
-        type="button"
-        class="mt-2.5 flex w-full items-center gap-3 rounded-[16px] border border-[#E5ECEA] bg-white p-4 text-left transition active:bg-surface-gray-2"
-        @click="openDetails(nextTrip)"
-      >
-        <div
-          v-if="parseDate(nextTrip.departure_date)"
-          class="w-[46px] shrink-0 rounded-[10px] bg-white py-1.5 text-center"
-        >
-          <p class="text-[18px] font-semibold leading-[20px] text-[#1D2C2C]">
-            {{ formatDayPadded(parseDate(nextTrip.departure_date) as Date) }}
-          </p>
-          <p
-            class="text-[10px] font-semibold uppercase leading-[12px] text-[#6C7B7B]"
-          >
-            {{ formatMonthShort(parseDate(nextTrip.departure_date) as Date) }}
-          </p>
-        </div>
-
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-[15px] font-semibold text-[#1D2C2C]">
-            {{ formatRouteChain(nextTrip) }}
-          </p>
-          <p class="mt-0.5 truncate text-[12px] font-medium text-[#6C7B7B]">
-            {{ formatRange(nextTrip.departure_date, nextTrip.return_date) }}
-            <span v-if="nextTrip.purpose_of_travel">
-              · {{ nextTrip.purpose_of_travel }}
-            </span>
-          </p>
-          <p class="mt-0.5 truncate text-[11px] text-[#6C7B7B]">
-            {{ toTitleCase(nextTrip.employee_name) || '—' }}
-          </p>
-        </div>
-
-        <StatusBadge :state="nextTrip.workflow_state" class="shrink-0" />
-      </button>
-
-      <div
-        v-else
-        class="mt-2.5 rounded-[16px] border border-[#E5ECEA] bg-white p-4 text-[13px] font-medium text-[#6C7B7B]"
-      >
-        No upcoming trips.
-        <RouterLink to="/requests/new" class="font-semibold text-ink-gray-8">
-          Create one →
-        </RouterLink>
-      </div>
-    </section>
-
     <!-- Recent requests -->
     <section class="w-full">
       <div class="flex items-baseline justify-between gap-3">
