@@ -404,12 +404,12 @@ function cancel() {
             <path d="m15 18-6-6 6-6" />
           </svg>
         </button>
-        <h1 class="text-[24px] font-semibold leading-[29px] text-[#1D2C2C]">
+        <h1 class="text-xl font-semibold leading-7 text-[#1D2C2C]">
           {{ isEdit ? 'Edit Request' : 'New Request' }}
         </h1>
       </div>
 
-      <span class="mr-2 rounded-[8px] bg-[#EFF3F2] px-3.5 py-1.5 text-[12px] font-medium text-[#6C7B7B]">
+      <span class="mr-2 rounded-[8px] bg-[#EFF3F2] px-3.5 py-1.5 text-xs font-medium text-[#6C7B7B]">
         Draft
       </span>
     </header>
@@ -429,7 +429,7 @@ function cancel() {
       <!-- Request details -->
       <section class="space-y-4">
         <div>
-          <label class="text-[13px] font-medium text-[#6C7B7B]">Travel purpose</label>
+          <label class="text-sm font-medium text-[#6C7B7B]">Travel purpose</label>
           <AppSelect
             v-model="form.purpose_of_travel"
             class="mt-1.5"
@@ -441,7 +441,7 @@ function cancel() {
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-[13px] font-medium text-[#6C7B7B]">Travel type</label>
+            <label class="text-sm font-medium text-[#6C7B7B]">Travel type</label>
             <AppSelect
               v-model="form.travel_type"
               class="mt-1.5"
@@ -452,12 +452,12 @@ function cancel() {
           </div>
 
           <div>
-            <label class="text-[13px] font-medium text-[#6C7B7B]">Notes</label>
+            <label class="text-sm font-medium text-[#6C7B7B]">Notes</label>
             <input
               v-model="form.description"
               type="text"
               placeholder="Optional"
-              class="mt-1.5 h-12 w-full rounded-[12px] border border-[#E5ECEA] bg-white px-3.5 text-[14px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
+              class="mt-1.5 h-10 w-full rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
             />
           </div>
         </div>
@@ -565,7 +565,7 @@ function cancel() {
 
           <button
             type="button"
-            class="flex h-[46px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-ink-gray-7 active:bg-surface-gray-2"
+            class="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#E5ECEA] bg-white text-sm font-semibold text-ink-gray-7 active:bg-surface-gray-2"
             @click="addMobileJourney"
           >
             <span class="text-[18px] leading-none">+</span>
@@ -587,13 +587,13 @@ function cancel() {
               type="number"
               min="0"
               placeholder="Amount *"
-              class="h-11 rounded-[10px] border border-[#E5ECEA] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
+              class="h-10 rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] focus:outline-none"
             />
             <input
               v-model="form.advance_justification"
               type="text"
               placeholder="Justification *"
-              class="h-11 rounded-[10px] border border-[#E5ECEA] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
+              class="h-10 rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] focus:outline-none"
             />
           </div>
         </div>
@@ -608,7 +608,7 @@ function cancel() {
               v-model="form.deviation_reason"
               type="text"
               placeholder="Deviation reason *"
-              class="h-11 w-full rounded-[10px] border border-[#E5ECEA] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
+              class="h-10 w-full rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] focus:outline-none"
             />
           </div>
         </div>
@@ -627,7 +627,7 @@ function cancel() {
       <div class="flex items-center gap-2.5">
         <button
           type="button"
-          class="h-12 w-[115px] shrink-0 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-[#1D2C2C] active:bg-white disabled:opacity-50"
+          class="h-10 w-[115px] shrink-0 rounded-lg border border-[#E5ECEA] bg-white text-sm font-semibold text-[#1D2C2C] active:bg-white disabled:opacity-50"
           :disabled="saving || !editable"
           @click="save(false)"
         >
@@ -635,14 +635,14 @@ function cancel() {
         </button>
         <button
           type="button"
-          class="h-12 flex-1 rounded-[12px] bg-ink-gray-9 text-[16px] font-semibold text-white active:opacity-90 disabled:opacity-50"
+          class="h-10 flex-1 rounded-lg bg-ink-gray-9 text-sm font-semibold text-white active:opacity-90 disabled:opacity-50"
           :disabled="saving || !editable"
           @click="save(true)"
         >
           {{ saving && submitting ? 'Submitting...' : 'Submit request' }}
         </button>
       </div>
-      <p class="mt-2.5 text-center text-[12px] text-[#6C7B7B]">
+      <p class="mt-2.5 text-center text-xs text-[#6C7B7B]">
         {{ legs.length }} {{ legs.length === 1 ? 'journey' : 'journeys' }} ·
         {{ formatCurrency(totalEstimatedCost) }}
       </p>
