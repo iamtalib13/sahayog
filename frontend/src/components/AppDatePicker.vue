@@ -61,16 +61,17 @@ const emit = defineEmits<{
   color: #1D2C2C;
 }
 .app-date-picker-mobile input {
-  height: 3rem;
+  height: 2.5rem;
   width: 100%;
-  border-radius: 12px;
-  border: 1px solid #e5ecea;
-  background-color: #f5f8f7;
+  border-radius: 0.5rem;
+  border: 1px solid #E5ECEA;
+  background-color: #fff;
   padding-top: 0;
   padding-bottom: 0;
-  padding-left: 14px;
-  padding-right: 32px;
-  color: #1d2c2c;
+  padding-left: 0.75rem;
+  padding-right: 2rem;
+  color: #1D2C2C;
+  font-size: 0.875rem;
   line-height: 20px;
 }
 .app-date-picker-mobile input::placeholder,
