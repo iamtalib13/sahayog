@@ -187,15 +187,8 @@ function selectEvent(event: CalendarEvent) {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-7 sm:px-6 lg:px-8">
-    <h1 class="text-[27px] font-semibold leading-[33px] text-[#1D2C2C]">
-      Travel calendar
-    </h1>
-    <p class="mt-1 text-[13px] leading-4 text-[#6C7B7B]">
-      Plan ahead and keep track of your team's travel.
-    </p>
-
-    <div class="mt-8 flex flex-wrap items-center gap-2.5">
+  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-5 sm:px-6 lg:px-8">
+    <div class="flex flex-wrap items-center gap-2.5">
       <h2 class="mr-2 text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
         {{ title }}
       </h2>
