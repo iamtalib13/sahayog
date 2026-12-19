@@ -466,19 +466,19 @@ function cancel() {
       <!-- Your journey -->
       <section>
         <div class="flex items-center justify-between">
-          <h2 class="text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
+          <h2 class="text-base font-semibold text-[#1D2C2C]">
             Your journey
           </h2>
-          <span class="rounded-[13px] bg-surface-gray-2 px-[11px] py-[5px] text-[12px] font-semibold text-ink-gray-7">
+          <span class="rounded-full bg-surface-gray-2 px-2.5 py-0.5 text-xs font-semibold text-ink-gray-7">
             {{ legs.length }}
           </span>
         </div>
 
-        <div class="mt-3.5 space-y-3">
+        <div class="mt-3 space-y-2.5">
           <div
             v-for="(leg, index) in legs"
             :key="leg.id"
-            class="rounded-[16px] border border-[#E5ECEA] bg-white p-4"
+            class="rounded-xl border border-[#E5ECEA] bg-white p-3"
           >
             <div class="flex items-center justify-between">
               <span class="text-[10px] font-semibold uppercase tracking-wide text-[#6C7B7B]">
@@ -520,11 +520,11 @@ function cancel() {
               class="mt-1.5 block w-full text-left"
               @click="openMobileJourneyEditor(index)"
             >
-              <div class="flex items-center gap-2.5 text-[17px] font-semibold text-[#1D2C2C]">
+              <div class="flex items-center gap-2 text-[15px] font-semibold text-[#1D2C2C]">
                 <span class="truncate">{{ leg.travel_from || 'From city' }}</span>
                 <svg
                   viewBox="0 0 20 20"
-                  class="h-[18px] w-[18px] shrink-0 text-[#6C7B7B]"
+                  class="h-4 w-4 shrink-0 text-[#6C7B7B]"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="1.8"
@@ -536,7 +536,7 @@ function cancel() {
                 <span class="truncate">{{ leg.travel_to || 'To city' }}</span>
               </div>
 
-              <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[13px]">
+              <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                 <span class="font-medium text-ink-gray-7">
                   {{ leg.mode_of_travel || 'Select mode' }}
                 </span>
