@@ -24,7 +24,7 @@ const emit = defineEmits<{
       'app-date-picker w-full',
       triggerVariant === 'mobile' ? 'app-date-picker-mobile' : 'app-date-picker-compact',
     ]"
-    :modelValue="modelValue || ''"
+    :modelValue="modelValue || undefined"
     :min="min || undefined"
     :max="max || undefined"
     :placeholder="placeholder"
