@@ -439,27 +439,15 @@ function cancel() {
           />
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-sm font-medium text-[#6C7B7B]">Travel type</label>
-            <AppSelect
-              v-model="form.travel_type"
-              class="mt-1.5"
-              trigger-variant="mobile"
-              :options="TRAVEL_TYPES"
-              placeholder="Travel type"
-            />
-          </div>
-
-          <div>
-            <label class="text-sm font-medium text-[#6C7B7B]">Notes</label>
-            <input
-              v-model="form.description"
-              type="text"
-              placeholder="Optional"
-              class="mt-1.5 h-10 w-full rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
-            />
-          </div>
+        <div>
+          <label class="text-sm font-medium text-[#6C7B7B]">Travel type</label>
+          <AppSelect
+            v-model="form.travel_type"
+            class="mt-1.5"
+            trigger-variant="mobile"
+            :options="TRAVEL_TYPES"
+            placeholder="Travel type"
+          />
         </div>
       </section>
 
@@ -609,6 +597,17 @@ function cancel() {
             />
           </div>
         </div>
+      </section>
+
+      <!-- Notes -->
+      <section>
+        <label class="text-sm font-medium text-[#6C7B7B]">Notes</label>
+        <input
+          v-model="form.description"
+          type="text"
+          placeholder="Optional"
+          class="mt-1.5 h-10 w-full rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
+        />
       </section>
 
       <div
