@@ -210,13 +210,7 @@ function selectEvent(event: CalendarEvent) {
         >
           ›
         </button>
-        <button
-          type="button"
-          class="h-10 rounded-[6px] border border-[#E5ECEA] bg-white px-3 text-[12px] font-medium text-[#1D2C2C] hover:bg-[#F5F8F7] sm:h-[38px]"
-          @click="goToday"
-        >
-          Today
-        </button>
+
       </div>
 
       <div class="hidden w-full md:block md:w-auto">
