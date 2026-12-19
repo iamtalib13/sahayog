@@ -71,7 +71,7 @@ const isEdit = computed(() => !!editingName.value)
 const editable = ref(true)
 
 const compactInput =
-  'h-9 w-full rounded-[6px] border border-[#E5ECEA] bg-white px-2.5 text-[12px] leading-[15px] text-[#1D2C2C] placeholder:text-[#8A9797] focus:border-[#3B7374] focus:outline-none'
+  'h-9 w-full rounded-[6px] border border-[#E5ECEA] bg-white px-2.5 text-[12px] leading-[15px] text-[#1D2C2C] placeholder:text-[#8A9797] focus:border-[#D8E2E1] focus:outline-none'
 
 const form = reactive({
   travel_type: 'Domestic',
@@ -469,7 +469,7 @@ function cancel() {
           <h2 class="text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
             Your journey
           </h2>
-          <span class="rounded-[13px] bg-[#EAF2F1] px-[11px] py-[5px] text-[12px] font-semibold text-[#356C6D]">
+          <span class="rounded-[13px] bg-surface-gray-2 px-[11px] py-[5px] text-[12px] font-semibold text-ink-gray-7">
             {{ legs.length }}
           </span>
         </div>
@@ -527,7 +527,7 @@ function cancel() {
                 <span class="truncate">{{ leg.travel_from || 'From city' }}</span>
                 <svg
                   viewBox="0 0 20 20"
-                  class="h-[18px] w-[18px] shrink-0 text-[#478384]"
+                  class="h-[18px] w-[18px] shrink-0 text-[#6C7B7B]"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="1.8"
@@ -540,7 +540,7 @@ function cancel() {
               </div>
 
               <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[13px]">
-                <span class="font-medium text-[#356C6D]">
+                <span class="font-medium text-ink-gray-7">
                   {{ leg.mode_of_travel || 'Select mode' }}
                 </span>
                 <span class="text-[#6C7B7B]">·</span>
@@ -565,7 +565,7 @@ function cancel() {
 
           <button
             type="button"
-            class="flex h-[46px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-[#356C6D] active:bg-white"
+            class="flex h-[46px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-ink-gray-7 active:bg-surface-gray-2"
             @click="addMobileJourney"
           >
             <span class="text-[18px] leading-none">+</span>
@@ -635,7 +635,7 @@ function cancel() {
         </button>
         <button
           type="button"
-          class="h-12 flex-1 rounded-[12px] bg-[#3B7374] text-[16px] font-semibold text-white active:opacity-90 disabled:opacity-50"
+          class="h-12 flex-1 rounded-[12px] bg-ink-gray-9 text-[16px] font-semibold text-white active:opacity-90 disabled:opacity-50"
           :disabled="saving || !editable"
           @click="save(true)"
         >
@@ -751,14 +751,14 @@ function cancel() {
               <h2 class="text-[14px] font-semibold text-[#1D2C2C]">
                 Travel itinerary
               </h2>
-              <span class="rounded-full bg-[#EAF2F1] px-2 py-0.5 text-[10px] font-semibold text-[#3B7374]">
+              <span class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-[10px] font-semibold text-ink-gray-7">
                 {{ legs.length }} {{ legs.length === 1 ? 'leg' : 'legs' }}
               </span>
             </div>
 
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#3B7374] bg-[#EAF2F1] px-2.5 text-[11px] font-semibold text-[#3B7374] transition hover:bg-[#D7E9E8] active:scale-95"
+              class="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#D8E2E1] bg-surface-gray-2 px-2.5 text-[11px] font-semibold text-ink-gray-7 transition hover:bg-surface-gray-3 active:scale-95"
               @click="addLeg"
             >
               <span>+ Add travel leg</span>
@@ -836,7 +836,7 @@ function cancel() {
                     class="inline-flex h-8 items-center gap-1 rounded-[6px] border px-2 text-[11px] font-medium transition"
                     :class="
                       leg.lodging_required
-                        ? 'border-[#3B7374] bg-[#EAF2F1] text-[#3B7374]'
+                        ? 'border-ink-gray-8 bg-surface-gray-2 text-ink-gray-8'
                         : 'border-[#E5ECEA] bg-white text-[#6C7B7B] hover:text-[#1D2C2C]'
                     "
                     title="Toggle hotel / lodging details"
@@ -849,7 +849,7 @@ function cancel() {
                     class="inline-flex h-8 items-center rounded-[6px] border px-2 text-[11px] font-medium transition"
                     :class="
                       leg.showNotes || leg.other_details
-                        ? 'border-[#3B7374] bg-[#EAF2F1] text-[#3B7374]'
+                        ? 'border-ink-gray-8 bg-surface-gray-2 text-ink-gray-8'
                         : 'border-[#E5ECEA] bg-white text-[#6C7B7B] hover:text-[#1D2C2C]'
                     "
                     title="Add leg notes"
@@ -1011,7 +1011,7 @@ function cancel() {
                   <input
                     v-model="leg.lodging_required"
                     type="checkbox"
-                    class="h-4 w-4 rounded border-gray-300 text-[#3B7374] focus:ring-[#3B7374]"
+                    class="h-4 w-4 rounded border-gray-300 text-ink-gray-7 focus:ring-ink-gray-4"
                   />
                   Hotel / Lodging required
                 </label>
@@ -1070,7 +1070,7 @@ function cancel() {
               <input
                 v-model="form.advance_required"
                 type="checkbox"
-                class="h-4 w-4 rounded border-[#E5ECEA] text-[#3B7374] focus:ring-[#3B7374]"
+                class="h-4 w-4 rounded border-[#E5ECEA] text-ink-gray-7 focus:ring-ink-gray-4"
               />
               Travel advance required
             </label>
@@ -1110,7 +1110,7 @@ function cancel() {
               <input
                 v-model="form.deviation_requested"
                 type="checkbox"
-                class="h-4 w-4 rounded border-[#E5ECEA] text-[#3B7374] focus:ring-[#3B7374]"
+                class="h-4 w-4 rounded border-[#E5ECEA] text-ink-gray-7 focus:ring-ink-gray-4"
               />
               Policy deviation requested
             </label>
