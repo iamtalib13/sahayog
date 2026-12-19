@@ -207,7 +207,8 @@ function addLeg() {
   legs.value.push(
     makeLeg({
       travel_from: prev?.travel_to?.trim() || '',
-      departure_date: prev?.arrival_date || prev?.departure_date || '',
+      departure_date: '',
+      arrival_date: '',
     }),
   )
 }
