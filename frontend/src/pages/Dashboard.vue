@@ -251,7 +251,7 @@ function departureDate(row: TravelRequestRow): Date | null {
               {{ formatRouteChain(row) }}
             </span>
             <span class="mt-0.5 block truncate text-[12px] leading-[16px] text-[#6C7B7B]">
-              {{ row.name }} · {{ formatRange(row.departure_date, row.return_date) }}
+              {{ formatRange(row.departure_date, row.return_date) }}
             </span>
           </span>
           <StatusBadge :state="row.workflow_state" class="shrink-0" />
