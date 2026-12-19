@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Badge, Button, TabButtons, toast } from 'frappe-ui'
 import AppSelect from '../components/AppSelect.vue'
 import EmptyState from '../components/EmptyState.vue'
-import FilterSheet from '../components/FilterSheet.vue'
 import MobileRequestRow from '../components/MobileRequestRow.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
+import { mobileRequestsFilterActive, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
 import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
@@ -27,6 +27,12 @@ import {
 } from '../lib/travel'
 
 onMounted(() => loadTravel())
+
+onUnmounted(() => {
+  mobileRequestsSearchOpen.value = false
+  mobileRequestsFilterOpen.value = false
+  mobileRequestsFilterActive.value = false
+})
 
 const PAGE_SIZE = 6
 
@@ -56,6 +62,14 @@ const dateFilter = ref(
 )
 const statusFilter = ref('all')
 
+watch(
+  statusFilter,
+  (value) => {
+    mobileRequestsFilterActive.value = value !== 'all'
+  },
+  { immediate: true },
+)
+
 const dateFilterOptions = [
   { label: 'All dates', value: 'all' },
   { label: 'Upcoming (30 days)', value: 'upcoming' },
@@ -68,9 +82,6 @@ const statusFilterOptions = [
   { label: 'All statuses', value: 'all' },
   ...ALL_STATES.map((state) => ({ label: stateLabel(state), value: state })),
 ]
-const customFromDate = ref('')
-const customToDate = ref('')
-const filterSheetOpen = ref(false)
 const scopeTab = ref<'my' | 'team'>(
   queryText('scope') === 'team' ? 'team' : 'my',
 )
@@ -120,12 +131,6 @@ function inDateRange(row: TravelRequestRow): boolean {
   }
   if (dateFilter.value === 'this-year') {
     return departure.getFullYear() === now.getFullYear()
-  }
-  if (dateFilter.value === 'custom') {
-    const depISO = toISODate(departure)
-    if (customFromDate.value && depISO < customFromDate.value) return false
-    if (customToDate.value && depISO > customToDate.value) return false
-    return true
   }
   return true
 }
@@ -247,22 +252,6 @@ const teamPendingCount = computed(
     ).length,
 )
 
-const activeFilterLabel = computed(() =>
-  statusFilter.value === 'all' ? 'All statuses' : stateLabel(statusFilter.value),
-)
-
-function applySheetFilters(payload: {
-  statusFilter: string
-  dateFilter: string
-  fromDate: string
-  toDate: string
-}) {
-  statusFilter.value = payload.statusFilter
-  dateFilter.value = payload.dateFilter
-  customFromDate.value = payload.fromDate
-  customToDate.value = payload.toDate
-}
-
 function rowActions(row: TravelRequestRow) {
   return getAvailableTravelActions(
     row,
@@ -319,9 +308,9 @@ function previousPage() {
       <TabButtons v-model="scopeTab" fluid size="md" :options="scopeOptions" />
     </div>
 
-    <!-- Search + Filter Row -->
-    <div class="mt-3 flex items-center gap-2 px-5">
-      <div class="relative flex-1">
+    <!-- Search (toggled from header icon) -->
+    <div v-if="mobileRequestsSearchOpen" class="px-5 pt-3">
+      <div class="relative">
         <svg
           viewBox="0 0 20 20"
           class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-gray-5"
@@ -337,47 +326,53 @@ function previousPage() {
           v-model="search"
           type="search"
           :placeholder="scopeTab === 'team' ? 'Search team requests' : 'Search requests'"
-          class="h-10 w-full rounded-4 bg-surface-gray-2 pl-9 pr-3 text-base text-ink-gray-8 placeholder:text-ink-gray-4 focus:bg-surface-base focus:outline-none focus:ring-2 focus:ring-outline-gray-3"
+          class="h-10 w-full rounded-4 bg-surface-gray-2 pl-9 pr-9 text-base text-ink-gray-8 placeholder:text-ink-gray-4 focus:bg-surface-base focus:outline-none focus:ring-2 focus:ring-outline-gray-3"
         />
+        <button
+          v-if="search"
+          type="button"
+          class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-gray-5 active:bg-surface-gray-3"
+          aria-label="Clear search"
+          @click="search = ''"
+        >
+          <svg viewBox="0 0 20 20" class="size-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <path d="m5 5 10 10M15 5 5 15" />
+          </svg>
+        </button>
       </div>
+    </div>
 
-      <button
-        type="button"
-        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-4 bg-surface-gray-2 px-3 text-sm font-medium text-ink-gray-7 active:bg-surface-gray-3"
-        @click="filterSheetOpen = true"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          class="size-4 shrink-0 text-ink-gray-5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <line x1="21" y1="4" x2="14" y2="4" />
-          <line x1="10" y1="4" x2="3" y2="4" />
-          <line x1="21" y1="12" x2="12" y2="12" />
-          <line x1="8" y1="12" x2="3" y2="12" />
-          <line x1="21" y1="20" x2="16" y2="20" />
-          <line x1="12" y1="20" x2="3" y2="20" />
-          <line x1="14" y1="2" x2="14" y2="6" />
-          <line x1="8" y1="10" x2="8" y2="14" />
-          <line x1="16" y1="18" x2="16" y2="22" />
-        </svg>
-        <span class="max-w-[84px] truncate">{{ activeFilterLabel }}</span>
-        <svg
-          viewBox="0 0 16 16"
-          class="size-4 shrink-0 text-ink-gray-5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="m4 6 4 4 4-4" />
-        </svg>
-      </button>
+    <!-- Simple filter (toggled from header icon) -->
+    <div v-if="mobileRequestsFilterOpen" class="px-5 pt-3">
+      <div class="rounded-lg border border-outline-gray-2 bg-white p-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-sm font-medium text-ink-gray-8">Status</p>
+          <button
+            v-if="statusFilter !== 'all'"
+            type="button"
+            class="text-xs font-medium text-ink-gray-5"
+            @click="statusFilter = 'all'"
+          >
+            Clear
+          </button>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button
+            v-for="option in statusFilterOptions"
+            :key="option.value"
+            type="button"
+            class="rounded-full border px-3 py-1.5 text-xs font-medium transition"
+            :class="
+              statusFilter === option.value
+                ? 'border-ink-gray-8 bg-ink-gray-8 text-white'
+                : 'border-outline-gray-2 bg-white text-ink-gray-6 active:bg-surface-gray-2'
+            "
+            @click="statusFilter = option.value; mobileRequestsFilterOpen = false"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- List summary + primary action -->
@@ -430,15 +425,6 @@ function previousPage() {
             : 'No travel requests yet.'
       }}
     </p>
-
-    <FilterSheet
-      v-model:open="filterSheetOpen"
-      :status-filter="statusFilter"
-      :date-filter="dateFilter"
-      :from-date="customFromDate"
-      :to-date="customToDate"
-      @apply="applySheetFilters"
-    />
   </div>
 
   <!-- Desktop / Tablet: existing requests view (compact low-scroll spacing) -->
