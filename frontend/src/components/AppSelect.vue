@@ -41,7 +41,7 @@ const compactTriggerClass =
   'relative flex h-9 w-full items-center gap-2 rounded-[6px] border border-[#E5ECEA] bg-white px-2.5 pr-7 text-left text-[12px] leading-[15px] text-[#1D2C2C] transition-colors duration-150 hover:border-[#C7D2D0] focus:border-[#D8E2E1] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1] disabled:cursor-not-allowed disabled:opacity-50'
 
 const mobileTriggerClass =
-  'relative flex h-12 w-full items-center gap-2 rounded-[12px] border border-[#E5ECEA] bg-white px-3.5 pr-9 text-left text-[14px] font-medium text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]'
+  'relative flex h-10 w-full items-center gap-2 rounded-lg border border-[#E5ECEA] bg-white px-3 pr-9 text-left text-sm font-medium text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]'
 
 function onUpdate(value: string | number | null | undefined) {
   emit('update:modelValue', value == null ? '' : String(value))
