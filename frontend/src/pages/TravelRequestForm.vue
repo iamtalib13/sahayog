@@ -437,7 +437,7 @@ function cancel() {
         </div>
 
         <div>
-          <label class="text-sm font-medium text-[#6C7B7B]">Travel type</label>
+          <label class="text-sm font-medium text-[#1D2C2C]">Travel type</label>
           <AppSelect
             v-model="form.travel_type"
             class="mt-1.5"
@@ -598,7 +598,7 @@ function cancel() {
 
       <!-- Notes -->
       <section>
-        <label class="text-sm font-medium text-[#6C7B7B]">Notes</label>
+        <label class="text-sm font-medium text-[#1D2C2C]">Notes</label>
         <input
           v-model="form.description"
           type="text"
