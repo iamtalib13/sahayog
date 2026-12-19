@@ -5,4 +5,4 @@ import { ref } from 'vue'
 // renders the corresponding controls.
 export const mobileRequestsSearchOpen = ref(false)
 export const mobileRequestsFilterOpen = ref(false)
-export const mobileRequestsFilterActive = ref(false)
+export const mobileRequestsFilterCount = ref(0)
