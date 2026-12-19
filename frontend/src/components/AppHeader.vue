@@ -44,7 +44,7 @@ function goBack() {
   if (window.history.length > 1) {
     router.back()
   } else {
-    router.push('/requests')
+    window.location.href = '/app/sahayog-home'
   }
 }
 </script>
@@ -57,7 +57,6 @@ function goBack() {
   >
     <div class="flex min-w-0 items-center gap-2">
       <button
-        v-if="isCalendarRoute"
         type="button"
         class="-ml-2 flex h-10 w-10 items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
         aria-label="Go back"
