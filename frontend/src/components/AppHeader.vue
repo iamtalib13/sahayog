@@ -79,48 +79,7 @@ function goBack() {
       </h1>
     </div>
 
-    <div v-if="!isRequestsRoute" class="flex items-center gap-1">
-      <RouterLink
-        to="/calendar"
-        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
-        aria-label="Calendar view"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          class="h-[22px] w-[22px]"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="3" y="5" width="18" height="16" rx="2" />
-          <path d="M3 10h18M8 3v4M16 3v4" />
-        </svg>
-      </RouterLink>
-
-      <a
-        href="/app/sahayog-home"
-        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
-        aria-label="Sahayog home"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          class="h-[22px] w-[22px]"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M3 10.5 12 3l9 7.5" />
-          <path d="M5 9.5V21h14V9.5" />
-          <path d="M9 21v-6h6v6" />
-        </svg>
-      </a>
-    </div>
-
-    <div v-else class="flex items-center gap-1">
+    <div v-if="isRequestsRoute" class="flex items-center gap-1">
       <button
         type="button"
         class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
@@ -167,6 +126,47 @@ function goBack() {
           {{ mobileRequestsFilterCount }}
         </span>
       </button>
+    </div>
+
+    <div v-else-if="!isCalendarRoute" class="flex items-center gap-1">
+      <RouterLink
+        to="/calendar"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
+        aria-label="Calendar view"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M3 10h18M8 3v4M16 3v4" />
+        </svg>
+      </RouterLink>
+
+      <a
+        href="/app/sahayog-home"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
+        aria-label="Sahayog home"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M9 21v-6h6v6" />
+        </svg>
+      </a>
     </div>
   </header>
 
