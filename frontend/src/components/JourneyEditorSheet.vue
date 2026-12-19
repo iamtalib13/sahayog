@@ -151,7 +151,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
       <div class="flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-2">
         <!-- Travel mode tiles -->
         <div>
-          <label class="text-sm font-medium text-[#6C7B7B]">Travel mode</label>
+          <label class="text-sm font-medium text-[#1D2C2C]">Travel mode</label>
           <div class="mt-2 grid grid-cols-3 gap-2.5">
             <button
               v-for="mode in MODES_OF_TRAVEL"
@@ -224,7 +224,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
 
         <!-- From -->
         <div>
-          <label class="text-sm font-medium text-[#6C7B7B]">From *</label>
+          <label class="text-sm font-medium text-[#1D2C2C]">From *</label>
           <div class="relative mt-1.5 flex h-10 items-center rounded-lg border border-[#E5ECEA] bg-white px-3">
             <svg
               viewBox="0 0 24 24"
@@ -252,7 +252,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
 
         <!-- To -->
         <div>
-          <label class="text-sm font-medium text-[#6C7B7B]">To *</label>
+          <label class="text-sm font-medium text-[#1D2C2C]">To *</label>
           <div class="relative mt-1.5 flex h-10 items-center rounded-lg border border-[#E5ECEA] bg-white px-3">
             <svg
               viewBox="0 0 24 24"
@@ -277,7 +277,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         <!-- Dates -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-sm font-medium text-[#6C7B7B]">Departure date *</label>
+            <label class="text-sm font-medium text-[#1D2C2C]">Departure date *</label>
             <AppDatePicker
               v-model="draft.departure_date"
               class="mt-1.5"
@@ -286,7 +286,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
             />
           </div>
           <div>
-            <label class="text-sm font-medium text-[#6C7B7B]">Arrival date</label>
+            <label class="text-sm font-medium text-[#1D2C2C]">Arrival date</label>
             <AppDatePicker
               v-model="draft.arrival_date"
               class="mt-1.5"
@@ -300,7 +300,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         <!-- Estimated cost & Hotel toggle -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-sm font-medium text-[#6C7B7B]">Estimated cost</label>
+            <label class="text-sm font-medium text-[#1D2C2C]">Estimated cost</label>
             <input
               v-model="draft.estimated_cost"
               type="number"
@@ -328,7 +328,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         <!-- Hotel / Lodging details -->
         <div v-if="draft.lodging_required" class="space-y-3 rounded-[16px] bg-white p-3.5">
           <div>
-            <label class="text-[12px] font-medium text-[#6C7B7B]">
+            <label class="text-xs font-medium text-[#1D2C2C]">
               Preferred area / hotel
             </label>
             <input
@@ -340,7 +340,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="text-[12px] font-medium text-[#6C7B7B]">Check-in</label>
+              <label class="text-xs font-medium text-[#1D2C2C]">Check-in</label>
               <AppDatePicker
                 v-model="draft.check_in_date"
                 class="mt-1"
@@ -348,7 +348,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               />
             </div>
             <div>
-              <label class="text-[12px] font-medium text-[#6C7B7B]">Check-out</label>
+              <label class="text-xs font-medium text-[#1D2C2C]">Check-out</label>
               <AppDatePicker
                 v-model="draft.check_out_date"
                 class="mt-1"
@@ -362,7 +362,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         <!-- Notes -->
         <div>
           <div class="flex items-center justify-between">
-            <label class="text-sm font-medium text-[#6C7B7B]">Notes</label>
+            <label class="text-sm font-medium text-[#1D2C2C]">Notes</label>
             <span class="text-[11px] text-[#6C7B7B]">Optional</span>
           </div>
           <textarea
