@@ -405,7 +405,7 @@ function cancel() {
           </svg>
         </button>
         <h1 class="text-[24px] font-semibold leading-[29px] text-[#1D2C2C]">
-          {{ isEdit ? 'Edit request' : 'New request' }}
+          {{ isEdit ? 'Edit Request' : 'New Request' }}
         </h1>
       </div>
 
