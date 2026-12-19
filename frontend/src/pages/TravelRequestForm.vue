@@ -384,7 +384,7 @@ function cancel() {
   <!-- Mobile: Figma Screen 4 (New travel request) + Screen 5 (Add journey sheet) -->
   <div class="flex min-h-screen flex-col bg-white pb-32 md:hidden">
     <!-- Mobile Figma Header -->
-    <header class="sticky top-0 z-20 flex h-14 items-center justify-between bg-white px-3">
+    <header class="sticky top-0 z-20 flex h-14 items-center bg-white px-3">
       <div class="flex items-center gap-1">
         <button
           type="button"
@@ -408,10 +408,6 @@ function cancel() {
           {{ isEdit ? 'Edit Request' : 'New Request' }}
         </h1>
       </div>
-
-      <span class="mr-2 rounded-[8px] bg-[#EFF3F2] px-3.5 py-1.5 text-xs font-medium text-[#6C7B7B]">
-        Draft
-      </span>
     </header>
 
     <div class="space-y-5 px-5 pt-2">
