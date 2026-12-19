@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toTitleCase } from '../lib/format'
 import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
+import { mobileCalendarEmployeeActive, mobileCalendarEmployeeOpen, mobileCalendarStatusActive, mobileCalendarStatusOpen } from '../lib/calendarUi'
 import { travelStore } from '../lib/travel'
 
 defineEmits<{ toggleNav: [] }>()
@@ -128,7 +129,37 @@ function goBack() {
       </button>
     </div>
 
-    <div v-else-if="!isCalendarRoute" class="flex items-center gap-1">
+    <div v-else-if="isCalendarRoute" class="flex items-center gap-1">
+      <button
+        type="button"
+        class="relative flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        :class="mobileCalendarEmployeeOpen ? 'bg-surface-gray-2' : 'bg-white'"
+        aria-label="Filter by employee"
+        @click="mobileCalendarEmployeeOpen = !mobileCalendarEmployeeOpen; if (mobileCalendarEmployeeOpen) mobileCalendarStatusOpen = false"
+      >
+        <svg viewBox="0 0 24 24" class="h-[22px] w-[22px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        <span v-if="mobileCalendarEmployeeActive" class="absolute right-[10px] top-[10px] h-[7px] w-[7px] rounded-full bg-[#1D4ED8]" />
+      </button>
+
+      <button
+        type="button"
+        class="relative flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        :class="mobileCalendarStatusOpen ? 'bg-surface-gray-2' : 'bg-white'"
+        aria-label="Filter by status"
+        @click="mobileCalendarStatusOpen = !mobileCalendarStatusOpen; if (mobileCalendarStatusOpen) mobileCalendarEmployeeOpen = false"
+      >
+        <svg viewBox="0 0 24 24" class="h-[22px] w-[22px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h16M7 12h10M10 19h4" />
+        </svg>
+        <span v-if="mobileCalendarStatusActive" class="absolute right-[10px] top-[10px] h-[7px] w-[7px] rounded-full bg-[#1D4ED8]" />
+      </button>
+    </div>
+
+    <div v-else class="flex items-center gap-1">
       <RouterLink
         to="/calendar"
         class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
