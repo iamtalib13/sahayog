@@ -146,37 +146,5 @@ watch(
         </div>
       </dl>
     </section>
-
-    <!-- Quick Actions -->
-    <section class="mt-5 divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] border border-[#E5ECEA] bg-white">
-      <RouterLink
-        to="/calendar"
-        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-surface-gray-2"
-      >
-        <span>Travel calendar</span>
-        <span class="text-[#6C7B7B]">→</span>
-      </RouterLink>
-      <RouterLink
-        to="/requests"
-        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-surface-gray-2"
-      >
-        <span>All travel requests</span>
-        <span class="text-[#6C7B7B]">→</span>
-      </RouterLink>
-      <a
-        href="/app/travel-request"
-        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-surface-gray-2"
-      >
-        <span>Open in Desk</span>
-        <span class="text-ink-gray-7">↗</span>
-      </a>
-      <a
-        href="/app/sahayog-home"
-        class="flex items-center justify-between px-4 py-4 text-[14px] font-medium text-[#1D2C2C] active:bg-surface-gray-2"
-      >
-        <span>Back to Sahayog Home</span>
-        <span class="text-ink-gray-7">↗</span>
-      </a>
-    </section>
   </div>
 </template>
