@@ -409,14 +409,7 @@ function selectEvent(event: CalendarEvent) {
           <span class="inline-flex items-center gap-2">
             <span class="h-[7px] w-[7px] rounded-full bg-[#B43930]" /> Rejected
           </span>
-          <span class="ml-auto text-[10px] leading-[12px]">
-            Select an event to view its details
-          </span>
         </div>
-
-        <p class="mt-3 text-[10px] leading-[12px] text-[#6C7B7B]">
-          Calendar displays travel across your team. Dates shown in local time.
-        </p>
       </div>
 
       <aside class="hidden lg:block">
