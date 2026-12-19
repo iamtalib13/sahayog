@@ -82,13 +82,13 @@ const emit = defineEmits<{
   border-color: #C7D2D0;
 }
 .app-date-picker input:focus {
-  border-color: #478384;
+  border-color: #D8E2E1;
   outline: none;
-  box-shadow: 0 0 0 1px #478384;
+  box-shadow: 0 0 0 1px #D8E2E1;
 }
 .app-date-picker-compact input:focus {
-  border-color: #3B7374;
-  box-shadow: 0 0 0 1px #3B7374;
+  border-color: #D8E2E1;
+  box-shadow: 0 0 0 1px #D8E2E1;
 }
 
 /* Keep the calendar popover inside the viewport on narrow screens. */
