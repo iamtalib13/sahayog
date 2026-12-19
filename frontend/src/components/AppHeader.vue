@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toTitleCase } from '../lib/format'
-import { mobileRequestsFilterActive, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
+import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
 import { travelStore } from '../lib/travel'
 
 defineEmits<{ toggleNav: [] }>()
@@ -161,9 +161,11 @@ function goBack() {
           <path d="M4 5h16M7 12h10M10 19h4" />
         </svg>
         <span
-          v-if="mobileRequestsFilterActive"
-          class="absolute right-[10px] top-[10px] h-[7px] w-[7px] rounded-full bg-ink-gray-7"
-        />
+          v-if="mobileRequestsFilterCount > 0"
+          class="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#1D4ED8] px-1 text-[10px] font-semibold leading-none text-white"
+        >
+          {{ mobileRequestsFilterCount }}
+        </span>
       </button>
     </div>
   </header>
