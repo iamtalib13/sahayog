@@ -404,7 +404,7 @@ function cancel() {
             <path d="m15 18-6-6 6-6" />
           </svg>
         </button>
-        <h1 class="text-xl font-semibold leading-7 text-[#1D2C2C]">
+        <h1 class="text-[22px] font-semibold leading-[28px] text-[#1D2C2C]">
           {{ isEdit ? 'Edit Request' : 'New Request' }}
         </h1>
       </div>
