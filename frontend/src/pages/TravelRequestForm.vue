@@ -426,7 +426,7 @@ function cancel() {
       <!-- Request details -->
       <section class="space-y-4">
         <div>
-          <label class="text-sm font-medium text-[#6C7B7B]">Travel purpose</label>
+          <label class="text-sm font-medium text-[#1D2C2C]">Travel purpose</label>
           <AppSelect
             v-model="form.purpose_of_travel"
             class="mt-1.5"
