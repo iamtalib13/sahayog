@@ -473,9 +473,6 @@ function cancel() {
             {{ legs.length }}
           </span>
         </div>
-        <p class="mt-1.5 text-[13px] leading-4 text-[#6C7B7B]">
-          Add each stop and choose how you’ll travel.
-        </p>
 
         <div class="mt-3.5 space-y-3">
           <div
