@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toTitleCase } from '../lib/format'
+import { mobileRequestsFilterActive, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
 import { travelStore } from '../lib/travel'
 
 defineEmits<{ toggleNav: [] }>()
@@ -117,6 +118,53 @@ function goBack() {
           <path d="M9 21v-6h6v6" />
         </svg>
       </a>
+    </div>
+
+    <div v-else class="flex items-center gap-1">
+      <button
+        type="button"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        :class="mobileRequestsSearchOpen ? 'bg-surface-gray-2' : 'bg-white'"
+        aria-label="Search requests"
+        @click="mobileRequestsSearchOpen = !mobileRequestsSearchOpen; if (mobileRequestsSearchOpen) mobileRequestsFilterOpen = false"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="relative flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        :class="mobileRequestsFilterOpen ? 'bg-surface-gray-2' : 'bg-white'"
+        aria-label="Filter requests"
+        @click="mobileRequestsFilterOpen = !mobileRequestsFilterOpen; if (mobileRequestsFilterOpen) mobileRequestsSearchOpen = false"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M4 5h16M7 12h10M10 19h4" />
+        </svg>
+        <span
+          v-if="mobileRequestsFilterActive"
+          class="absolute right-[10px] top-[10px] h-[7px] w-[7px] rounded-full bg-ink-gray-7"
+        />
+      </button>
     </div>
   </header>
 
