@@ -385,7 +385,7 @@ function cancel() {
   <!-- Mobile: Figma Screen 4 (New travel request) + Screen 5 (Add journey sheet) -->
   <div class="flex min-h-screen flex-col bg-white pb-32 md:hidden">
     <!-- Mobile Figma Header -->
-    <header class="sticky top-0 z-20 flex h-14 items-center bg-white px-3">
+    <header class="sticky top-0 z-20 flex items-center bg-white px-3 pb-2 pt-4">
       <div class="flex items-center gap-1">
         <button
           type="button"
