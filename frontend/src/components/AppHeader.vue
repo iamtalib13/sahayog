@@ -32,6 +32,7 @@ const isFormRoute = computed(
 
 const isCalendarRoute = computed(() => route.path === '/calendar')
 const isRequestsRoute = computed(() => route.path === '/requests')
+const isHomeRoute = computed(() => route.path === '/')
 
 const mobileTitle = computed(() => {
   if (route.path === '/requests') return 'Requests'
@@ -57,6 +58,7 @@ function goBack() {
   >
     <div class="flex min-w-0 items-center gap-2">
       <button
+        v-if="!isHomeRoute"
         type="button"
         class="-ml-2 flex h-10 w-10 items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
         aria-label="Go back"
