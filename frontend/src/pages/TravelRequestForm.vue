@@ -388,7 +388,7 @@ function cancel() {
       <div class="flex items-center gap-1">
         <button
           type="button"
-          class="flex h-11 w-11 items-center justify-center rounded-full text-[#1D2C2C] active:bg-[#F5F8F7]"
+          class="flex h-11 w-11 items-center justify-center rounded-full text-[#1D2C2C] active:bg-white"
           aria-label="Back to requests"
           @click="cancel"
         >
@@ -457,7 +457,7 @@ function cancel() {
               v-model="form.description"
               type="text"
               placeholder="Optional"
-              class="mt-1.5 h-12 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 text-[14px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+              class="mt-1.5 h-12 w-full rounded-[12px] border border-[#E5ECEA] bg-white px-3.5 text-[14px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
             />
           </div>
         </div>
@@ -481,7 +481,7 @@ function cancel() {
           <div
             v-for="(leg, index) in legs"
             :key="leg.id"
-            class="rounded-[16px] bg-[#F5F8F7] p-4"
+            class="rounded-[16px] border border-[#E5ECEA] bg-white p-4"
           >
             <div class="flex items-center justify-between">
               <span class="text-[10px] font-semibold uppercase tracking-wide text-[#6C7B7B]">
@@ -565,7 +565,7 @@ function cancel() {
 
           <button
             type="button"
-            class="flex h-[46px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-[#356C6D] active:bg-[#F5F8F7]"
+            class="flex h-[46px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-[#356C6D] active:bg-white"
             @click="addMobileJourney"
           >
             <span class="text-[18px] leading-none">+</span>
@@ -576,7 +576,7 @@ function cancel() {
 
       <!-- Advance & Deviation Toggles -->
       <section class="space-y-2.5">
-        <div class="rounded-[12px] bg-[#F5F8F7] p-3.5">
+        <div class="rounded-[12px] border border-[#E5ECEA] bg-white p-3.5">
           <div class="flex items-center justify-between text-[13px] font-medium text-[#1D2C2C]">
             <span>Travel advance required</span>
             <Checkbox v-model="form.advance_required" />
@@ -587,18 +587,18 @@ function cancel() {
               type="number"
               min="0"
               placeholder="Amount *"
-              class="h-11 rounded-[10px] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
+              class="h-11 rounded-[10px] border border-[#E5ECEA] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
             />
             <input
               v-model="form.advance_justification"
               type="text"
               placeholder="Justification *"
-              class="h-11 rounded-[10px] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
+              class="h-11 rounded-[10px] border border-[#E5ECEA] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
             />
           </div>
         </div>
 
-        <div class="rounded-[12px] bg-[#F5F8F7] p-3.5">
+        <div class="rounded-[12px] border border-[#E5ECEA] bg-white p-3.5">
           <div class="flex items-center justify-between text-[13px] font-medium text-[#1D2C2C]">
             <span>Policy deviation requested</span>
             <Checkbox v-model="form.deviation_requested" />
@@ -608,7 +608,7 @@ function cancel() {
               v-model="form.deviation_reason"
               type="text"
               placeholder="Deviation reason *"
-              class="h-11 w-full rounded-[10px] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
+              class="h-11 w-full rounded-[10px] border border-[#E5ECEA] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
             />
           </div>
         </div>
@@ -627,7 +627,7 @@ function cancel() {
       <div class="flex items-center gap-2.5">
         <button
           type="button"
-          class="h-12 w-[115px] shrink-0 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
+          class="h-12 w-[115px] shrink-0 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-[#1D2C2C] active:bg-white disabled:opacity-50"
           :disabled="saving || !editable"
           @click="save(false)"
         >
@@ -1151,7 +1151,7 @@ function cancel() {
           <div class="flex items-center gap-2.5">
             <button
               type="button"
-              class="inline-flex h-8 items-center rounded-[6px] px-3 text-[12px] font-medium text-[#6C7B7B] hover:bg-[#F5F8F7] hover:text-[#1D2C2C]"
+              class="inline-flex h-8 items-center rounded-[6px] px-3 text-[12px] font-medium text-[#6C7B7B] hover:bg-white hover:text-[#1D2C2C]"
               @click="cancel"
             >
               Cancel
