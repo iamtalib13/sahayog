@@ -578,7 +578,8 @@ function previousPage() {
         />
         <Button
           v-if="scopeTab === 'my'"
-          variant="ghost"
+          variant="solid"
+          theme="gray"
           size="sm"
           icon-left="lucide-plus"
           label="New"
