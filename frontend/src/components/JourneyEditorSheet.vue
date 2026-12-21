@@ -282,7 +282,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               v-model="draft.departure_date"
               class="mt-1.5"
               trigger-variant="mobile"
-              placeholder="Select departure date"
+              placeholder="Select date"
             />
           </div>
           <div>
@@ -292,7 +292,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               class="mt-1.5"
               trigger-variant="mobile"
               :min="draft.departure_date || undefined"
-              placeholder="Select arrival date"
+              placeholder="Select date"
             />
           </div>
         </div>
@@ -385,7 +385,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
       <footer class="shrink-0 border-t border-[#E5ECEA] bg-white px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-4">
         <button
           type="button"
-          class="h-10 w-full rounded-lg bg-ink-gray-9 text-sm font-semibold text-white transition active:scale-[0.99]"
+          class="h-11 w-full rounded-lg bg-[#1D2C2C] text-sm font-semibold text-white transition active:scale-[0.99]"
           @click="submitJourney"
         >
           Save journey
