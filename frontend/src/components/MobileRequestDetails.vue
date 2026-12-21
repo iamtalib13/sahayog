@@ -248,9 +248,8 @@ const notes = computed(() => {
       `Policy deviation: ${props.request.deviation_reason || 'Requested'}`,
     )
   }
-  if (props.request.approver_remarks) {
-    items.push(`Approver remarks: ${props.request.approver_remarks}`)
-  }
+  // Approver remarks are shown inside the Approval History entry for the
+  // stage that entered them, not as a separate notes box.
   return items
 })
 
