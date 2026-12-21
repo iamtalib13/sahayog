@@ -202,3 +202,19 @@ body {
 .dark .panel-scroll::-webkit-scrollbar-thumb {
   background-color: #4a5a5a;
 }
+
+/* Frappe UI token fallbacks for dark mode (when preset tokens don't flip). */
+.dark .text-ink-gray-8 { color: #e7ecec !important; }
+.dark .text-ink-gray-7 { color: #d3dbdb !important; }
+.dark .text-ink-gray-6 { color: #b7c5c5 !important; }
+.dark .text-ink-gray-5 { color: #a8b7b7 !important; }
+.dark .text-ink-gray-4 { color: #8fa0a0 !important; }
+.dark .bg-surface-gray-1 { background-color: #1f2828 !important; }
+.dark .bg-surface-gray-2 { background-color: #263030 !important; }
+.dark .bg-surface-white { background-color: #1b2323 !important; }
+.dark .border-outline-gray-1,
+.dark .border-outline-gray-2 { border-color: #344040 !important; }
+.dark .divide-outline-gray-1 > :not([hidden]) ~ :not([hidden]) { border-color: #344040 !important; }
+.dark .hover\:bg-surface-gray-2:hover { background-color: #263030 !important; }
+.dark .active\:bg-surface-gray-2:active { background-color: #263030 !important; }
+.dark .hover\:bg-surface-gray-3:hover { background-color: #2d3838 !important; }
