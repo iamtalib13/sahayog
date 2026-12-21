@@ -628,7 +628,7 @@ function cancel() {
         </button>
         <button
           type="button"
-          class="h-10 flex-1 rounded-lg bg-ink-gray-9 text-sm font-semibold text-white active:opacity-90 disabled:opacity-50"
+          class="h-10 flex-1 rounded-lg bg-[#1D2C2C] text-sm font-semibold text-white active:opacity-90 disabled:opacity-50"
           :disabled="saving || !editable"
           @click="save(true)"
         >
