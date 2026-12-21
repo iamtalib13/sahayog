@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Badge, Button, TabButtons } from 'frappe-ui'
+import { Badge, Button, TabButtons, call } from 'frappe-ui'
 import AppSelect from '../components/AppSelect.vue'
 import EmptyState from '../components/EmptyState.vue'
 import MobileRequestRow from '../components/MobileRequestRow.vue'
@@ -12,6 +12,7 @@ import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
   countForTab,
+  getAvailableTravelActions,
   loadTravel,
   matchesTab,
   PENDING_STATES,
@@ -23,7 +24,10 @@ import {
   type TravelRequestRow,
 } from '../lib/travel'
 
-onMounted(() => loadTravel())
+onMounted(async () => {
+  await loadTravel()
+  loadMyWorkflowActions()
+})
 
 onUnmounted(() => {
   mobileRequestsSearchOpen.value = false
@@ -311,6 +315,51 @@ function isOwnRow(row: TravelRequestRow): boolean {
   return empId ? row.employee === empId : row.owner === userId
 }
 
+// Requests I have already actioned (approved/rejected at my stage), from
+// completed Workflow Action records. These stay visible in Team Request as
+// history even after the request moves to the next approver.
+const actionedByMe = ref<Set<string>>(new Set())
+
+async function loadMyWorkflowActions() {
+  if (!travelStore.user) return
+  const actions = await call<Array<{ reference_name: string }>>(
+    'frappe.client.get_list',
+    {
+      doctype: 'Workflow Action',
+      fields: ['reference_name'],
+      filters: {
+        reference_doctype: 'Travel Request',
+        status: 'Completed',
+        completed_by: travelStore.user,
+      },
+      limit_page_length: 0,
+    },
+  ).catch(() => [])
+  actionedByMe.value = new Set(
+    (actions || []).map((item) => item.reference_name).filter(Boolean),
+  )
+}
+
+// Pending-with-me means the current workflow stage matches my role/relation:
+// reporting manager (or HR fallback) at manager stage, Accounts Manager at
+// F&A stage, Travel Policy Approver at COO stage. Reuses the same action
+// logic as the review screen, so list visibility matches what I can act on.
+function isPendingWithMe(row: TravelRequestRow): boolean {
+  return (
+    getAvailableTravelActions(
+      row,
+      travelStore.user,
+      travelStore.employee?.name || '',
+      travelStore.roles,
+    ).length > 0
+  )
+}
+
+function matchesTeamScope(row: TravelRequestRow): boolean {
+  if (isOwnRow(row)) return false
+  return isPendingWithMe(row) || actionedByMe.value.has(row.name)
+}
+
 function matchesMobileDateRange(row: TravelRequestRow): boolean {
   if (!mobileDateFrom.value && !mobileDateTo.value) return true
   const departure = parseDate(row.departure_date)
@@ -345,7 +394,9 @@ function matchesMobileSearch(row: TravelRequestRow): boolean {
 
 const mobileBaseRows = computed(() =>
   rows.value
-    .filter((row) => (scopeTab.value === 'my' ? isOwnRow(row) : !isOwnRow(row)))
+    .filter((row) =>
+      scopeTab.value === 'my' ? isOwnRow(row) : matchesTeamScope(row),
+    )
     .filter(matchesMobileSearch)
     .filter(matchesMobileDateRange),
 )
@@ -372,9 +423,7 @@ const mobileFilteredRows = computed(() => {
 
 const teamPendingCount = computed(
   () =>
-    rows.value.filter(
-      (row) => !isOwnRow(row) && PENDING_STATES.includes(row.workflow_state || ''),
-    ).length,
+    rows.value.filter((row) => !isOwnRow(row) && isPendingWithMe(row)).length,
 )
 
 function nextPage() {
