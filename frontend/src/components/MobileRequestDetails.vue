@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { call } from 'frappe-ui'
 import {
   formatCurrency,
   formatDate,
@@ -90,6 +91,40 @@ const headerTitle = computed(() =>
 const journeyTitle = computed(() =>
   isOwnRequest.value && !isReview.value ? 'Your Journey' : 'Journey Itinerary',
 )
+
+// Stage-wise approval history (who actioned each stage, with their remark
+// when they entered one). Read-only and best-effort: if the fetch fails the
+// section simply stays hidden and the rest of the page works as before.
+interface ApprovalHistoryEntry {
+  stage_label: string
+  decision: 'Approved' | 'Rejected'
+  by: string
+  remark: string | null
+  at: string | null
+}
+
+const approvalHistory = ref<ApprovalHistoryEntry[]>([])
+
+watch(
+  () => props.request.name,
+  async (name) => {
+    approvalHistory.value = []
+    if (!name) return
+    const entries = await call<ApprovalHistoryEntry[]>(
+      'sahayog.travel.travel_request.get_travel_approval_history',
+      { name },
+    ).catch(() => [])
+    approvalHistory.value = entries || []
+  },
+  { immediate: true },
+)
+
+const pendingStageLabel = computed(() => {
+  if (state.value === STATES.manager) return 'Reporting Manager'
+  if (state.value === STATES.fna) return 'Accounts Manager'
+  if (state.value === STATES.coo) return 'COO (Travel Policy Approver)'
+  return ''
+})
 
 const journeyCountLabel = computed(() => {
   const count = legs.value.length || 1
@@ -598,6 +633,55 @@ async function confirmReject() {
                 class="min-w-0 truncate text-right text-[13px] font-medium leading-4 text-[#1D2C2C]"
               >
                 {{ fact.value }}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Approval history: who actioned each stage and why -->
+        <section v-if="approvalHistory.length || pendingStageLabel">
+          <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
+            Approval History
+          </h2>
+          <div class="mt-2.5 rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3">
+            <div
+              v-for="(entry, index) in approvalHistory"
+              :key="index"
+              class="border-b border-outline-gray-1 py-2.5 first:pt-0 last:border-b-0 last:pb-0"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] font-medium leading-4 text-[#5B6B6B]">
+                  {{ entry.stage_label }}
+                </span>
+                <span
+                  class="text-[12px] font-semibold leading-4"
+                  :class="entry.decision === 'Approved' ? 'text-[#217344]' : 'text-[#B43930]'"
+                >
+                  {{ entry.decision }}
+                </span>
+              </div>
+              <p class="mt-0.5 text-[12px] leading-4 text-[#1D2C2C]">
+                {{ entry.by }}
+                <span v-if="entry.at" class="text-[#6C7B7B]">· {{ formatDate(entry.at) }}</span>
+              </p>
+              <p
+                v-if="entry.remark"
+                class="mt-1 text-[12px] leading-4 text-[#5B6B6B]"
+              >
+                “{{ entry.remark }}”
+              </p>
+            </div>
+
+            <div
+              v-if="pendingStageLabel"
+              class="flex items-center justify-between gap-2 border-t border-outline-gray-1 pt-2.5"
+              :class="approvalHistory.length ? 'mt-2.5' : 'pt-0 mt-0 border-t-0'"
+            >
+              <span class="text-[12px] font-medium leading-4 text-[#5B6B6B]">
+                {{ pendingStageLabel }}
+              </span>
+              <span class="text-[12px] font-semibold leading-4 text-[#8D620C]">
+                Pending
               </span>
             </div>
           </div>
