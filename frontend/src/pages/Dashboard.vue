@@ -240,7 +240,7 @@ function departureDate(row: TravelRequestRow): Date | null {
     <!-- Pending from you (only when there are requests awaiting this user's action) -->
     <section v-if="pendingFromYou.length" class="w-full">
       <div class="flex items-baseline justify-between gap-3">
-        <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Pending from you</h2>
+        <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Pending From You</h2>
         <span
           class="shrink-0 rounded-full bg-surface-gray-2 px-2 py-0.5 text-[11px] font-semibold text-ink-gray-7"
         >
@@ -289,7 +289,7 @@ function departureDate(row: TravelRequestRow): Date | null {
     <!-- Recent requests -->
     <section class="w-full">
       <div class="flex items-baseline justify-between gap-3">
-        <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Recent requests</h2>
+        <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Recent Requests</h2>
         <RouterLink
           v-if="mobileRecentRows.length"
           to="/requests"
@@ -470,7 +470,7 @@ function departureDate(row: TravelRequestRow): Date | null {
     >
       <div class="flex flex-wrap items-center justify-between gap-3 px-[22px] py-3.5">
         <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
-          Pending from you
+          Pending From You
         </h2>
         <span
           class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-[11px] font-semibold text-ink-gray-7"
