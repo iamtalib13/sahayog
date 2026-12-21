@@ -93,3 +93,4 @@ sahayog.patches.migrate_training_title_division_link
 sahayog.patches.sync_training_title_master
 sahayog.patches.remove_dot_last_name_support_staff
 sahayog.patches.custom_fields.add_stock_office_field_in_stock_entry
+sahayog.patches.fix_old_lead_branch_names
