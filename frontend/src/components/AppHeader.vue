@@ -82,25 +82,6 @@ function goBack() {
     </div>
 
     <div v-if="isRequestsRoute" class="flex items-center gap-1">
-      <RouterLink
-        v-if="mobileRequestsIsMyScope"
-        to="/requests/new"
-        class="mr-1 flex h-10 shrink-0 items-center gap-1 rounded-[10px] bg-[#1D2C2C] px-3 text-[13px] font-semibold text-white active:opacity-90"
-        aria-label="New Request"
-      >
-        <svg
-          viewBox="0 0 20 20"
-          class="h-4 w-4"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        >
-          <path d="M10 4.5v11M4.5 10h11" />
-        </svg>
-        <span>New</span>
-      </RouterLink>
-
       <button
         type="button"
         class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
@@ -147,6 +128,25 @@ function goBack() {
           {{ mobileRequestsFilterCount }}
         </span>
       </button>
+
+      <RouterLink
+        v-if="mobileRequestsIsMyScope"
+        to="/requests/new"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
+        aria-label="New Request"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </RouterLink>
     </div>
 
     <div v-else-if="isCalendarRoute" class="flex items-center gap-1">
