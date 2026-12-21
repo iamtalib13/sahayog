@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toTitleCase } from '../lib/format'
-import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
+import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsIsMyScope, mobileRequestsSearchOpen } from '../lib/requestsUi'
 import { mobileCalendarEmployeeActive, mobileCalendarEmployeeOpen, mobileCalendarStatusActive, mobileCalendarStatusOpen } from '../lib/calendarUi'
 import { travelStore } from '../lib/travel'
 
@@ -82,6 +82,25 @@ function goBack() {
     </div>
 
     <div v-if="isRequestsRoute" class="flex items-center gap-1">
+      <RouterLink
+        v-if="mobileRequestsIsMyScope"
+        to="/requests/new"
+        class="mr-1 flex h-10 shrink-0 items-center gap-1 rounded-[10px] bg-[#1D2C2C] px-3 text-[13px] font-semibold text-white active:opacity-90"
+        aria-label="New Request"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          class="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M10 4.5v11M4.5 10h11" />
+        </svg>
+        <span>New</span>
+      </RouterLink>
+
       <button
         type="button"
         class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
