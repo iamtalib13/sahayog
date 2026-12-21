@@ -390,7 +390,7 @@ function cancel() {
         <button
           type="button"
           class="flex h-11 w-11 items-center justify-center rounded-full text-[#1D2C2C] active:bg-white"
-          aria-label="Back to requests"
+          aria-label="Back to Requests"
           @click="cancel"
         >
           <svg
@@ -492,7 +492,7 @@ function cancel() {
                   v-if="legs.length > 1"
                   type="button"
                   class="flex h-8 w-8 items-center justify-center rounded-lg text-[#B43930] active:bg-white"
-                  aria-label="Remove journey"
+                  aria-label="Remove Journey"
                   @click="removeLeg(index)"
                 >
                   ×
@@ -551,7 +551,7 @@ function cancel() {
             @click="addMobileJourney"
           >
             <span class="text-[18px] leading-none">+</span>
-            <span>Add another journey</span>
+            <span>Add Another Journey</span>
           </button>
         </div>
       </section>
@@ -624,7 +624,7 @@ function cancel() {
           :disabled="saving || !editable"
           @click="save(false)"
         >
-          {{ saving && !submitting ? 'Saving...' : 'Save draft' }}
+          {{ saving && !submitting ? 'Saving...' : 'Save Draft' }}
         </button>
         <button
           type="button"
@@ -655,7 +655,7 @@ function cancel() {
     <!-- Slim Desktop Title + Employee Meta Strip (zero wasted vertical space) -->
     <div class="hidden items-center justify-between gap-4 border-b border-[#E5ECEA] pb-3 md:flex">
       <h1 class="text-[20px] font-semibold leading-6 text-[#1D2C2C]">
-        {{ isEdit ? 'Edit travel request' : 'New travel request' }}
+        {{ isEdit ? 'Edit Travel Request' : 'New Travel Request' }}
       </h1>
 
       <div class="flex flex-wrap items-center gap-2 text-[11px]">
@@ -1152,7 +1152,7 @@ function cancel() {
             <Button
               variant="outline"
               size="md"
-              label="Save draft"
+              label="Save Draft"
               :loading="saving && !submitting"
               :disabled="saving || !editable"
               @click="save(false)"
