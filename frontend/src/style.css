@@ -218,3 +218,10 @@ body {
 .dark .hover\:bg-surface-gray-2:hover { background-color: #263030 !important; }
 .dark .active\:bg-surface-gray-2:active { background-color: #263030 !important; }
 .dark .hover\:bg-surface-gray-3:hover { background-color: #2d3838 !important; }
+
+/* Status badges: keep readable contrast in dark mode. */
+.dark .bg-\[\#FFF6DD\] { background-color: #3a3118 !important; }
+.dark .bg-\[\#E9F7EF\] { background-color: #1d3328 !important; }
+.dark .bg-\[\#F0F2F5\] { background-color: #2a3333 !important; }
+.dark .text-\[\#217344\] { color: #7dd6a3 !important; }
+.dark .text-\[\#596574\] { color: #c2cdcd !important; }
