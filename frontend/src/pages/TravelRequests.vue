@@ -7,7 +7,7 @@ import EmptyState from '../components/EmptyState.vue'
 import MobileRequestRow from '../components/MobileRequestRow.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
-import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsIsMyScope, mobileRequestsSearchOpen } from '../lib/requestsUi'
+import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsIsMyScope, mobileRequestsSearchOpen, mobileRequestsTeamVisible } from '../lib/requestsUi'
 import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
@@ -27,6 +27,7 @@ import {
 onMounted(async () => {
   await loadTravel()
   loadMyWorkflowActions()
+  loadTeamVisibility()
 })
 
 onUnmounted(() => {
@@ -34,6 +35,7 @@ onUnmounted(() => {
   mobileRequestsFilterOpen.value = false
   mobileRequestsFilterCount.value = 0
   mobileRequestsIsMyScope.value = true
+  mobileRequestsTeamVisible.value = true
 })
 
 const PAGE_SIZE = 6
@@ -304,10 +306,20 @@ function openDetails(row: TravelRequestRow) {
   detailsOpen.value = true
 }
 
-const scopeOptions = [
-  { value: 'my', label: 'My Request' },
-  { value: 'team', label: 'Team Request' },
-]
+// Users with no team-approval role/relation have no use for the Team tab,
+// so it is hidden entirely for them (only My Request remains).
+const scopeOptions = computed(() =>
+  mobileRequestsTeamVisible.value
+    ? [
+        { value: 'my', label: 'My Request' },
+        { value: 'team', label: 'Team Request' },
+      ]
+    : [{ value: 'my', label: 'My Request' }],
+)
+
+watch(mobileRequestsTeamVisible, (visible) => {
+  if (!visible && scopeTab.value === 'team') scopeTab.value = 'my'
+})
 
 function isOwnRow(row: TravelRequestRow): boolean {
   const empId = travelStore.employee?.name
@@ -328,6 +340,13 @@ async function loadMyWorkflowActions() {
     'sahayog.travel.travel_request.get_my_actioned_travel_requests',
   ).catch(() => [])
   actionedByMe.value = new Set(names || [])
+}
+
+async function loadTeamVisibility() {
+  const visible = await call<boolean>(
+    'sahayog.travel.travel_request.has_team_request_access',
+  ).catch(() => true)
+  mobileRequestsTeamVisible.value = visible !== false
 }
 
 // Pending-with-me means the current workflow stage matches my role/relation:
