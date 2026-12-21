@@ -122,7 +122,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
           <button
             type="button"
             class="flex h-11 w-11 items-center justify-center rounded-full text-[#1D2C2C] active:bg-white"
-            aria-label="Back to itinerary"
+            aria-label="Back to Itinerary"
             @click="close"
           >
             <svg
