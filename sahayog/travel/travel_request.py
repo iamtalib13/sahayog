@@ -410,6 +410,30 @@ def get_travel_itineraries(names=None):
 
 
 @frappe.whitelist()
+def get_my_actioned_travel_requests():
+    """Names of Travel Requests the current user has actioned via workflow.
+
+    The Team Request tab keeps requests visible to the approver who already
+    approved/rejected them. ``frappe.client.get_list`` on Workflow Action
+    cannot be used for this: its permission query conditions only return
+    Open records for non-admin users, so Completed history would be empty.
+    ``frappe.get_all`` bypasses those query conditions; this helper only
+    returns request names completed by the session user.
+    """
+    rows = frappe.get_all(
+        "Workflow Action",
+        fields=["reference_name"],
+        filters={
+            "reference_doctype": "Travel Request",
+            "status": "Completed",
+            "completed_by": frappe.session.user,
+        },
+        limit_page_length=0,
+    )
+    return sorted({row.reference_name for row in rows if row.reference_name})
+
+
+@frappe.whitelist()
 def get_travel_request_detail(name):
     if not name:
         frappe.throw(_("Travel Request name is required."))
