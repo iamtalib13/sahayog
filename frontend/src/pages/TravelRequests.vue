@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Badge, Button, TabButtons, toast } from 'frappe-ui'
+import { Badge, Button, TabButtons } from 'frappe-ui'
 import AppSelect from '../components/AppSelect.vue'
 import EmptyState from '../components/EmptyState.vue'
 import MobileRequestRow from '../components/MobileRequestRow.vue'
@@ -11,14 +11,10 @@ import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsSear
 import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
-  applyTravelWorkflow,
   countForTab,
-  errorMessage,
-  getAvailableTravelActions,
   loadTravel,
   matchesTab,
   PENDING_STATES,
-  refreshTravel,
   REQUEST_TABS,
   STATES,
   stateLabel,
@@ -152,7 +148,6 @@ const statusFilterOptions = [
 const scopeTab = ref<'my' | 'team'>(
   queryText('scope') === 'team' ? 'team' : 'my',
 )
-const actingName = ref('')
 const page = ref(1)
 
 const detailsOpen = ref(false)
@@ -371,45 +366,6 @@ const teamPendingCount = computed(
       (row) => !isOwnRow(row) && PENDING_STATES.includes(row.workflow_state || ''),
     ).length,
 )
-
-function rowActions(row: TravelRequestRow) {
-  return getAvailableTravelActions(
-    row,
-    travelStore.user,
-    travelStore.employee?.name || '',
-    travelStore.roles,
-  )
-}
-
-function approveActionFor(row: TravelRequestRow) {
-  return rowActions(row).find((item) => !item.action.toLowerCase().includes('reject'))
-}
-
-function rejectActionFor(row: TravelRequestRow) {
-  return rowActions(row).find((item) => item.action.toLowerCase().includes('reject'))
-}
-
-async function handleQuickApprove(row: TravelRequestRow) {
-  const actionObj = approveActionFor(row)
-  if (!actionObj || actingName.value) return
-  actingName.value = row.name
-  try {
-    await applyTravelWorkflow(row.name, actionObj.action)
-    await refreshTravel()
-    toast.success('Request approved', { description: row.name })
-  } catch (exception) {
-    toast.error('Could not approve request', {
-      description: errorMessage(exception),
-    })
-  } finally {
-    actingName.value = ''
-  }
-}
-
-function handleQuickReject(row: TravelRequestRow) {
-  // Open details sheet so approver enters mandatory rejection remarks.
-  openDetails(row)
-}
 
 function nextPage() {
   if (page.value < pageCount.value) page.value += 1
@@ -638,12 +594,7 @@ function previousPage() {
         :key="row.name"
         :row="row"
         :show-employee="scopeTab === 'team'"
-        :can-approve="scopeTab === 'team' && !!approveActionFor(row)"
-        :can-reject="scopeTab === 'team' && !!rejectActionFor(row)"
-        :acting="actingName === row.name"
         @select="openDetails"
-        @approve="handleQuickApprove"
-        @reject="handleQuickReject"
       />
     </div>
 
