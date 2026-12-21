@@ -138,7 +138,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
             </svg>
           </button>
           <h1 class="text-[22px] font-semibold text-[#1D2C2C]">
-            {{ draft.travel_to ? 'Edit journey' : 'Add journey' }}
+            {{ draft.travel_to ? 'Edit Journey' : 'Add Journey' }}
           </h1>
         </div>
 
@@ -388,7 +388,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
           class="h-11 w-full rounded-lg bg-[#1D2C2C] text-sm font-semibold text-white transition active:scale-[0.99]"
           @click="submitJourney"
         >
-          Save journey
+          Save Journey
         </button>
         <p class="mt-2.5 text-center text-[12px] text-[#6C7B7B]">
           Journey {{ legNumber }} · {{ draft.travel_from || 'Start' }} → {{ draft.travel_to || 'End' }}
