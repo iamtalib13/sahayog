@@ -124,7 +124,7 @@ watch(
             <a
               v-if="mobile"
               :href="`tel:${mobile}`"
-              class="text-ink-gray-7 active:underline"
+              class="text-ink-gray-7 active:underline dark:text-white"
             >
               {{ mobile }}
             </a>
@@ -137,7 +137,7 @@ watch(
             <a
               v-if="email"
               :href="`mailto:${email}`"
-              class="text-ink-gray-7 active:underline"
+              class="text-ink-gray-7 active:underline dark:text-white"
             >
               {{ email }}
             </a>

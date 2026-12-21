@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { toTitleCase } from '../lib/format'
 import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsIsMyScope, mobileRequestsSearchOpen } from '../lib/requestsUi'
 import { mobileCalendarEmployeeActive, mobileCalendarEmployeeOpen, mobileCalendarStatusActive, mobileCalendarStatusOpen } from '../lib/calendarUi'
+import { theme, toggleTheme } from '../lib/theme'
 import { travelStore } from '../lib/travel'
 
 defineEmits<{ toggleNav: [] }>()
@@ -199,6 +200,40 @@ function goBack() {
         </svg>
       </RouterLink>
 
+      <button
+        type="button"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
+        :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+        :title="theme === 'dark' ? 'Light mode' : 'Dark mode'"
+        @click="toggleTheme"
+      >
+        <svg
+          v-if="theme === 'dark'"
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6" />
+        </svg>
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 1 0 9.8 9.8Z" />
+        </svg>
+      </button>
+
       <a
         href="/app/sahayog-home"
         class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
@@ -304,6 +339,40 @@ function goBack() {
           <path d="M3 4.5 6 7.5 9 4.5" />
         </svg>
       </a>
+
+      <button
+        type="button"
+        class="flex h-10 w-10 items-center justify-center rounded-md text-[#6C7B7B] hover:bg-[#F5F8F7] sm:h-8 sm:w-8"
+        :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+        :title="theme === 'dark' ? 'Light mode' : 'Dark mode'"
+        @click="toggleTheme"
+      >
+        <svg
+          v-if="theme === 'dark'"
+          viewBox="0 0 24 24"
+          class="h-[18px] w-[18px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6" />
+        </svg>
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          class="h-[18px] w-[18px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 1 0 9.8 9.8Z" />
+        </svg>
+      </button>
 
       <a
         href="/app/sahayog-home"

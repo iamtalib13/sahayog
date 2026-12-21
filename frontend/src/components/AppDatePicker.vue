@@ -102,4 +102,25 @@ const emit = defineEmits<{
 [data-panel] {
   max-width: calc(100vw - 16px);
 }
+
+/* Dark mode: ensure date trigger is readable (overrides hardcoded light colors). */
+.dark .app-date-picker-compact input,
+.dark .app-date-picker-mobile input,
+.dark .app-date-picker input[data-slot='control'] {
+  background-color: #1f2828 !important;
+  border-color: #344040 !important;
+  color: #e7ecec !important;
+  -webkit-text-fill-color: #e7ecec;
+}
+.dark .app-date-picker [data-slot='chevron'],
+.dark .app-date-picker .lucide-chevron-down,
+.dark .app-date-picker .lucide-calendar-days,
+.dark .app-date-picker svg {
+  color: #a8b7b7 !important;
+  opacity: 1 !important;
+}
+.dark .app-date-picker input::placeholder {
+  color: #8fa0a0 !important;
+  -webkit-text-fill-color: #8fa0a0;
+}
 </style>

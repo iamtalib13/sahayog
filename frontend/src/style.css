@@ -126,3 +126,140 @@ body {
   height: 38px;
 }
 
+
+/* Dark mode: pragmatic overrides for the app's hardcoded neutral palette.
+   This keeps the existing light-mode markup intact while making the same
+   surfaces readable in dark mode. */
+.dark,
+.dark body,
+.dark #app {
+  background-color: #141a1a;
+  color: #e7ecec;
+}
+
+.dark html {
+  background-color: #141a1a;
+}
+
+@media (min-width: 768px) {
+  .dark,
+  .dark body {
+    background-color: #111717;
+  }
+}
+
+.dark .bg-white { background-color: #1b2323 !important; }
+.dark .bg-white\/95 { background-color: rgba(27, 35, 35, 0.95) !important; }
+.dark .bg-\[\#F3F4F6\] { background-color: #232c2c !important; }
+.dark .bg-\[\#F5F8F7\] { background-color: #1f2828 !important; }
+.dark .bg-\[\#EEF2F1\] { background-color: #232c2c !important; }
+.dark .bg-\[\#F4F6F6\] { background-color: #202929 !important; }
+.dark .bg-\[\#F9FAFB\] { background-color: #1f2828 !important; }
+.dark .bg-\[\#FDECEC\] { background-color: #3a2323 !important; }
+.dark .bg-\[\#FEF7E8\] { background-color: #3a311f !important; }
+
+.dark .text-\[\#1D2C2C\] { color: #e7ecec !important; }
+.dark .text-\[\#5B6B6B\],
+.dark .text-\[\#6C7B7B\],
+.dark .text-\[\#7A8A8A\] { color: #a8b7b7 !important; }
+.dark .text-\[\#8D620C\] { color: #f0c46a !important; }
+.dark .text-\[\#B43930\] { color: #f08a84 !important; }
+
+.dark .border-\[\#E5ECEA\],
+.dark .border-\[\#E5E7EB\],
+.dark .border-\[\#D7DDE5\],
+.dark .border-\[\#DDE3E2\] { border-color: #344040 !important; }
+.dark .divide-\[\#E5ECEA\] > :not([hidden]) ~ :not([hidden]) { border-color: #344040 !important; }
+
+.dark .placeholder\:text-\[\#6C7B7B\]::placeholder,
+.dark .placeholder\:text-\[\#7A8A8A\]::placeholder { color: #8fa0a0 !important; }
+
+.dark .hover\:bg-\[\#F5F8F7\]:hover { background-color: #263030 !important; }
+.dark .active\:bg-\[\#F5F8F7\]:active { background-color: #263030 !important; }
+
+/* Keep primary dark action buttons visible in dark mode. */
+.dark .bg-\[\#1D2C2C\] { background-color: #e7ecec !important; color: #142020 !important; }
+.dark .bg-\[\#1D2C2C\].text-white,
+.dark .bg-\[\#1D2C2C\] .text-white { color: #142020 !important; }
+
+/* Inputs / form controls */
+.dark input,
+.dark select,
+.dark textarea {
+  color: #e7ecec;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #8fa0a0;
+}
+
+/* Scrollbars */
+.dark .dialog-scroll-container,
+.dark .panel-scroll {
+  scrollbar-color: #4a5a5a transparent;
+}
+.dark .dialog-scroll-container::-webkit-scrollbar-thumb,
+.dark .panel-scroll::-webkit-scrollbar-thumb {
+  background-color: #4a5a5a;
+}
+
+/* Frappe UI token fallbacks for dark mode (when preset tokens don't flip). */
+.dark .text-ink-gray-8 { color: #e7ecec !important; }
+.dark .text-ink-gray-7 { color: #d3dbdb !important; }
+.dark .text-ink-gray-6 { color: #b7c5c5 !important; }
+.dark .text-ink-gray-5 { color: #a8b7b7 !important; }
+.dark .text-ink-gray-4 { color: #8fa0a0 !important; }
+.dark .bg-surface-gray-1 { background-color: #1f2828 !important; }
+.dark .bg-surface-gray-2 { background-color: #263030 !important; }
+.dark .bg-surface-white { background-color: #1b2323 !important; }
+.dark .border-outline-gray-1,
+.dark .border-outline-gray-2 { border-color: #344040 !important; }
+.dark .divide-outline-gray-1 > :not([hidden]) ~ :not([hidden]) { border-color: #344040 !important; }
+.dark .hover\:bg-surface-gray-2:hover { background-color: #263030 !important; }
+.dark .active\:bg-surface-gray-2:active { background-color: #263030 !important; }
+.dark .hover\:bg-surface-gray-3:hover { background-color: #2d3838 !important; }
+
+/* Status badges: keep readable contrast in dark mode. */
+.dark .bg-\[\#FFF6DD\] { background-color: #3a3118 !important; }
+.dark .bg-\[\#E9F7EF\] { background-color: #1d3328 !important; }
+.dark .bg-\[\#F0F2F5\] { background-color: #2a3333 !important; }
+.dark .text-\[\#217344\] { color: #7dd6a3 !important; }
+.dark .text-\[\#596574\] { color: #c2cdcd !important; }
+
+/* Date picker: dark mode readability. */
+.dark .app-date-picker-compact input,
+.dark .app-date-picker-mobile input {
+  background-color: #1f2828 !important;
+  border-color: #344040 !important;
+  color: #e7ecec !important;
+}
+.dark .app-date-picker input::placeholder {
+  color: #8fa0a0 !important;
+}
+.dark .app-date-picker input:hover {
+  border-color: #4a5a5a !important;
+}
+.dark .app-date-picker input:focus {
+  border-color: #5a7070 !important;
+  box-shadow: 0 0 0 1px #5a7070 !important;
+}
+.dark .app-date-picker [data-slot="chevron"],
+.dark .app-date-picker [data-slot="suffix"],
+.dark .app-date-picker .lucide-chevron-down,
+.dark .app-date-picker .lucide-calendar {
+  color: #a8b7b7 !important;
+}
+
+/* Popover/calendar surfaces in dark mode. */
+.dark .bg-surface-elevation-2 { background-color: #1f2a2a !important; }
+.dark .fill-surface-elevation-2 { fill: #1f2a2a !important; }
+.dark .bg-surface-modal { background-color: #1b2323 !important; }
+.dark .text-ink-gray-9 { color: #eef2f2 !important; }
+.dark .text-ink-gray-3 { color: #7f9090 !important; }
+.dark .text-ink-gray-2 { color: #6f8080 !important; }
+.dark .ring-black { --tw-ring-color: rgba(255,255,255,0.08) !important; }
+.dark .bg-surface-gray-3 { background-color: #2f3a3a !important; }
+.dark .text-ink-base { color: #eef2f2 !important; }
+/* Selected date cell in calendar */
+.dark [data-panel] .bg-surface-gray-9,
+.dark [data-panel] .hover\:bg-surface-gray-9:hover { background-color: #e7ecec !important; color: #142020 !important; }
