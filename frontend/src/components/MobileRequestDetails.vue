@@ -29,6 +29,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const remarks = ref('')
 const rejectOpen = ref(false)
+const approveOpen = ref(false)
 const acting = ref(false)
 const actionError = ref('')
 
@@ -338,12 +339,32 @@ async function runPrimary() {
   try {
     await applyTravelWorkflow(props.request.name, action.action, remarks.value)
     await refreshTravel()
+    approveOpen.value = false
     emit('close')
   } catch (exception) {
     actionError.value = errorMessage(exception)
   } finally {
     acting.value = false
   }
+}
+
+// Approver note is only asked for on the approve confirmation sheet, after
+// clicking Approve. Non-approve primary actions (e.g. Resubmit) run directly.
+function onPrimaryClick() {
+  const action = primaryAction.value
+  if (!action) return
+  if (action.action.toLowerCase().includes('approve')) {
+    actionError.value = ''
+    approveOpen.value = true
+  } else {
+    runPrimary()
+  }
+}
+
+function closeApprove() {
+  if (acting.value) return
+  approveOpen.value = false
+  actionError.value = ''
 }
 
 function openReject() {
@@ -638,7 +659,7 @@ async function confirmReject() {
         </section>
 
         <!-- Approval history: who actioned each stage and why -->
-        <section v-if="approvalHistory.length || pendingStageLabel">
+        <section v-if="approvalHistory.length">
           <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
             Approval History
           </h2>
@@ -697,24 +718,6 @@ async function confirmReject() {
           </div>
         </section>
 
-        <!-- Optional note for the approver; rejections use the mandatory
-             reason field in the sheet instead. -->
-        <section v-if="isReview">
-          <label
-            for="mobile-approver-note"
-            class="text-[11px] font-medium leading-[14px] text-[#5B6B6B]"
-          >
-            Approver note
-            <span class="font-normal text-[#6C7B7B]">(optional)</span>
-          </label>
-          <textarea
-            id="mobile-approver-note"
-            v-model="remarks"
-            rows="2"
-            placeholder="Add a note for the employee"
-            class="mt-1 w-full resize-none rounded-[10px] border border-[#E5E7EB] bg-white px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#9CA3AF]"
-          />
-        </section>
       </div>
     </div>
 
@@ -723,7 +726,7 @@ async function confirmReject() {
       class="shrink-0 border-t border-[#E5ECEA] bg-white px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5"
     >
       <p
-        v-if="actionError && !rejectOpen"
+        v-if="actionError && !rejectOpen && !approveOpen"
         class="mb-2 text-[11px] leading-4 text-[#B43930]"
       >
         {{ actionError }}
@@ -745,7 +748,7 @@ async function confirmReject() {
           type="button"
           class="h-11 flex-1 rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
           :disabled="acting"
-          @click="runPrimary"
+          @click="onPrimaryClick"
         >
           {{ acting ? 'Please wait…' : primaryLabel }}
         </button>
@@ -756,7 +759,7 @@ async function confirmReject() {
         type="button"
         class="h-11 w-full rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
         :disabled="acting"
-        @click="runPrimary"
+        @click="onPrimaryClick"
       >
         {{ acting ? 'Please wait…' : primaryLabel }}
       </button>
@@ -864,6 +867,98 @@ async function confirmReject() {
                 @click="confirmReject"
               >
                 {{ acting ? 'Rejecting…' : 'Reject Request' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- Approve sheet (optional approver note, asked on confirm) -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="translate-y-6 opacity-0"
+        enter-to-class="translate-y-0 opacity-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="translate-y-0 opacity-100"
+        leave-to-class="translate-y-6 opacity-0"
+      >
+        <div
+          v-if="approveOpen"
+          class="fixed inset-0 z-[70] flex items-end bg-[rgba(23,32,43,0.46)]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-approve-title"
+          @click.self="closeApprove"
+        >
+          <div
+            class="w-full rounded-t-[20px] bg-white px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-2.5"
+          >
+            <div class="flex justify-center pb-2">
+              <span class="h-1 w-[41px] rounded-[2px] bg-[#D7DDE5]" />
+            </div>
+
+            <div class="mt-2">
+              <h2
+                id="mobile-approve-title"
+                class="text-[18px] font-semibold leading-[23px] text-[#1D2C2C]"
+              >
+                Approve Request?
+              </h2>
+              <p class="mt-1 text-[12px] font-medium leading-4 text-[#5B6B6B]">
+                {{ request.name }} · {{ purpose }}
+              </p>
+            </div>
+
+            <div class="mt-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <label
+                  for="mobile-approve-note"
+                  class="text-[13px] font-medium leading-[16px] text-[#1D2C2C]"
+                >
+                  Approver note
+                </label>
+                <span class="text-[11px] font-medium leading-[14px] text-[#6C7B7B]">
+                  Optional
+                </span>
+              </div>
+              <textarea
+                id="mobile-approve-note"
+                v-model="remarks"
+                rows="3"
+                placeholder="Add a note for the employee"
+                class="mt-1.5 w-full resize-none rounded-[10px] border border-[#E5E7EB] bg-white px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#9CA3AF] focus:outline-none"
+              />
+            </div>
+
+            <p class="mt-2 text-[11px] leading-[15px] text-[#5B6B6B]">
+              {{ employeeName }} will see this note in My Requests.
+            </p>
+
+            <p
+              v-if="actionError"
+              class="mt-2 rounded-[10px] bg-[#FDECEC] px-3 py-2 text-[11px] leading-4 text-[#B43930]"
+            >
+              {{ actionError }}
+            </p>
+
+            <div class="mt-3.5 flex items-center gap-2.5">
+              <button
+                type="button"
+                class="h-11 flex-1 rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2 disabled:opacity-50"
+                :disabled="acting"
+                @click="closeApprove"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="h-11 flex-1 rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
+                :disabled="acting"
+                @click="runPrimary"
+              >
+                {{ acting ? 'Approving…' : 'Approve Request' }}
               </button>
             </div>
           </div>
