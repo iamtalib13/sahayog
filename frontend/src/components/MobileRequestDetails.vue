@@ -145,12 +145,7 @@ const banner = computed(() => {
     }
   }
   if (awaitingMyApproval.value) {
-    return {
-      tone: 'bg-surface-gray-2',
-      titleClass: 'text-[#5B6B6B]',
-      title: 'Awaiting your decision',
-      text: 'Review the itinerary before approving or rejecting.',
-    }
+    return null
   }
   return {
     tone: 'bg-surface-gray-2',
@@ -383,7 +378,7 @@ async function confirmReject() {
     <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div class="space-y-3 px-4 pb-6 pt-1.5">
         <!-- State banner -->
-        <div class="rounded-[12px] px-3.5 py-3" :class="banner.tone">
+        <div v-if="banner" class="rounded-[12px] px-3.5 py-3" :class="banner.tone">
           <p class="text-[14px] font-semibold leading-[18px]" :class="banner.titleClass">
             {{ banner.title }}
           </p>
