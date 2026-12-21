@@ -658,6 +658,22 @@ async function confirmReject() {
           </div>
         </section>
 
+        <!-- Creation-time notes (entered by the employee on the request) -->
+        <section v-if="notes.length">
+          <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
+            Notes
+          </h2>
+          <div class="mt-2 space-y-1.5">
+            <div
+              v-for="(note, index) in notes"
+              :key="index"
+              class="rounded-[10px] border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-[12px] leading-[16px] text-[#5B6B6B]"
+            >
+              {{ note }}
+            </div>
+          </div>
+        </section>
+
         <!-- Approval history: who actioned each stage and why -->
         <section v-if="approvalHistory.length">
           <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
@@ -704,17 +720,6 @@ async function confirmReject() {
                 Pending
               </span>
             </div>
-          </div>
-        </section>
-
-        <!-- Extra request notes (only when the request actually has them) -->
-        <section v-if="notes.length" class="space-y-1.5">
-          <div
-            v-for="(note, index) in notes"
-            :key="index"
-            class="rounded-[10px] border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-[12px] leading-[16px] text-[#5B6B6B]"
-          >
-            {{ note }}
           </div>
         </section>
 
