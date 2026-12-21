@@ -111,8 +111,8 @@ function departureDate(row: TravelRequestRow): Date | null {
 
       <RouterLink
         to="/requests/new"
-        class="flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#E5ECEA] bg-white px-3.5 text-[13px] font-semibold text-[#1D2C2C] transition active:scale-[0.98]"
-        aria-label="New request"
+        class="flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] bg-[#1D2C2C] px-3.5 text-[13px] font-semibold text-white transition active:scale-[0.98]"
+        aria-label="New Request"
       >
         <svg
           viewBox="0 0 20 20"
