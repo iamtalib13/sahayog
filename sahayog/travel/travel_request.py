@@ -514,12 +514,16 @@ def get_travel_approval_history(name):
     for index, action in enumerate(stages):
         remark = None
         decision = None
+        # Remarks are added as timeline comments by the same approver around
+        # their action, so match the earliest unused comment from that user
+        # in this stage's round (after the previous stage completed).
+        lower_bound = stages[index - 1].modified if index > 0 else None
         for comment_index, comment in enumerate(comments):
             if comment_index in used_comments:
                 continue
             if not comment.comment_by or comment.comment_by != action.completed_by:
                 continue
-            if comment.creation and action.modified and comment.creation > action.modified:
+            if lower_bound and comment.creation and comment.creation < lower_bound:
                 continue
             text = strip_html(comment.content or "").strip()
             label, separator, body = text.partition(": ")
@@ -550,6 +554,17 @@ def get_travel_approval_history(name):
                 "at": str(action.modified) if action.modified else None,
             }
         )
+
+    # Fallback for the latest stage: Desk-side approvals may only set the
+    # single approver_remarks field without leaving a timeline comment.
+    field_remark = strip_html(doc.get("approver_remarks") or "").strip()
+    if (
+        history
+        and not history[-1]["remark"]
+        and field_remark
+        and all(entry["remark"] != field_remark for entry in history)
+    ):
+        history[-1]["remark"] = field_remark
 
     return history
 
