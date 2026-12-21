@@ -7,7 +7,7 @@ import EmptyState from '../components/EmptyState.vue'
 import MobileRequestRow from '../components/MobileRequestRow.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
-import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
+import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsIsMyScope, mobileRequestsSearchOpen } from '../lib/requestsUi'
 import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
@@ -29,6 +29,7 @@ onUnmounted(() => {
   mobileRequestsSearchOpen.value = false
   mobileRequestsFilterOpen.value = false
   mobileRequestsFilterCount.value = 0
+  mobileRequestsIsMyScope.value = true
 })
 
 const PAGE_SIZE = 6
@@ -148,6 +149,15 @@ const statusFilterOptions = [
 const scopeTab = ref<'my' | 'team'>(
   queryText('scope') === 'team' ? 'team' : 'my',
 )
+
+watch(
+  scopeTab,
+  (value) => {
+    mobileRequestsIsMyScope.value = value === 'my'
+  },
+  { immediate: true },
+)
+
 const page = ref(1)
 
 const detailsOpen = ref(false)
@@ -575,15 +585,6 @@ function previousPage() {
           variant="subtle"
           theme="amber"
           :label="`${teamPendingCount} pending`"
-        />
-        <Button
-          v-if="scopeTab === 'my'"
-          variant="solid"
-          theme="gray"
-          size="sm"
-          icon-left="lucide-plus"
-          label="New"
-          route="/requests/new"
         />
       </div>
     </div>
