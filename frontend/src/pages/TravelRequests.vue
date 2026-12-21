@@ -322,22 +322,12 @@ const actionedByMe = ref<Set<string>>(new Set())
 
 async function loadMyWorkflowActions() {
   if (!travelStore.user) return
-  const actions = await call<Array<{ reference_name: string }>>(
-    'frappe.client.get_list',
-    {
-      doctype: 'Workflow Action',
-      fields: ['reference_name'],
-      filters: {
-        reference_doctype: 'Travel Request',
-        status: 'Completed',
-        completed_by: travelStore.user,
-      },
-      limit_page_length: 0,
-    },
+  // Backend helper: a direct get_list on Workflow Action hides Completed
+  // records from non-admin users, so history must come from the server.
+  const names = await call<string[]>(
+    'sahayog.travel.travel_request.get_my_actioned_travel_requests',
   ).catch(() => [])
-  actionedByMe.value = new Set(
-    (actions || []).map((item) => item.reference_name).filter(Boolean),
-  )
+  actionedByMe.value = new Set(names || [])
 }
 
 // Pending-with-me means the current workflow stage matches my role/relation:
