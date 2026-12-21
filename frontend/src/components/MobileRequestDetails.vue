@@ -678,6 +678,14 @@ async function confirmReject() {
         {{ acting ? 'Please wait…' : primaryLabel }}
       </button>
 
+      <RouterLink
+        v-else-if="state === STATES.draft && isOwnRequest"
+        :to="`/requests/${request.name}/edit`"
+        class="flex h-11 w-full items-center justify-center rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90"
+      >
+        Edit Draft
+      </RouterLink>
+
       <button
         v-else
         type="button"
