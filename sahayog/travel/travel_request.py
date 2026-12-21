@@ -570,6 +570,28 @@ def get_travel_approval_history(name):
 
 
 @frappe.whitelist()
+def has_team_request_access():
+    """Whether the Team Request tab is useful for the current user.
+
+    True for approvers who can have requests pending with them: Accounts
+    Manager (F&A stage), Travel Policy Approver (COO stage), HR Manager
+    (manager-stage fallback), or anyone who is the reporting manager of at
+    least one employee. Everyone else only sees My Request.
+    """
+    user = frappe.session.user
+    if not user or user == "Guest":
+        return False
+    if {"Accounts Manager", "Travel Policy Approver", "HR Manager"} & set(
+        frappe.get_roles(user)
+    ):
+        return True
+    employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
+    return bool(
+        employee and frappe.db.exists("Employee", {"reports_to": employee})
+    )
+
+
+@frappe.whitelist()
 def get_travel_request_detail(name):
     if not name:
         frappe.throw(_("Travel Request name is required."))
