@@ -53,9 +53,12 @@ const nextTrip = computed(() => upcomingPreview.value[0] || null)
 const recentRows = computed(() => rows.value.slice(0, 5))
 const mobileRecentRows = computed(() => rows.value.slice(0, 3))
 // Requests currently awaiting this user's action (manager/F&A/COO stage).
+// Only pending-approval states; excludes own rejected requests where the only
+// available action is "Resubmit".
 const pendingFromYou = computed(() =>
   rows.value.filter(
     (row) =>
+      PENDING_STATES.includes(row.workflow_state || '') &&
       getAvailableTravelActions(
         row,
         travelStore.user,
