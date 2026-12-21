@@ -632,7 +632,7 @@ function cancel() {
           :disabled="saving || !editable"
           @click="save(true)"
         >
-          {{ saving && submitting ? 'Submitting...' : 'Submit request' }}
+          {{ saving && submitting ? 'Submitting...' : 'Submit Request' }}
         </button>
       </div>
       <p class="mt-2.5 text-center text-xs text-[#6C7B7B]">
@@ -1161,7 +1161,7 @@ function cancel() {
               theme="blue"
               variant="solid"
               size="md"
-              label="Submit request"
+              label="Submit Request"
               icon-right="lucide-arrow-right"
               :loading="saving && submitting"
               :disabled="saving || !editable"
