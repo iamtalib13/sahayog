@@ -9,8 +9,11 @@ def execute():
 
     leads = frappe.get_all(
         "Lead",
-        filters={"custom_branch": ["is", "set"]},
+        filters={
+            "custom_branch": ["not in", list(valid_branches) + [""]],
+        },
         fields=["name", "custom_branch", "lead_owner", "owner"],
+        order_by=None,
     )
 
     updated = 0
