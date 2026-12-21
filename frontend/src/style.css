@@ -249,3 +249,17 @@ body {
 .dark .app-date-picker .lucide-calendar {
   color: #a8b7b7 !important;
 }
+
+/* Popover/calendar surfaces in dark mode. */
+.dark .bg-surface-elevation-2 { background-color: #1f2a2a !important; }
+.dark .fill-surface-elevation-2 { fill: #1f2a2a !important; }
+.dark .bg-surface-modal { background-color: #1b2323 !important; }
+.dark .text-ink-gray-9 { color: #eef2f2 !important; }
+.dark .text-ink-gray-3 { color: #7f9090 !important; }
+.dark .text-ink-gray-2 { color: #6f8080 !important; }
+.dark .ring-black { --tw-ring-color: rgba(255,255,255,0.08) !important; }
+.dark .bg-surface-gray-3 { background-color: #2f3a3a !important; }
+.dark .text-ink-base { color: #eef2f2 !important; }
+/* Selected date cell in calendar */
+.dark [data-panel] .bg-surface-gray-9,
+.dark [data-panel] .hover\:bg-surface-gray-9:hover { background-color: #e7ecec !important; color: #142020 !important; }
