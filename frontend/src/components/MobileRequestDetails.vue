@@ -84,11 +84,11 @@ const awaitingMyApproval = computed(() => {
 })
 
 const headerTitle = computed(() =>
-  isReview.value ? 'Review request' : 'Request details',
+  isReview.value ? 'Review Request' : 'Request Details',
 )
 
 const journeyTitle = computed(() =>
-  isOwnRequest.value && !isReview.value ? 'Your journey' : 'Journey itinerary',
+  isOwnRequest.value && !isReview.value ? 'Your Journey' : 'Journey Itinerary',
 )
 
 const journeyCountLabel = computed(() => {
@@ -120,7 +120,7 @@ const banner = computed(() => {
     return {
       tone: 'bg-[#E9F7EF]',
       titleClass: 'text-[#217344]',
-      title: 'Request approved',
+      title: 'Request Approved',
       text: isOwnRequest.value
         ? 'Your request has been approved.'
         : `${employeeName.value} can see your decision in My Requests.`,
@@ -130,7 +130,7 @@ const banner = computed(() => {
     return {
       tone: 'bg-[#FDECEC]',
       titleClass: 'text-[#B43930]',
-      title: 'Request rejected',
+      title: 'Request Rejected',
       text: isOwnRequest.value
         ? 'You can revise and resubmit this request.'
         : `${employeeName.value} can see your decision in My Requests.`,
@@ -140,7 +140,7 @@ const banner = computed(() => {
     return {
       tone: 'bg-[#EFF3F2]',
       titleClass: 'text-[#5B6B6B]',
-      title: 'Draft request',
+      title: 'Draft Request',
       text: 'Submit this request for approval when you are ready.',
     }
   }
@@ -155,7 +155,7 @@ const banner = computed(() => {
   return {
     tone: 'bg-surface-gray-2',
     titleClass: 'text-[#5B6B6B]',
-    title: 'Request submitted',
+    title: 'Request Submitted',
     text: 'Your request is awaiting approval.',
   }
 })
@@ -689,7 +689,7 @@ async function confirmReject() {
         class="h-11 w-full rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2"
         @click="$emit('close')"
       >
-        {{ isOwnRequest ? 'Back to my requests' : 'Back to team requests' }}
+        {{ isOwnRequest ? 'Back to My Requests' : 'Back to Team Requests' }}
       </button>
     </footer>
 
@@ -723,7 +723,7 @@ async function confirmReject() {
                 id="mobile-reject-title"
                 class="text-[18px] font-semibold leading-[23px] text-[#1D2C2C]"
               >
-                Reject request?
+                Reject Request?
               </h2>
               <p class="mt-1 text-[12px] font-medium leading-4 text-[#5B6B6B]">
                 {{ request.name }} · {{ purpose }}
@@ -777,7 +777,7 @@ async function confirmReject() {
                 :disabled="acting"
                 @click="confirmReject"
               >
-                {{ acting ? 'Rejecting…' : 'Reject request' }}
+                {{ acting ? 'Rejecting…' : 'Reject Request' }}
               </button>
             </div>
           </div>
