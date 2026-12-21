@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Badge, Button } from 'frappe-ui'
+import { Badge } from 'frappe-ui'
 import { formatRange, toTitleCase } from '../lib/format'
 import {
   formatRouteChain,
@@ -15,22 +15,14 @@ const props = withDefaults(
   defineProps<{
     row: TravelRequestRow
     showEmployee?: boolean
-    canApprove?: boolean
-    canReject?: boolean
-    acting?: boolean
   }>(),
   {
     showEmployee: false,
-    canApprove: false,
-    canReject: false,
-    acting: false,
   },
 )
 
 defineEmits<{
   select: [row: TravelRequestRow]
-  approve: [row: TravelRequestRow]
-  reject: [row: TravelRequestRow]
 }>()
 
 const statusIcon = computed(() => {
@@ -73,10 +65,6 @@ const secondary = computed(() => {
   if (props.showEmployee) return `${formatRouteChain(props.row)} · ${dates}`
   return `${props.row.purpose_of_travel || 'Business travel'} · ${dates}`
 })
-
-const hasActions = computed(
-  () => props.showEmployee && (props.canApprove || props.canReject),
-)
 </script>
 
 <template>
@@ -109,26 +97,5 @@ const hasActions = computed(
         class="shrink-0 self-start"
       />
     </button>
-
-    <div v-if="hasActions" class="flex items-center gap-2 px-5 pb-3 pl-14">
-      <Button
-        v-if="canReject"
-        variant="subtle"
-        theme="red"
-        size="sm"
-        label="Reject"
-        :disabled="acting"
-        @click="$emit('reject', row)"
-      />
-      <Button
-        v-if="canApprove"
-        variant="solid"
-        theme="gray"
-        size="sm"
-        label="Approve"
-        :loading="acting"
-        @click="$emit('approve', row)"
-      />
-    </div>
   </div>
 </template>

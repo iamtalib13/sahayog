@@ -395,13 +395,13 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
         :to="`/requests/${request.name}/edit`"
         class="mb-2 flex h-10 items-center justify-center gap-2 rounded-[6px] border border-[#E5ECEA] bg-white text-[12px] font-medium leading-[15px] text-[#1D2C2C] hover:bg-[#F5F8F7] sm:h-[36px]"
       >
-        Edit draft <span aria-hidden="true">→</span>
+        Edit Draft <span aria-hidden="true">→</span>
       </RouterLink>
       <a
         :href="deskUrl"
         class="flex h-10 items-center justify-center gap-2 rounded-[6px] bg-[#3B7374] text-[12px] font-medium leading-[15px] text-white hover:bg-[#356C6D] sm:h-[36px]"
       >
-        View travel request <span aria-hidden="true">→</span>
+        View Travel Request <span aria-hidden="true">→</span>
       </a>
     </div>
 
@@ -418,7 +418,7 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
             id="reject-confirm-title"
             class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]"
           >
-            Reject travel request?
+            Reject Travel Request?
           </p>
           <p class="mt-2 text-[12px] leading-[17px] text-[#6C7B7B]">
             {{ request.name }} will be rejected and the employee will need to
@@ -443,7 +443,7 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
               class="inline-flex h-10 items-center rounded-[6px] bg-[#B43930] px-4 text-[12px] font-medium leading-[15px] text-white hover:bg-[#9a1c13] disabled:opacity-50"
               @click="confirmReject"
             >
-              Reject request
+              Reject Request
             </button>
           </div>
         </div>

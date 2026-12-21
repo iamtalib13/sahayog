@@ -20,6 +20,7 @@ import {
 } from '../lib/format'
 import {
   formatRouteChain,
+  getAvailableTravelActions,
   loadTravel,
   PENDING_STATES,
   STATES,
@@ -51,6 +52,21 @@ const upcomingPreview = computed(() =>
 const nextTrip = computed(() => upcomingPreview.value[0] || null)
 const recentRows = computed(() => rows.value.slice(0, 5))
 const mobileRecentRows = computed(() => rows.value.slice(0, 3))
+// Requests currently awaiting this user's action (manager/F&A/COO stage).
+// Only pending-approval states; excludes own rejected requests where the only
+// available action is "Resubmit".
+const pendingFromYou = computed(() =>
+  rows.value.filter(
+    (row) =>
+      PENDING_STATES.includes(row.workflow_state || '') &&
+      getAvailableTravelActions(
+        row,
+        travelStore.user,
+        travelStore.employee?.name || '',
+        travelStore.roles,
+      ).length > 0,
+  ),
+)
 
 const greetingName = computed(() => firstName(travelStore.employee?.employee_name))
 const longDate = formatDateLong(todayDate)
@@ -111,8 +127,8 @@ function departureDate(row: TravelRequestRow): Date | null {
 
       <RouterLink
         to="/requests/new"
-        class="flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#E5ECEA] bg-white px-3.5 text-[13px] font-semibold text-[#1D2C2C] transition active:scale-[0.98]"
-        aria-label="New request"
+        class="flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] bg-[#1D2C2C] px-3.5 text-[13px] font-semibold text-white transition active:scale-[0.98]"
+        aria-label="New Request"
       >
         <svg
           viewBox="0 0 20 20"
@@ -221,10 +237,59 @@ function departureDate(row: TravelRequestRow): Date | null {
       </div>
     </section>
 
+    <!-- Pending from you (only when there are requests awaiting this user's action) -->
+    <section v-if="pendingFromYou.length" class="w-full">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Pending From You</h2>
+        <span
+          class="shrink-0 rounded-full bg-surface-gray-2 px-2 py-0.5 text-[11px] font-semibold text-ink-gray-7"
+        >
+          {{ pendingFromYou.length }}
+        </span>
+      </div>
+
+      <div
+        class="mt-2.5 flex flex-col divide-y divide-[#E5ECEA] overflow-hidden rounded-[16px] border border-[#E5ECEA] bg-white"
+      >
+        <button
+          v-for="row in pendingFromYou"
+          :key="row.name"
+          type="button"
+          class="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-surface-gray-2"
+          :aria-label="`Review ${row.employee_name || row.name}`"
+          @click="openDetails(row)"
+        >
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[14px] font-semibold leading-[18px] text-[#1D2C2C]">
+              {{ toTitleCase(row.employee_name) || row.name }}
+            </span>
+            <span class="mt-0.5 block truncate text-[12px] leading-[16px] text-[#6C7B7B]">
+              {{ formatRouteChain(row) }} · {{ formatRange(row.departure_date, row.return_date) }}
+            </span>
+          </span>
+          <span class="flex shrink-0 items-center gap-1.5">
+            <StatusBadge :state="row.workflow_state" class="shrink-0" />
+            <svg
+              viewBox="0 0 20 20"
+              class="h-4 w-4 text-[#6C7B7B]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m7.5 5 5 5-5 5" />
+            </svg>
+          </span>
+        </button>
+      </div>
+    </section>
+
     <!-- Recent requests -->
     <section class="w-full">
       <div class="flex items-baseline justify-between gap-3">
-        <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Recent requests</h2>
+        <h2 class="text-[16px] font-semibold text-[#1D2C2C]">Recent Requests</h2>
         <RouterLink
           v-if="mobileRecentRows.length"
           to="/requests"
@@ -397,6 +462,24 @@ function departureDate(row: TravelRequestRow): Date | null {
         title="No upcoming trips"
         description="Trips you create with a future departure date will appear here."
       />
+    </section>
+
+    <section
+      v-if="pendingFromYou.length"
+      class="mt-6 rounded-[9px] border border-[#E5ECEA] bg-white shadow-[0_2px_5px_rgba(29,44,44,0.025)]"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3 px-[22px] py-3.5">
+        <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
+          Pending From You
+        </h2>
+        <span
+          class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-[11px] font-semibold text-ink-gray-7"
+        >
+          {{ pendingFromYou.length }}
+        </span>
+      </div>
+      <div class="h-px bg-[#E5ECEA]" />
+      <RequestsTable :rows="pendingFromYou" @select="openDetails" />
     </section>
 
     <section

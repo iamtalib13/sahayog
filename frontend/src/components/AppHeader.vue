@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toTitleCase } from '../lib/format'
-import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
+import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsIsMyScope, mobileRequestsSearchOpen } from '../lib/requestsUi'
 import { mobileCalendarEmployeeActive, mobileCalendarEmployeeOpen, mobileCalendarStatusActive, mobileCalendarStatusOpen } from '../lib/calendarUi'
 import { travelStore } from '../lib/travel'
 
@@ -128,6 +128,25 @@ function goBack() {
           {{ mobileRequestsFilterCount }}
         </span>
       </button>
+
+      <RouterLink
+        v-if="mobileRequestsIsMyScope"
+        to="/requests/new"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
+        aria-label="New Request"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </RouterLink>
     </div>
 
     <div v-else-if="isCalendarRoute" class="flex items-center gap-1">

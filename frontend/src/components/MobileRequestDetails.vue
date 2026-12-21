@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { call } from 'frappe-ui'
 import {
   formatCurrency,
   formatDate,
@@ -28,6 +29,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const remarks = ref('')
 const rejectOpen = ref(false)
+const approveOpen = ref(false)
 const acting = ref(false)
 const actionError = ref('')
 
@@ -84,12 +86,46 @@ const awaitingMyApproval = computed(() => {
 })
 
 const headerTitle = computed(() =>
-  isReview.value ? 'Review request' : 'Request details',
+  isReview.value ? 'Review Request' : 'Request Details',
 )
 
 const journeyTitle = computed(() =>
-  isOwnRequest.value && !isReview.value ? 'Your journey' : 'Journey itinerary',
+  isOwnRequest.value && !isReview.value ? 'Your Journey' : 'Journey Itinerary',
 )
+
+// Stage-wise approval history (who actioned each stage, with their remark
+// when they entered one). Read-only and best-effort: if the fetch fails the
+// section simply stays hidden and the rest of the page works as before.
+interface ApprovalHistoryEntry {
+  stage_label: string
+  decision: 'Approved' | 'Rejected'
+  by: string
+  remark: string | null
+  at: string | null
+}
+
+const approvalHistory = ref<ApprovalHistoryEntry[]>([])
+
+watch(
+  () => props.request.name,
+  async (name) => {
+    approvalHistory.value = []
+    if (!name) return
+    const entries = await call<ApprovalHistoryEntry[]>(
+      'sahayog.travel.travel_request.get_travel_approval_history',
+      { name },
+    ).catch(() => [])
+    approvalHistory.value = entries || []
+  },
+  { immediate: true },
+)
+
+const pendingStageLabel = computed(() => {
+  if (state.value === STATES.manager) return 'Reporting Manager'
+  if (state.value === STATES.fna) return 'Accounts Manager'
+  if (state.value === STATES.coo) return 'COO (Travel Policy Approver)'
+  return ''
+})
 
 const journeyCountLabel = computed(() => {
   const count = legs.value.length || 1
@@ -120,7 +156,7 @@ const banner = computed(() => {
     return {
       tone: 'bg-[#E9F7EF]',
       titleClass: 'text-[#217344]',
-      title: 'Request approved',
+      title: 'Request Approved',
       text: isOwnRequest.value
         ? 'Your request has been approved.'
         : `${employeeName.value} can see your decision in My Requests.`,
@@ -130,7 +166,7 @@ const banner = computed(() => {
     return {
       tone: 'bg-[#FDECEC]',
       titleClass: 'text-[#B43930]',
-      title: 'Request rejected',
+      title: 'Request Rejected',
       text: isOwnRequest.value
         ? 'You can revise and resubmit this request.'
         : `${employeeName.value} can see your decision in My Requests.`,
@@ -140,23 +176,32 @@ const banner = computed(() => {
     return {
       tone: 'bg-[#EFF3F2]',
       titleClass: 'text-[#5B6B6B]',
-      title: 'Draft request',
+      title: 'Draft Request',
       text: 'Submit this request for approval when you are ready.',
     }
   }
   if (awaitingMyApproval.value) {
-    return {
-      tone: 'bg-[#EAF2F1]',
-      titleClass: 'text-[#5B6B6B]',
-      title: 'Awaiting your decision',
-      text: 'Review the itinerary before approving or rejecting.',
-    }
+    return null
   }
+  const pendingFrom =
+    state.value === STATES.manager
+      ? `Pending from ${
+          toTitleCase(
+            travelStore.managerNames[props.request.reporting_manager || ''],
+          ) ||
+          props.request.reporting_manager ||
+          'Reporting Manager'
+        }`
+      : state.value === STATES.fna
+        ? 'Pending from Accounts Team'
+        : state.value === STATES.coo
+          ? 'Pending from COO'
+          : 'Your request is awaiting approval.'
   return {
-    tone: 'bg-[#EAF2F1]',
+    tone: 'bg-surface-gray-2',
     titleClass: 'text-[#5B6B6B]',
-    title: 'Request submitted',
-    text: 'Your request is awaiting approval.',
+    title: 'Request Submitted',
+    text: pendingFrom,
   }
 })
 
@@ -218,9 +263,8 @@ const notes = computed(() => {
       `Policy deviation: ${props.request.deviation_reason || 'Requested'}`,
     )
   }
-  if (props.request.approver_remarks) {
-    items.push(`Approver remarks: ${props.request.approver_remarks}`)
-  }
+  // Approver remarks are shown inside the Approval History entry for the
+  // stage that entered them, not as a separate notes box.
   return items
 })
 
@@ -309,12 +353,32 @@ async function runPrimary() {
   try {
     await applyTravelWorkflow(props.request.name, action.action, remarks.value)
     await refreshTravel()
+    approveOpen.value = false
     emit('close')
   } catch (exception) {
     actionError.value = errorMessage(exception)
   } finally {
     acting.value = false
   }
+}
+
+// Approver note is only asked for on the approve confirmation sheet, after
+// clicking Approve. Non-approve primary actions (e.g. Resubmit) run directly.
+function onPrimaryClick() {
+  const action = primaryAction.value
+  if (!action) return
+  if (action.action.toLowerCase().includes('approve')) {
+    actionError.value = ''
+    approveOpen.value = true
+  } else {
+    runPrimary()
+  }
+}
+
+function closeApprove() {
+  if (acting.value) return
+  approveOpen.value = false
+  actionError.value = ''
 }
 
 function openReject() {
@@ -358,7 +422,7 @@ async function confirmReject() {
     >
       <button
         type="button"
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#1D2C2C] active:bg-[#F5F8F7]"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#1D2C2C] active:bg-surface-gray-2"
         aria-label="Back"
         @click="$emit('close')"
       >
@@ -383,7 +447,7 @@ async function confirmReject() {
     <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div class="space-y-3 px-4 pb-6 pt-1.5">
         <!-- State banner -->
-        <div class="rounded-[12px] px-3.5 py-3" :class="banner.tone">
+        <div v-if="banner" class="rounded-[12px] px-3.5 py-3" :class="banner.tone">
           <p class="text-[14px] font-semibold leading-[18px]" :class="banner.titleClass">
             {{ banner.title }}
           </p>
@@ -393,7 +457,7 @@ async function confirmReject() {
         </div>
 
         <!-- Request summary -->
-        <div class="rounded-[14px] bg-[#F5F8F7] px-3.5 py-3">
+        <div class="rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3">
           <div class="flex items-center justify-between gap-2">
             <p class="text-[11px] font-medium leading-[14px] text-[#5B6B6B]">
               {{ request.name }}
@@ -441,7 +505,7 @@ async function confirmReject() {
               {{ journeyTitle }}
             </h2>
             <span
-              class="inline-flex items-center rounded-[11px] bg-[#F5F8F7] px-2.5 py-1 text-[11px] font-medium leading-[14px] text-[#5B6B6B]"
+              class="inline-flex items-center rounded-[11px] bg-surface-gray-2 px-2.5 py-1 text-[11px] font-medium leading-[14px] text-[#5B6B6B]"
             >
               {{ journeyCountLabel }}
             </span>
@@ -452,7 +516,7 @@ async function confirmReject() {
               <div
                 v-for="(leg, index) in legs"
                 :key="leg.name || index"
-                class="rounded-[14px] bg-[#F5F8F7] px-3.5 py-3"
+                class="rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3"
               >
                 <p
                   class="text-[10px] font-medium uppercase leading-[12px] tracking-[0.04em] text-[#6C7B7B]"
@@ -527,7 +591,7 @@ async function confirmReject() {
 
             <!-- Requests saved before the itinerary child table existed still
                  carry a single route on the parent document. -->
-            <div v-else class="rounded-[14px] bg-[#F5F8F7] px-3.5 py-3">
+            <div v-else class="rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3">
               <p
                 class="text-[10px] font-medium uppercase leading-[12px] tracking-[0.04em] text-[#6C7B7B]"
               >
@@ -590,7 +654,7 @@ async function confirmReject() {
           <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
             Trip details
           </h2>
-          <div class="mt-2.5 rounded-[14px] bg-[#F5F8F7] px-3.5 py-3">
+          <div class="mt-2.5 rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3">
             <div
               v-for="fact in tripDetails"
               :key="fact.label"
@@ -608,35 +672,71 @@ async function confirmReject() {
           </div>
         </section>
 
-        <!-- Extra request notes (only when the request actually has them) -->
-        <section v-if="notes.length" class="space-y-1.5">
-          <div
-            v-for="(note, index) in notes"
-            :key="index"
-            class="rounded-[10px] bg-[#F5F8F7] px-3.5 py-2.5 text-[12px] leading-[16px] text-[#5B6B6B]"
-          >
-            {{ note }}
+        <!-- Creation-time notes (entered by the employee on the request) -->
+        <section v-if="notes.length">
+          <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
+            Notes
+          </h2>
+          <div class="mt-2 space-y-1.5">
+            <div
+              v-for="(note, index) in notes"
+              :key="index"
+              class="rounded-[10px] border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-[12px] leading-[16px] text-[#5B6B6B]"
+            >
+              {{ note }}
+            </div>
           </div>
         </section>
 
-        <!-- Optional note for the approver; rejections use the mandatory
-             reason field in the sheet instead. -->
-        <section v-if="isReview">
-          <label
-            for="mobile-approver-note"
-            class="text-[11px] font-medium leading-[14px] text-[#5B6B6B]"
-          >
-            Approver note
-            <span class="font-normal text-[#6C7B7B]">(optional)</span>
-          </label>
-          <textarea
-            id="mobile-approver-note"
-            v-model="remarks"
-            rows="2"
-            placeholder="Add a note for the employee"
-            class="mt-1 w-full resize-none rounded-[10px] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
-          />
+        <!-- Approval history: who actioned each stage and why -->
+        <section v-if="approvalHistory.length">
+          <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
+            Approval History
+          </h2>
+          <div class="mt-2.5 rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3">
+            <div
+              v-for="(entry, index) in approvalHistory"
+              :key="index"
+              class="border-b border-outline-gray-1 py-2.5 first:pt-0 last:border-b-0 last:pb-0"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] font-medium leading-4 text-[#5B6B6B]">
+                  {{ entry.stage_label }}
+                </span>
+                <span
+                  class="text-[12px] font-semibold leading-4"
+                  :class="entry.decision === 'Approved' ? 'text-[#217344]' : 'text-[#B43930]'"
+                >
+                  {{ entry.decision }}
+                </span>
+              </div>
+              <p class="mt-0.5 text-[12px] leading-4 text-[#1D2C2C]">
+                {{ entry.by }}
+                <span v-if="entry.at" class="text-[#6C7B7B]">· {{ formatDate(entry.at) }}</span>
+              </p>
+              <p
+                v-if="entry.remark"
+                class="mt-1 text-[12px] leading-4 text-[#5B6B6B]"
+              >
+                “{{ entry.remark }}”
+              </p>
+            </div>
+
+            <div
+              v-if="pendingStageLabel"
+              class="flex items-center justify-between gap-2 border-t border-outline-gray-1 pt-2.5"
+              :class="approvalHistory.length ? 'mt-2.5' : 'pt-0 mt-0 border-t-0'"
+            >
+              <span class="text-[12px] font-medium leading-4 text-[#5B6B6B]">
+                {{ pendingStageLabel }}
+              </span>
+              <span class="text-[12px] font-semibold leading-4 text-[#8D620C]">
+                Pending
+              </span>
+            </div>
+          </div>
         </section>
+
       </div>
     </div>
 
@@ -645,7 +745,7 @@ async function confirmReject() {
       class="shrink-0 border-t border-[#E5ECEA] bg-white px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5"
     >
       <p
-        v-if="actionError && !rejectOpen"
+        v-if="actionError && !rejectOpen && !approveOpen"
         class="mb-2 text-[11px] leading-4 text-[#B43930]"
       >
         {{ actionError }}
@@ -665,9 +765,9 @@ async function confirmReject() {
         </button>
         <button
           type="button"
-          class="h-11 flex-1 rounded-[10px] border border-[#D8E2E1] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
+          class="h-11 flex-1 rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
           :disabled="acting"
-          @click="runPrimary"
+          @click="onPrimaryClick"
         >
           {{ acting ? 'Please wait…' : primaryLabel }}
         </button>
@@ -676,20 +776,28 @@ async function confirmReject() {
       <button
         v-else-if="primaryAction"
         type="button"
-        class="h-11 w-full rounded-[10px] border border-[#D8E2E1] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
+        class="h-11 w-full rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
         :disabled="acting"
-        @click="runPrimary"
+        @click="onPrimaryClick"
       >
         {{ acting ? 'Please wait…' : primaryLabel }}
       </button>
 
+      <RouterLink
+        v-else-if="state === STATES.draft && isOwnRequest"
+        :to="`/requests/${request.name}/edit`"
+        class="flex h-11 w-full items-center justify-center rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90"
+      >
+        Edit Draft
+      </RouterLink>
+
       <button
         v-else
         type="button"
-        class="h-11 w-full rounded-[10px] border border-[#D8E2E1] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        class="h-11 w-full rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2"
         @click="$emit('close')"
       >
-        {{ isOwnRequest ? 'Back to my requests' : 'Back to team requests' }}
+        {{ isOwnRequest ? 'Back to My Requests' : 'Back to Team Requests' }}
       </button>
     </footer>
 
@@ -723,7 +831,7 @@ async function confirmReject() {
                 id="mobile-reject-title"
                 class="text-[18px] font-semibold leading-[23px] text-[#1D2C2C]"
               >
-                Reject request?
+                Reject Request?
               </h2>
               <p class="mt-1 text-[12px] font-medium leading-4 text-[#5B6B6B]">
                 {{ request.name }} · {{ purpose }}
@@ -747,7 +855,7 @@ async function confirmReject() {
                 v-model="remarks"
                 rows="3"
                 placeholder="Why is this request being rejected?"
-                class="mt-1.5 w-full resize-none rounded-[10px] border border-[#DCE6E4] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#D8E2E1] focus:outline-none"
+                class="mt-1.5 w-full resize-none rounded-[10px] border border-[#E5E7EB] bg-white px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#9CA3AF] focus:outline-none"
               />
             </div>
 
@@ -765,7 +873,7 @@ async function confirmReject() {
             <div class="mt-3.5 flex items-center gap-2.5">
               <button
                 type="button"
-                class="h-11 flex-1 rounded-[10px] border border-[#DCE6E4] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
+                class="h-11 flex-1 rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2 disabled:opacity-50"
                 :disabled="acting"
                 @click="closeReject"
               >
@@ -777,7 +885,99 @@ async function confirmReject() {
                 :disabled="acting"
                 @click="confirmReject"
               >
-                {{ acting ? 'Rejecting…' : 'Reject request' }}
+                {{ acting ? 'Rejecting…' : 'Reject Request' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- Approve sheet (optional approver note, asked on confirm) -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="translate-y-6 opacity-0"
+        enter-to-class="translate-y-0 opacity-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="translate-y-0 opacity-100"
+        leave-to-class="translate-y-6 opacity-0"
+      >
+        <div
+          v-if="approveOpen"
+          class="fixed inset-0 z-[70] flex items-end bg-[rgba(23,32,43,0.46)]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-approve-title"
+          @click.self="closeApprove"
+        >
+          <div
+            class="w-full rounded-t-[20px] bg-white px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-2.5"
+          >
+            <div class="flex justify-center pb-2">
+              <span class="h-1 w-[41px] rounded-[2px] bg-[#D7DDE5]" />
+            </div>
+
+            <div class="mt-2">
+              <h2
+                id="mobile-approve-title"
+                class="text-[18px] font-semibold leading-[23px] text-[#1D2C2C]"
+              >
+                Approve Request?
+              </h2>
+              <p class="mt-1 text-[12px] font-medium leading-4 text-[#5B6B6B]">
+                {{ request.name }} · {{ purpose }}
+              </p>
+            </div>
+
+            <div class="mt-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <label
+                  for="mobile-approve-note"
+                  class="text-[13px] font-medium leading-[16px] text-[#1D2C2C]"
+                >
+                  Approver note
+                </label>
+                <span class="text-[11px] font-medium leading-[14px] text-[#6C7B7B]">
+                  Optional
+                </span>
+              </div>
+              <textarea
+                id="mobile-approve-note"
+                v-model="remarks"
+                rows="3"
+                placeholder="Add a note for the employee"
+                class="mt-1.5 w-full resize-none rounded-[10px] border border-[#E5E7EB] bg-white px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#9CA3AF] focus:outline-none"
+              />
+            </div>
+
+            <p class="mt-2 text-[11px] leading-[15px] text-[#5B6B6B]">
+              {{ employeeName }} will see this note in My Requests.
+            </p>
+
+            <p
+              v-if="actionError"
+              class="mt-2 rounded-[10px] bg-[#FDECEC] px-3 py-2 text-[11px] leading-4 text-[#B43930]"
+            >
+              {{ actionError }}
+            </p>
+
+            <div class="mt-3.5 flex items-center gap-2.5">
+              <button
+                type="button"
+                class="h-11 flex-1 rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2 disabled:opacity-50"
+                :disabled="acting"
+                @click="closeApprove"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="h-11 flex-1 rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
+                :disabled="acting"
+                @click="runPrimary"
+              >
+                {{ acting ? 'Approving…' : 'Approve Request' }}
               </button>
             </div>
           </div>

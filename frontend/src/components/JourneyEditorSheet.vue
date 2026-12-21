@@ -122,7 +122,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
           <button
             type="button"
             class="flex h-11 w-11 items-center justify-center rounded-full text-[#1D2C2C] active:bg-white"
-            aria-label="Back to itinerary"
+            aria-label="Back to Itinerary"
             @click="close"
           >
             <svg
@@ -138,7 +138,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
             </svg>
           </button>
           <h1 class="text-[22px] font-semibold text-[#1D2C2C]">
-            {{ draft.travel_to ? 'Edit journey' : 'Add journey' }}
+            {{ draft.travel_to ? 'Edit Journey' : 'Add Journey' }}
           </h1>
         </div>
 
@@ -148,7 +148,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
       </header>
 
       <!-- Scrollable Journey Form -->
-      <div class="flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-2">
+      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-2">
         <!-- Travel mode tiles -->
         <div>
           <label class="text-sm font-medium text-[#1D2C2C]">Travel mode</label>
@@ -282,7 +282,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               v-model="draft.departure_date"
               class="mt-1.5"
               trigger-variant="mobile"
-              placeholder="Select departure date"
+              placeholder="Select date"
             />
           </div>
           <div>
@@ -292,7 +292,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               class="mt-1.5"
               trigger-variant="mobile"
               :min="draft.departure_date || undefined"
-              placeholder="Select arrival date"
+              placeholder="Select date"
             />
           </div>
         </div>
@@ -385,10 +385,10 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
       <footer class="shrink-0 border-t border-[#E5ECEA] bg-white px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-4">
         <button
           type="button"
-          class="h-10 w-full rounded-lg bg-ink-gray-9 text-sm font-semibold text-white transition active:scale-[0.99]"
+          class="h-11 w-full rounded-lg bg-[#1D2C2C] text-sm font-semibold text-white transition active:scale-[0.99]"
           @click="submitJourney"
         >
-          Save journey
+          Save Journey
         </button>
         <p class="mt-2.5 text-center text-[12px] text-[#6C7B7B]">
           Journey {{ legNumber }} · {{ draft.travel_from || 'Start' }} → {{ draft.travel_to || 'End' }}

@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { DatePicker } from 'frappe-ui'
 
-defineProps<{
-  modelValue?: string
-  min?: string
-  max?: string
-  placeholder?: string
-  clearable?: boolean
-  /** `mobile` = touch field matching mobile app forms. */
-  triggerVariant?: 'compact' | 'mobile'
-  /** Display format for the input text (value stays `YYYY-MM-DD`). */
-  format?: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    modelValue?: string
+    min?: string
+    max?: string
+    placeholder?: string
+    clearable?: boolean
+    /** `mobile` = touch field matching mobile app forms. */
+    triggerVariant?: 'compact' | 'mobile'
+    /** Display format for the input text (value stays `YYYY-MM-DD`). */
+    format?: string
+  }>(),
+  // Boolean props without a default cast to `false` in Vue, which would make
+  // frappe-ui's DatePicker inject today's date for an empty value. Default
+  // to clearable so empty pickers stay empty (placeholder only).
+  { clearable: true },
+)
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
@@ -24,11 +30,11 @@ const emit = defineEmits<{
       'app-date-picker w-full',
       triggerVariant === 'mobile' ? 'app-date-picker-mobile' : 'app-date-picker-compact',
     ]"
-    :modelValue="modelValue || undefined"
+    :modelValue="modelValue || ''"
     :min="min || undefined"
     :max="max || undefined"
     :placeholder="placeholder"
-    :clearable="clearable ?? true"
+    :clearable="props.clearable"
     :format="format || 'DD-MM-YYYY'"
     variant="outline"
     size="sm"

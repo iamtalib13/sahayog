@@ -1,24 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Badge, Button, TabButtons, toast } from 'frappe-ui'
+import { Badge, Button, TabButtons, call } from 'frappe-ui'
 import AppSelect from '../components/AppSelect.vue'
 import EmptyState from '../components/EmptyState.vue'
 import MobileRequestRow from '../components/MobileRequestRow.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
-import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
+import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsIsMyScope, mobileRequestsSearchOpen, mobileRequestsTeamVisible } from '../lib/requestsUi'
 import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
-  applyTravelWorkflow,
   countForTab,
-  errorMessage,
   getAvailableTravelActions,
   loadTravel,
   matchesTab,
   PENDING_STATES,
-  refreshTravel,
   REQUEST_TABS,
   STATES,
   stateLabel,
@@ -27,12 +24,18 @@ import {
   type TravelRequestRow,
 } from '../lib/travel'
 
-onMounted(() => loadTravel())
+onMounted(async () => {
+  await loadTravel()
+  loadMyWorkflowActions()
+  loadTeamVisibility()
+})
 
 onUnmounted(() => {
   mobileRequestsSearchOpen.value = false
   mobileRequestsFilterOpen.value = false
   mobileRequestsFilterCount.value = 0
+  mobileRequestsIsMyScope.value = true
+  mobileRequestsTeamVisible.value = true
 })
 
 const PAGE_SIZE = 6
@@ -152,7 +155,15 @@ const statusFilterOptions = [
 const scopeTab = ref<'my' | 'team'>(
   queryText('scope') === 'team' ? 'team' : 'my',
 )
-const actingName = ref('')
+
+watch(
+  scopeTab,
+  (value) => {
+    mobileRequestsIsMyScope.value = value === 'my'
+  },
+  { immediate: true },
+)
+
 const page = ref(1)
 
 const detailsOpen = ref(false)
@@ -295,15 +306,67 @@ function openDetails(row: TravelRequestRow) {
   detailsOpen.value = true
 }
 
-const scopeOptions = [
-  { value: 'my', label: 'My Request' },
-  { value: 'team', label: 'Team Request' },
-]
+// Users with no team-approval role/relation have no use for the Team tab,
+// so it is hidden entirely for them (only My Request remains).
+const scopeOptions = computed(() =>
+  mobileRequestsTeamVisible.value
+    ? [
+        { value: 'my', label: 'My Request' },
+        { value: 'team', label: 'Team Request' },
+      ]
+    : [{ value: 'my', label: 'My Request' }],
+)
+
+watch(mobileRequestsTeamVisible, (visible) => {
+  if (!visible && scopeTab.value === 'team') scopeTab.value = 'my'
+})
 
 function isOwnRow(row: TravelRequestRow): boolean {
   const empId = travelStore.employee?.name
   const userId = travelStore.user
   return empId ? row.employee === empId : row.owner === userId
+}
+
+// Requests I have already actioned (approved/rejected at my stage), from
+// completed Workflow Action records. These stay visible in Team Request as
+// history even after the request moves to the next approver.
+const actionedByMe = ref<Set<string>>(new Set())
+
+async function loadMyWorkflowActions() {
+  if (!travelStore.user) return
+  // Backend helper: a direct get_list on Workflow Action hides Completed
+  // records from non-admin users, so history must come from the server.
+  const names = await call<string[]>(
+    'sahayog.travel.travel_request.get_my_actioned_travel_requests',
+  ).catch(() => [])
+  actionedByMe.value = new Set(names || [])
+}
+
+async function loadTeamVisibility() {
+  const visible = await call<boolean>(
+    'sahayog.travel.travel_request.has_team_request_access',
+  ).catch(() => true)
+  mobileRequestsTeamVisible.value = visible !== false
+}
+
+// Pending-with-me means the current workflow stage matches my role/relation:
+// reporting manager (or HR fallback) at manager stage, Accounts Manager at
+// F&A stage, Travel Policy Approver at COO stage. Reuses the same action
+// logic as the review screen, so list visibility matches what I can act on.
+function isPendingWithMe(row: TravelRequestRow): boolean {
+  return (
+    getAvailableTravelActions(
+      row,
+      travelStore.user,
+      travelStore.employee?.name || '',
+      travelStore.roles,
+    ).length > 0
+  )
+}
+
+function matchesTeamScope(row: TravelRequestRow): boolean {
+  if (isOwnRow(row)) return false
+  return isPendingWithMe(row) || actionedByMe.value.has(row.name)
 }
 
 function matchesMobileDateRange(row: TravelRequestRow): boolean {
@@ -340,7 +403,9 @@ function matchesMobileSearch(row: TravelRequestRow): boolean {
 
 const mobileBaseRows = computed(() =>
   rows.value
-    .filter((row) => (scopeTab.value === 'my' ? isOwnRow(row) : !isOwnRow(row)))
+    .filter((row) =>
+      scopeTab.value === 'my' ? isOwnRow(row) : matchesTeamScope(row),
+    )
     .filter(matchesMobileSearch)
     .filter(matchesMobileDateRange),
 )
@@ -367,49 +432,8 @@ const mobileFilteredRows = computed(() => {
 
 const teamPendingCount = computed(
   () =>
-    rows.value.filter(
-      (row) => !isOwnRow(row) && PENDING_STATES.includes(row.workflow_state || ''),
-    ).length,
+    rows.value.filter((row) => !isOwnRow(row) && isPendingWithMe(row)).length,
 )
-
-function rowActions(row: TravelRequestRow) {
-  return getAvailableTravelActions(
-    row,
-    travelStore.user,
-    travelStore.employee?.name || '',
-    travelStore.roles,
-  )
-}
-
-function approveActionFor(row: TravelRequestRow) {
-  return rowActions(row).find((item) => !item.action.toLowerCase().includes('reject'))
-}
-
-function rejectActionFor(row: TravelRequestRow) {
-  return rowActions(row).find((item) => item.action.toLowerCase().includes('reject'))
-}
-
-async function handleQuickApprove(row: TravelRequestRow) {
-  const actionObj = approveActionFor(row)
-  if (!actionObj || actingName.value) return
-  actingName.value = row.name
-  try {
-    await applyTravelWorkflow(row.name, actionObj.action)
-    await refreshTravel()
-    toast.success('Request approved', { description: row.name })
-  } catch (exception) {
-    toast.error('Could not approve request', {
-      description: errorMessage(exception),
-    })
-  } finally {
-    actingName.value = ''
-  }
-}
-
-function handleQuickReject(row: TravelRequestRow) {
-  // Open details sheet so approver enters mandatory rejection remarks.
-  openDetails(row)
-}
 
 function nextPage() {
   if (page.value < pageCount.value) page.value += 1
@@ -620,14 +644,6 @@ function previousPage() {
           theme="amber"
           :label="`${teamPendingCount} pending`"
         />
-        <Button
-          v-if="scopeTab === 'my'"
-          variant="ghost"
-          size="sm"
-          icon-left="lucide-plus"
-          label="New"
-          route="/requests/new"
-        />
       </div>
     </div>
 
@@ -638,12 +654,7 @@ function previousPage() {
         :key="row.name"
         :row="row"
         :show-employee="scopeTab === 'team'"
-        :can-approve="scopeTab === 'team' && !!approveActionFor(row)"
-        :can-reject="scopeTab === 'team' && !!rejectActionFor(row)"
-        :acting="actingName === row.name"
         @select="openDetails"
-        @approve="handleQuickApprove"
-        @reject="handleQuickReject"
       />
     </div>
 

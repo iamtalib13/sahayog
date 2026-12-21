@@ -6,3 +6,5 @@ import { ref } from 'vue'
 export const mobileRequestsSearchOpen = ref(false)
 export const mobileRequestsFilterOpen = ref(false)
 export const mobileRequestsFilterCount = ref(0)
+export const mobileRequestsIsMyScope = ref(true)
+export const mobileRequestsTeamVisible = ref(true)

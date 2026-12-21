@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.share import add_docshare
-from frappe.utils import add_days, cint, flt, getdate, today
+from frappe.utils import add_days, cint, flt, getdate, strip_html, today
 
 # Workflow states (kept here so notifications stay easy to change).
 PENDING_MANAGER = "Pending Reporting Manager"
@@ -407,6 +407,188 @@ def get_travel_itineraries(names=None):
     for row in rows:
         grouped.setdefault(row.parent, []).append(row)
     return grouped
+
+
+@frappe.whitelist()
+def get_my_actioned_travel_requests():
+    """Names of Travel Requests the current user has actioned via workflow.
+
+    The Team Request tab keeps requests visible to the approver who already
+    approved/rejected them. ``frappe.client.get_list`` on Workflow Action
+    cannot be used for this: its permission query conditions only return
+    Open records for non-admin users, so Completed history would be empty.
+    ``frappe.get_all`` bypasses those query conditions; this helper only
+    returns request names completed by the session user.
+    """
+    rows = frappe.get_all(
+        "Workflow Action",
+        fields=["reference_name"],
+        filters={
+            "reference_doctype": "Travel Request",
+            "status": "Completed",
+            "completed_by": frappe.session.user,
+        },
+        limit_page_length=0,
+    )
+    return sorted({row.reference_name for row in rows if row.reference_name})
+
+
+# Approval stages shown in the details history, in flow order. The Draft
+# completion (employee submitting) is used only to infer decisions and is
+# not displayed as an approval entry.
+APPROVAL_STAGE_LABELS = {
+    PENDING_MANAGER: "Reporting Manager",
+    PENDING_FNA: "Accounts Manager",
+    PENDING_COO: "COO (Travel Policy Approver)",
+}
+
+# Remark comments are saved by the frontend as "<action label>: <remark>".
+APPROVAL_ACTION_LABELS = {
+    "Approve",
+    "Reject",
+    "HR Approve",
+    "HR Reject",
+    "Approve with Deviation",
+    "HR Approve with Deviation",
+    "Approve Deviation",
+    "Reject Deviation",
+}
+
+
+@frappe.whitelist()
+def get_travel_approval_history(name):
+    """Stage-wise approval history for one Travel Request.
+
+    Returns completed approval stages (Reporting Manager, Accounts Manager,
+    COO) with who actioned, when, the decision and their remark. Decision
+    comes from the remark comment's action label when present, otherwise
+    from the stage progression (a later stage / Approved means the previous
+    stage approved; returning to the same stage or Rejected means it
+    rejected). Remarks only exist when the approver entered one, because
+    the frontend stores them as timeline comments; the single
+    ``approver_remarks`` field is overwritten by each approver and cannot
+    attribute remarks per stage.
+    """
+    if not name:
+        frappe.throw(_("Travel Request name is required."))
+    doc = frappe.get_doc("Travel Request", name)
+    doc.check_permission("read")
+
+    actions = frappe.get_all(
+        "Workflow Action",
+        fields=["workflow_state", "completed_by", "completed_by_role", "modified"],
+        filters={
+            "reference_doctype": "Travel Request",
+            "reference_name": name,
+            "status": "Completed",
+        },
+        order_by="modified asc",
+        limit_page_length=0,
+    )
+    stages = [a for a in actions if a.workflow_state in APPROVAL_STAGE_LABELS]
+    if not stages:
+        return []
+
+    comments = frappe.get_all(
+        "Comment",
+        fields=["content", "comment_by", "creation"],
+        filters={"reference_doctype": "Travel Request", "reference_name": name},
+        order_by="creation asc",
+        limit_page_length=0,
+    )
+
+    user_names = {
+        row.name: row.full_name or row.name
+        for row in frappe.get_all(
+            "User",
+            fields=["name", "full_name"],
+            filters={"name": ["in", sorted({a.completed_by for a in stages if a.completed_by})]},
+            limit_page_length=0,
+        )
+    }
+
+    stage_order = {state: index for index, state in enumerate(APPROVAL_STAGE_LABELS)}
+    used_comments = set()
+    history = []
+
+    for index, action in enumerate(stages):
+        remark = None
+        decision = None
+        # Remarks are added as timeline comments by the same approver around
+        # their action, so match the earliest unused comment from that user
+        # in this stage's round (after the previous stage completed).
+        lower_bound = stages[index - 1].modified if index > 0 else None
+        for comment_index, comment in enumerate(comments):
+            if comment_index in used_comments:
+                continue
+            if not comment.comment_by or comment.comment_by != action.completed_by:
+                continue
+            if lower_bound and comment.creation and comment.creation < lower_bound:
+                continue
+            text = strip_html(comment.content or "").strip()
+            label, separator, body = text.partition(": ")
+            if separator and label in APPROVAL_ACTION_LABELS:
+                used_comments.add(comment_index)
+                remark = body.strip() or None
+                decision = "Rejected" if "Reject" in label else "Approved"
+                break
+
+        if decision is None:
+            if index + 1 < len(stages):
+                next_stage = stages[index + 1].workflow_state
+                decision = (
+                    "Approved"
+                    if stage_order[next_stage] > stage_order[action.workflow_state]
+                    else "Rejected"
+                )
+            else:
+                decision = "Rejected" if doc.workflow_state == REJECTED else "Approved"
+
+        history.append(
+            {
+                "stage_label": APPROVAL_STAGE_LABELS[action.workflow_state],
+                "decision": decision,
+                "by": user_names.get(action.completed_by) or action.completed_by,
+                "by_role": action.completed_by_role,
+                "remark": remark,
+                "at": str(action.modified) if action.modified else None,
+            }
+        )
+
+    # Fallback for the latest stage: Desk-side approvals may only set the
+    # single approver_remarks field without leaving a timeline comment.
+    field_remark = strip_html(doc.get("approver_remarks") or "").strip()
+    if (
+        history
+        and not history[-1]["remark"]
+        and field_remark
+        and all(entry["remark"] != field_remark for entry in history)
+    ):
+        history[-1]["remark"] = field_remark
+
+    return history
+
+
+@frappe.whitelist()
+def has_team_request_access():
+    """Whether the Team Request tab is useful for the current user.
+
+    True for approvers who can have requests pending with them: Accounts
+    Manager (F&A stage), Travel Policy Approver (COO stage), HR Manager
+    (manager-stage fallback), or anyone who is the reporting manager of at
+    least one employee. Everyone else only sees My Request.
+    """
+    user = frappe.session.user
+    if not user or user == "Guest":
+        return False
+    if {"Accounts Manager", "Travel Policy Approver", "HR Manager"} & set(
+        frappe.get_roles(user)
+    ):
+        return True
+    employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
+    return bool(
+        employee and frappe.db.exists("Employee", {"reports_to": employee})
+    )
 
 
 @frappe.whitelist()
