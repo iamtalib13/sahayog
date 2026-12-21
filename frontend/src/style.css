@@ -243,3 +243,9 @@ body {
   border-color: #5a7070 !important;
   box-shadow: 0 0 0 1px #5a7070 !important;
 }
+.dark .app-date-picker [data-slot="chevron"],
+.dark .app-date-picker [data-slot="suffix"],
+.dark .app-date-picker .lucide-chevron-down,
+.dark .app-date-picker .lucide-calendar {
+  color: #a8b7b7 !important;
+}
