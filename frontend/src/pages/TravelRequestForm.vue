@@ -473,7 +473,7 @@ function cancel() {
                 <button
                   type="button"
                   class="flex h-8 w-8 items-center justify-center rounded-lg text-[#6C7B7B] active:bg-white"
-                  aria-label="Edit journey"
+                  aria-label="Edit Journey"
                   @click="openMobileJourneyEditor(index)"
                 >
                   <svg
