@@ -660,7 +660,7 @@ async function confirmReject() {
         </button>
         <button
           type="button"
-          class="h-11 flex-1 rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2 disabled:opacity-50"
+          class="h-11 flex-1 rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
           :disabled="acting"
           @click="runPrimary"
         >
@@ -671,7 +671,7 @@ async function confirmReject() {
       <button
         v-else-if="primaryAction"
         type="button"
-        class="h-11 w-full rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2 disabled:opacity-50"
+        class="h-11 w-full rounded-[10px] bg-[#1D2C2C] text-[14px] font-medium leading-[18px] text-white active:opacity-90 disabled:opacity-50"
         :disabled="acting"
         @click="runPrimary"
       >
