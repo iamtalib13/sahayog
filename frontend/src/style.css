@@ -225,3 +225,21 @@ body {
 .dark .bg-\[\#F0F2F5\] { background-color: #2a3333 !important; }
 .dark .text-\[\#217344\] { color: #7dd6a3 !important; }
 .dark .text-\[\#596574\] { color: #c2cdcd !important; }
+
+/* Date picker: dark mode readability. */
+.dark .app-date-picker-compact input,
+.dark .app-date-picker-mobile input {
+  background-color: #1f2828 !important;
+  border-color: #344040 !important;
+  color: #e7ecec !important;
+}
+.dark .app-date-picker input::placeholder {
+  color: #8fa0a0 !important;
+}
+.dark .app-date-picker input:hover {
+  border-color: #4a5a5a !important;
+}
+.dark .app-date-picker input:focus {
+  border-color: #5a7070 !important;
+  box-shadow: 0 0 0 1px #5a7070 !important;
+}
