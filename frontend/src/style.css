@@ -89,3 +89,40 @@ body {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+/* frappe-ui Dialog scrolls tall content in a full-screen overlay container.
+   Keep its scrollbar thin and on-brand instead of the chunky OS default. */
+.dialog-scroll-container,
+.panel-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #b4cfcc transparent;
+}
+
+.dialog-scroll-container::-webkit-scrollbar,
+.panel-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.dialog-scroll-container::-webkit-scrollbar-thumb,
+.panel-scroll::-webkit-scrollbar-thumb {
+  background-color: #b4cfcc;
+  border-radius: 999px;
+}
+
+.dialog-scroll-container::-webkit-scrollbar-thumb:hover,
+.panel-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #3b7374;
+}
+
+.dialog-scroll-container::-webkit-scrollbar-track,
+.panel-scroll::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+/* Scope segmented control (My/Team Request): frappe-ui pills are 26-28px
+   tall, noticeably shorter than the 40px search row below them. Stretch
+   the pills so the track matches the search row height exactly. */
+.scope-tabs [data-slot='tab-button'] > span {
+  height: 38px;
+}
+

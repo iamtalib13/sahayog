@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppSelect from '../components/AppSelect.vue'
 import MonthView from '../components/MonthView.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
@@ -31,14 +31,40 @@ import {
   type CalendarEvent,
   type StatusTone,
 } from '../lib/travel'
+import {
+  mobileCalendarEmployeeActive,
+  mobileCalendarEmployeeOpen,
+  mobileCalendarStatusActive,
+  mobileCalendarStatusOpen,
+} from '../lib/calendarUi'
 
 onMounted(() => loadTravel())
+
+onUnmounted(() => {
+  mobileCalendarEmployeeOpen.value = false
+  mobileCalendarStatusOpen.value = false
+  mobileCalendarEmployeeActive.value = false
+  mobileCalendarStatusActive.value = false
+})
 
 const cursor = ref(today())
 const view = ref<'month' | 'week'>('month')
 const employeeFilter = ref('all')
 const statusFilter = ref('all')
 const selectedId = ref('')
+
+watch(mobileCalendarEmployeeOpen, (open) => {
+  if (open) mobileCalendarStatusOpen.value = false
+})
+watch(mobileCalendarStatusOpen, (open) => {
+  if (open) mobileCalendarEmployeeOpen.value = false
+})
+watch(employeeFilter, (value) => {
+  mobileCalendarEmployeeActive.value = value !== 'all'
+}, { immediate: true })
+watch(statusFilter, (value) => {
+  mobileCalendarStatusActive.value = value !== 'all'
+}, { immediate: true })
 
 const allEvents = computed(() => toCalendarEvents(travelStore.requests))
 
@@ -161,15 +187,8 @@ function selectEvent(event: CalendarEvent) {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-7 sm:px-6 lg:px-8">
-    <h1 class="text-[27px] font-semibold leading-[33px] text-[#1D2C2C]">
-      Travel calendar
-    </h1>
-    <p class="mt-1 text-[13px] leading-4 text-[#6C7B7B]">
-      Plan ahead and keep track of your team's travel.
-    </p>
-
-    <div class="mt-8 flex flex-wrap items-center gap-2.5">
+  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-5 sm:px-6 lg:px-8">
+    <div class="flex flex-wrap items-center gap-2.5">
       <h2 class="mr-2 text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
         {{ title }}
       </h2>
@@ -191,16 +210,10 @@ function selectEvent(event: CalendarEvent) {
         >
           ›
         </button>
-        <button
-          type="button"
-          class="h-10 rounded-[6px] border border-[#E5ECEA] bg-white px-3 text-[12px] font-medium text-[#1D2C2C] hover:bg-[#F5F8F7] sm:h-[38px]"
-          @click="goToday"
-        >
-          Today
-        </button>
+
       </div>
 
-      <div class="w-full sm:w-auto">
+      <div class="hidden w-full md:block md:w-auto">
         <AppSelect
           v-model="employeeFilter"
           :options="employeeSelectOptions"
@@ -208,7 +221,7 @@ function selectEvent(event: CalendarEvent) {
         />
       </div>
 
-      <div class="w-full sm:w-auto">
+      <div class="hidden w-full md:block md:w-auto">
         <AppSelect
           v-model="statusFilter"
           :options="statusSelectOptions"
@@ -241,6 +254,68 @@ function selectEvent(event: CalendarEvent) {
         >
           Week
         </button>
+      </div>
+    </div>
+
+    <!-- Mobile calendar filters (toggled from header icons) -->
+    <div v-if="mobileCalendarEmployeeOpen" class="mt-3 md:hidden">
+      <div class="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm" style="font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;">
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-[13px] font-semibold text-[#111827]">Employee</p>
+          <button
+            v-if="employeeFilter !== 'all'"
+            type="button"
+            class="text-[12px] font-medium text-[#6B7280]"
+            @click="employeeFilter = 'all'; mobileCalendarEmployeeOpen = false"
+          >
+            Clear
+          </button>
+        </div>
+        <div class="mt-3 max-h-56 space-y-1 overflow-y-auto">
+          <button
+            v-for="option in employeeSelectOptions"
+            :key="option.value"
+            type="button"
+            class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13px]"
+            :class="employeeFilter === option.value ? 'bg-[#EFF6FF] font-medium text-[#1D4ED8]' : 'text-[#374151] active:bg-[#F3F4F6]'"
+            @click="employeeFilter = option.value; mobileCalendarEmployeeOpen = false"
+          >
+            <span class="truncate">{{ option.label }}</span>
+            <span v-if="employeeFilter === option.value" class="text-[#1D4ED8]">✓</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="mobileCalendarStatusOpen" class="mt-3 md:hidden">
+      <div class="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm" style="font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;">
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-[13px] font-semibold text-[#111827]">Status</p>
+          <button
+            v-if="statusFilter !== 'all'"
+            type="button"
+            class="text-[12px] font-medium text-[#6B7280]"
+            @click="statusFilter = 'all'; mobileCalendarStatusOpen = false"
+          >
+            Clear
+          </button>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button
+            v-for="option in statusSelectOptions"
+            :key="option.value"
+            type="button"
+            class="rounded-full border px-3 py-1.5 text-[12px] font-medium transition"
+            :class="
+              statusFilter === option.value
+                ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                : 'border-[#E5E7EB] bg-[#F3F4F6] text-[#374151]'
+            "
+            @click="statusFilter = option.value; mobileCalendarStatusOpen = false"
+          >
+            {{ option.label }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -334,14 +409,7 @@ function selectEvent(event: CalendarEvent) {
           <span class="inline-flex items-center gap-2">
             <span class="h-[7px] w-[7px] rounded-full bg-[#B43930]" /> Rejected
           </span>
-          <span class="ml-auto text-[10px] leading-[12px]">
-            Select an event to view its details
-          </span>
         </div>
-
-        <p class="mt-3 text-[10px] leading-[12px] text-[#6C7B7B]">
-          Calendar displays travel across your team. Dates shown in local time.
-        </p>
       </div>
 
       <aside class="hidden lg:block">

@@ -121,7 +121,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         <div class="flex items-center gap-1">
           <button
             type="button"
-            class="flex h-11 w-11 items-center justify-center rounded-full text-[#1D2C2C] active:bg-[#F5F8F7]"
+            class="flex h-11 w-11 items-center justify-center rounded-full text-[#1D2C2C] active:bg-white"
             aria-label="Back to itinerary"
             @click="close"
           >
@@ -142,7 +142,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
           </h1>
         </div>
 
-        <span class="mr-2 rounded-[8px] bg-[#EAF2F1] px-3 py-1 text-[12px] font-semibold text-[#356C6D]">
+        <span class="mr-2 rounded-[8px] bg-surface-gray-2 px-3 py-1 text-[12px] font-semibold text-ink-gray-7">
           {{ paddedNumber() }}
         </span>
       </header>
@@ -151,7 +151,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
       <div class="flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-2">
         <!-- Travel mode tiles -->
         <div>
-          <label class="text-[13px] font-medium text-[#6C7B7B]">Travel mode</label>
+          <label class="text-sm font-medium text-[#1D2C2C]">Travel mode</label>
           <div class="mt-2 grid grid-cols-3 gap-2.5">
             <button
               v-for="mode in MODES_OF_TRAVEL"
@@ -160,8 +160,8 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               class="flex h-[64px] flex-col items-center justify-center gap-1.5 rounded-[14px] transition"
               :class="
                 draft.mode_of_travel === mode
-                  ? 'border border-[#478384] bg-[#EAF2F1] font-semibold text-[#356C6D]'
-                  : 'bg-[#F5F8F7] font-medium text-[#6C7B7B]'
+                  ? 'border border-ink-gray-8 bg-surface-gray-2 font-semibold text-ink-gray-8'
+                  : 'bg-white font-medium text-[#6C7B7B]'
               "
               @click="draft.mode_of_travel = mode"
             >
@@ -224,11 +224,11 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
 
         <!-- From -->
         <div>
-          <label class="text-[13px] font-medium text-[#6C7B7B]">From *</label>
-          <div class="relative mt-1.5 flex h-12 items-center rounded-[12px] bg-[#F5F8F7] px-3.5">
+          <label class="text-sm font-medium text-[#1D2C2C]">From *</label>
+          <div class="relative mt-1.5 flex h-10 items-center rounded-lg border border-[#E5ECEA] bg-white px-3">
             <svg
               viewBox="0 0 24 24"
-              class="mr-3 h-5 w-5 shrink-0 text-[#478384]"
+              class="mr-3 h-5 w-5 shrink-0 text-[#6C7B7B]"
               fill="none"
               stroke="currentColor"
               stroke-width="1.7"
@@ -252,11 +252,11 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
 
         <!-- To -->
         <div>
-          <label class="text-[13px] font-medium text-[#6C7B7B]">To *</label>
-          <div class="relative mt-1.5 flex h-12 items-center rounded-[12px] bg-[#F5F8F7] px-3.5">
+          <label class="text-sm font-medium text-[#1D2C2C]">To *</label>
+          <div class="relative mt-1.5 flex h-10 items-center rounded-lg border border-[#E5ECEA] bg-white px-3">
             <svg
               viewBox="0 0 24 24"
-              class="mr-3 h-5 w-5 shrink-0 text-[#478384]"
+              class="mr-3 h-5 w-5 shrink-0 text-[#6C7B7B]"
               fill="none"
               stroke="currentColor"
               stroke-width="1.7"
@@ -277,7 +277,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         <!-- Dates -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-[13px] font-medium text-[#6C7B7B]">Departure date *</label>
+            <label class="text-sm font-medium text-[#1D2C2C]">Departure date *</label>
             <AppDatePicker
               v-model="draft.departure_date"
               class="mt-1.5"
@@ -286,7 +286,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
             />
           </div>
           <div>
-            <label class="text-[13px] font-medium text-[#6C7B7B]">Arrival date</label>
+            <label class="text-sm font-medium text-[#1D2C2C]">Arrival date</label>
             <AppDatePicker
               v-model="draft.arrival_date"
               class="mt-1.5"
@@ -300,23 +300,23 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         <!-- Estimated cost & Hotel toggle -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-[13px] font-medium text-[#6C7B7B]">Estimated cost</label>
+            <label class="text-sm font-medium text-[#1D2C2C]">Estimated cost</label>
             <input
               v-model="draft.estimated_cost"
               type="number"
               min="0"
               placeholder="0"
-              class="mt-1.5 h-12 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 text-[14px] font-medium text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+              class="mt-1.5 h-10 w-full rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm font-medium text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
             />
           </div>
           <div class="flex flex-col justify-end">
             <button
               type="button"
-              class="flex h-12 w-full items-center justify-center gap-2 rounded-[12px] text-[13px] font-semibold transition"
+              class="flex h-10 w-full items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition"
               :class="
                 draft.lodging_required
-                  ? 'border border-[#478384] bg-[#EAF2F1] text-[#356C6D]'
-                  : 'bg-[#F5F8F7] text-[#6C7B7B]'
+                  ? 'border-ink-gray-8 bg-surface-gray-2 text-ink-gray-8'
+                  : 'border-[#E5ECEA] bg-white text-[#6C7B7B]'
               "
               @click="draft.lodging_required = !draft.lodging_required"
             >
@@ -326,21 +326,21 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         </div>
 
         <!-- Hotel / Lodging details -->
-        <div v-if="draft.lodging_required" class="space-y-3 rounded-[16px] bg-[#F5F8F7] p-3.5">
+        <div v-if="draft.lodging_required" class="space-y-3 rounded-[16px] bg-white p-3.5">
           <div>
-            <label class="text-[12px] font-medium text-[#6C7B7B]">
+            <label class="text-xs font-medium text-[#1D2C2C]">
               Preferred area / hotel
             </label>
             <input
               v-model="draft.preferred_area_for_lodging"
               type="text"
               placeholder="Near station / city center"
-              class="mt-1 h-11 w-full rounded-[10px] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+              class="mt-1 h-10 w-full rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
             />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="text-[12px] font-medium text-[#6C7B7B]">Check-in</label>
+              <label class="text-xs font-medium text-[#1D2C2C]">Check-in</label>
               <AppDatePicker
                 v-model="draft.check_in_date"
                 class="mt-1"
@@ -348,7 +348,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
               />
             </div>
             <div>
-              <label class="text-[12px] font-medium text-[#6C7B7B]">Check-out</label>
+              <label class="text-xs font-medium text-[#1D2C2C]">Check-out</label>
               <AppDatePicker
                 v-model="draft.check_out_date"
                 class="mt-1"
@@ -362,14 +362,14 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
         <!-- Notes -->
         <div>
           <div class="flex items-center justify-between">
-            <label class="text-[13px] font-medium text-[#6C7B7B]">Notes</label>
+            <label class="text-sm font-medium text-[#1D2C2C]">Notes</label>
             <span class="text-[11px] text-[#6C7B7B]">Optional</span>
           </div>
           <textarea
             v-model="draft.other_details"
             rows="3"
             placeholder="Pickup point, timing or travel preference"
-            class="mt-1.5 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 py-3 text-[14px] text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none focus:ring-1 focus:ring-[#478384]"
+            class="mt-1.5 w-full rounded-lg border border-[#E5ECEA] bg-white px-3 py-2.5 text-sm text-[#1D2C2C] placeholder:text-[#7C8A8A] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
           />
         </div>
 
@@ -385,7 +385,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
       <footer class="shrink-0 border-t border-[#E5ECEA] bg-white px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-4">
         <button
           type="button"
-          class="h-12 w-full rounded-[12px] bg-[#3B7374] text-[16px] font-semibold text-white transition active:scale-[0.99]"
+          class="h-10 w-full rounded-lg bg-ink-gray-9 text-sm font-semibold text-white transition active:scale-[0.99]"
           @click="submitJourney"
         >
           Save journey

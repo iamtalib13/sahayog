@@ -24,7 +24,7 @@ const emit = defineEmits<{
       'app-date-picker w-full',
       triggerVariant === 'mobile' ? 'app-date-picker-mobile' : 'app-date-picker-compact',
     ]"
-    :modelValue="modelValue || ''"
+    :modelValue="modelValue || undefined"
     :min="min || undefined"
     :max="max || undefined"
     :placeholder="placeholder"
@@ -61,16 +61,17 @@ const emit = defineEmits<{
   color: #1D2C2C;
 }
 .app-date-picker-mobile input {
-  height: 3rem;
+  height: 2.5rem;
   width: 100%;
-  border-radius: 12px;
-  border: 1px solid #e5ecea;
-  background-color: #f5f8f7;
+  border-radius: 0.5rem;
+  border: 1px solid #E5ECEA;
+  background-color: #fff;
   padding-top: 0;
   padding-bottom: 0;
-  padding-left: 14px;
-  padding-right: 32px;
-  color: #1d2c2c;
+  padding-left: 0.75rem;
+  padding-right: 2rem;
+  color: #1D2C2C;
+  font-size: 0.875rem;
   line-height: 20px;
 }
 .app-date-picker-mobile input::placeholder,
@@ -82,13 +83,13 @@ const emit = defineEmits<{
   border-color: #C7D2D0;
 }
 .app-date-picker input:focus {
-  border-color: #478384;
+  border-color: #D8E2E1;
   outline: none;
-  box-shadow: 0 0 0 1px #478384;
+  box-shadow: 0 0 0 1px #D8E2E1;
 }
 .app-date-picker-compact input:focus {
-  border-color: #3B7374;
-  box-shadow: 0 0 0 1px #3B7374;
+  border-color: #D8E2E1;
+  box-shadow: 0 0 0 1px #D8E2E1;
 }
 
 /* Keep the calendar popover inside the viewport on narrow screens. */

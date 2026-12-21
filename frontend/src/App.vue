@@ -34,7 +34,10 @@ onMounted(() => loadTravel())
         >
           Could not load travel requests. {{ travelStore.error }}
         </div>
-        <main class="min-w-0 flex-1" :class="showBottomTabs ? 'pb-20 md:pb-0' : ''">
+        <main
+          class="min-w-0 flex-1"
+          :class="showBottomTabs ? 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0' : ''"
+        >
           <RouterView />
         </main>
       </div>

@@ -96,7 +96,7 @@ const headClass =
         <tr
           v-for="row in rows"
           :key="row.name"
-          class="h-[56px] border-b border-[#E5ECEA] last:border-b-0"
+          class="h-[56px] border-b border-[#E5ECEA] transition-colors last:border-b-0 hover:bg-[#F7FAF9]"
         >
           <td class="whitespace-nowrap px-3 py-2 sm:px-[22px] sm:py-3">
             <span class="text-[12px] font-medium leading-[15px] text-[#3B7374]">

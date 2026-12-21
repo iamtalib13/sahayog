@@ -2,7 +2,9 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toTitleCase } from '../lib/format'
-import { PENDING_STATES, travelStore } from '../lib/travel'
+import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
+import { mobileCalendarEmployeeActive, mobileCalendarEmployeeOpen, mobileCalendarStatusActive, mobileCalendarStatusOpen } from '../lib/calendarUi'
+import { travelStore } from '../lib/travel'
 
 defineEmits<{ toggleNav: [] }>()
 
@@ -29,6 +31,8 @@ const isFormRoute = computed(
 )
 
 const isCalendarRoute = computed(() => route.path === '/calendar')
+const isRequestsRoute = computed(() => route.path === '/requests')
+const isHomeRoute = computed(() => route.path === '/')
 
 const mobileTitle = computed(() => {
   if (route.path === '/requests') return 'Requests'
@@ -37,17 +41,11 @@ const mobileTitle = computed(() => {
   return 'Travel'
 })
 
-const hasPending = computed(() =>
-  travelStore.requests.some((row) =>
-    PENDING_STATES.includes(row.workflow_state || ''),
-  ),
-)
-
 function goBack() {
   if (window.history.length > 1) {
     router.back()
   } else {
-    router.push('/requests')
+    window.location.href = '/app/sahayog-home'
   }
 }
 </script>
@@ -60,7 +58,7 @@ function goBack() {
   >
     <div class="flex min-w-0 items-center gap-2">
       <button
-        v-if="isCalendarRoute"
+        v-if="!isHomeRoute"
         type="button"
         class="-ml-2 flex h-10 w-10 items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
         aria-label="Go back"
@@ -83,7 +81,86 @@ function goBack() {
       </h1>
     </div>
 
-    <div class="flex items-center gap-1">
+    <div v-if="isRequestsRoute" class="flex items-center gap-1">
+      <button
+        type="button"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        :class="mobileRequestsSearchOpen ? 'bg-surface-gray-2' : 'bg-white'"
+        aria-label="Search requests"
+        @click="mobileRequestsSearchOpen = !mobileRequestsSearchOpen; if (mobileRequestsSearchOpen) mobileRequestsFilterOpen = false"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="relative flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        :class="mobileRequestsFilterOpen ? 'bg-surface-gray-2' : 'bg-white'"
+        aria-label="Filter requests"
+        @click="mobileRequestsFilterOpen = !mobileRequestsFilterOpen; if (mobileRequestsFilterOpen) mobileRequestsSearchOpen = false"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M4 5h16M7 12h10M10 19h4" />
+        </svg>
+        <span
+          v-if="mobileRequestsFilterCount > 0"
+          class="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#1D4ED8] px-1 text-[10px] font-semibold leading-none text-white"
+        >
+          {{ mobileRequestsFilterCount }}
+        </span>
+      </button>
+    </div>
+
+    <div v-else-if="isCalendarRoute" class="flex items-center gap-1">
+      <button
+        type="button"
+        class="relative flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        :class="mobileCalendarEmployeeOpen ? 'bg-surface-gray-2' : 'bg-white'"
+        aria-label="Filter by employee"
+        @click="mobileCalendarEmployeeOpen = !mobileCalendarEmployeeOpen; if (mobileCalendarEmployeeOpen) mobileCalendarStatusOpen = false"
+      >
+        <svg viewBox="0 0 24 24" class="h-[22px] w-[22px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        <span v-if="mobileCalendarEmployeeActive" class="absolute right-[10px] top-[10px] h-[7px] w-[7px] rounded-full bg-[#1D4ED8]" />
+      </button>
+
+      <button
+        type="button"
+        class="relative flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        :class="mobileCalendarStatusOpen ? 'bg-surface-gray-2' : 'bg-white'"
+        aria-label="Filter by status"
+        @click="mobileCalendarStatusOpen = !mobileCalendarStatusOpen; if (mobileCalendarStatusOpen) mobileCalendarEmployeeOpen = false"
+      >
+        <svg viewBox="0 0 24 24" class="h-[22px] w-[22px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h16M7 12h10M10 19h4" />
+        </svg>
+        <span v-if="mobileCalendarStatusActive" class="absolute right-[10px] top-[10px] h-[7px] w-[7px] rounded-full bg-[#1D4ED8]" />
+      </button>
+    </div>
+
+    <div v-else class="flex items-center gap-1">
       <RouterLink
         to="/calendar"
         class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
@@ -103,10 +180,10 @@ function goBack() {
         </svg>
       </RouterLink>
 
-      <RouterLink
-        to="/requests?scope=team"
-        class="relative flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
-        aria-label="Notifications"
+      <a
+        href="/app/sahayog-home"
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-white text-[#1D2C2C] active:bg-[#F5F8F7]"
+        aria-label="Sahayog home"
       >
         <svg
           viewBox="0 0 24 24"
@@ -117,14 +194,11 @@ function goBack() {
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z" />
-          <path d="M9.5 19a2.5 2.5 0 0 0 5 0" />
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M9 21v-6h6v6" />
         </svg>
-        <span
-          v-if="hasPending"
-          class="absolute right-[11px] top-[9px] h-[6px] w-[6px] rounded-full bg-[#478384]"
-        />
-      </RouterLink>
+      </a>
     </div>
   </header>
 

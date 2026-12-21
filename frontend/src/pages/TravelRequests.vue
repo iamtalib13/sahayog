@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Badge, Button, TabButtons, toast } from 'frappe-ui'
 import AppSelect from '../components/AppSelect.vue'
 import EmptyState from '../components/EmptyState.vue'
-import FilterSheet from '../components/FilterSheet.vue'
 import MobileRequestRow from '../components/MobileRequestRow.vue'
 import RequestDetailsModal from '../components/RequestDetailsModal.vue'
 import RequestsTable from '../components/RequestsTable.vue'
+import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsSearchOpen } from '../lib/requestsUi'
 import { addDays, parseDate, toISODate, today } from '../lib/format'
 import {
   ALL_STATES,
@@ -20,6 +20,7 @@ import {
   PENDING_STATES,
   refreshTravel,
   REQUEST_TABS,
+  STATES,
   stateLabel,
   travelStore,
   upcomingRows,
@@ -27,6 +28,12 @@ import {
 } from '../lib/travel'
 
 onMounted(() => loadTravel())
+
+onUnmounted(() => {
+  mobileRequestsSearchOpen.value = false
+  mobileRequestsFilterOpen.value = false
+  mobileRequestsFilterCount.value = 0
+})
 
 const PAGE_SIZE = 6
 
@@ -56,6 +63,80 @@ const dateFilter = ref(
 )
 const statusFilter = ref('all')
 
+// Mobile filter (compact popover) — multi-select status groups + optional date range.
+type MobileStatusKey = 'draft' | 'pending' | 'approved' | 'rejected'
+const MOBILE_STATUS_GROUPS: Array<{
+  key: MobileStatusKey
+  label: string
+  states: string[]
+}> = [
+  { key: 'draft', label: 'Draft', states: [STATES.draft] },
+  { key: 'pending', label: 'Pending', states: PENDING_STATES },
+  { key: 'approved', label: 'Approved', states: [STATES.approved] },
+  { key: 'rejected', label: 'Rejected', states: [STATES.rejected] },
+]
+
+const mobileStatuses = ref<MobileStatusKey[]>([])
+const mobileDateFrom = ref('')
+const mobileDateTo = ref('')
+const draftMobileStatuses = ref<MobileStatusKey[]>([])
+const draftMobileDateFrom = ref('')
+const draftMobileDateTo = ref('')
+const showMobileMoreFilters = ref(false)
+
+watch(mobileRequestsFilterOpen, (open) => {
+  if (open) {
+    draftMobileStatuses.value = [...mobileStatuses.value]
+    draftMobileDateFrom.value = mobileDateFrom.value
+    draftMobileDateTo.value = mobileDateTo.value
+    showMobileMoreFilters.value = !!(mobileDateFrom.value || mobileDateTo.value)
+    mobileRequestsSearchOpen.value = false
+  }
+})
+
+watch(mobileRequestsSearchOpen, (open) => {
+  if (open) mobileRequestsFilterOpen.value = false
+})
+
+function toggleDraftMobileStatus(key: MobileStatusKey) {
+  if (draftMobileStatuses.value.includes(key)) {
+    draftMobileStatuses.value = draftMobileStatuses.value.filter((v) => v !== key)
+  } else {
+    draftMobileStatuses.value = [...draftMobileStatuses.value, key]
+  }
+}
+
+function clearDraftMobileStatuses() {
+  draftMobileStatuses.value = []
+}
+
+function resetMobileFilters() {
+  draftMobileStatuses.value = []
+  draftMobileDateFrom.value = ''
+  draftMobileDateTo.value = ''
+}
+
+function applyMobileFilters() {
+  mobileStatuses.value = [...draftMobileStatuses.value]
+  mobileDateFrom.value = draftMobileDateFrom.value
+  mobileDateTo.value = draftMobileDateTo.value
+  mobileRequestsFilterOpen.value = false
+}
+
+const mobileActiveFilterCount = computed(() => {
+  let count = mobileStatuses.value.length
+  if (mobileDateFrom.value || mobileDateTo.value) count += 1
+  return count
+})
+
+watch(
+  mobileActiveFilterCount,
+  (value) => {
+    mobileRequestsFilterCount.value = value
+  },
+  { immediate: true },
+)
+
 const dateFilterOptions = [
   { label: 'All dates', value: 'all' },
   { label: 'Upcoming (30 days)', value: 'upcoming' },
@@ -68,9 +149,6 @@ const statusFilterOptions = [
   { label: 'All statuses', value: 'all' },
   ...ALL_STATES.map((state) => ({ label: stateLabel(state), value: state })),
 ]
-const customFromDate = ref('')
-const customToDate = ref('')
-const filterSheetOpen = ref(false)
 const scopeTab = ref<'my' | 'team'>(
   queryText('scope') === 'team' ? 'team' : 'my',
 )
@@ -120,12 +198,6 @@ function inDateRange(row: TravelRequestRow): boolean {
   }
   if (dateFilter.value === 'this-year') {
     return departure.getFullYear() === now.getFullYear()
-  }
-  if (dateFilter.value === 'custom') {
-    const depISO = toISODate(departure)
-    if (customFromDate.value && depISO < customFromDate.value) return false
-    if (customToDate.value && depISO > customToDate.value) return false
-    return true
   }
   return true
 }
@@ -234,11 +306,64 @@ function isOwnRow(row: TravelRequestRow): boolean {
   return empId ? row.employee === empId : row.owner === userId
 }
 
-const mobileFilteredRows = computed(() =>
-  filtered.value.filter((row) =>
-    scopeTab.value === 'my' ? isOwnRow(row) : !isOwnRow(row),
-  ),
+function matchesMobileDateRange(row: TravelRequestRow): boolean {
+  if (!mobileDateFrom.value && !mobileDateTo.value) return true
+  const departure = parseDate(row.departure_date)
+  if (!departure) return false
+  const depISO = toISODate(departure)
+  if (mobileDateFrom.value && depISO < mobileDateFrom.value) return false
+  if (mobileDateTo.value && depISO > mobileDateTo.value) return false
+  return true
+}
+
+function matchesMobileSearch(row: TravelRequestRow): boolean {
+  const query = search.value.trim().toLowerCase()
+  if (!query) return true
+  const legCities = (row.itinerary || []).flatMap((leg) => [
+    leg.travel_from,
+    leg.travel_to,
+    leg.preferred_area_for_lodging,
+  ])
+  const haystack = [
+    row.name,
+    row.employee_name,
+    row.from_city,
+    row.to_city,
+    row.purpose_of_travel,
+    ...legCities,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+  return haystack.includes(query)
+}
+
+const mobileBaseRows = computed(() =>
+  rows.value
+    .filter((row) => (scopeTab.value === 'my' ? isOwnRow(row) : !isOwnRow(row)))
+    .filter(matchesMobileSearch)
+    .filter(matchesMobileDateRange),
 )
+
+const mobileStatusCounts = computed(() => {
+  const counts: Record<string, number> = { all: mobileBaseRows.value.length }
+  for (const group of MOBILE_STATUS_GROUPS) {
+    counts[group.key] = mobileBaseRows.value.filter((row) =>
+      group.states.includes(row.workflow_state || ''),
+    ).length
+  }
+  return counts
+})
+
+const mobileFilteredRows = computed(() => {
+  if (!mobileStatuses.value.length) return mobileBaseRows.value
+  const allowed = new Set(
+    MOBILE_STATUS_GROUPS.filter((g) => mobileStatuses.value.includes(g.key)).flatMap(
+      (g) => g.states,
+    ),
+  )
+  return mobileBaseRows.value.filter((row) => allowed.has(row.workflow_state || ''))
+})
 
 const teamPendingCount = computed(
   () =>
@@ -246,22 +371,6 @@ const teamPendingCount = computed(
       (row) => !isOwnRow(row) && PENDING_STATES.includes(row.workflow_state || ''),
     ).length,
 )
-
-const activeFilterLabel = computed(() =>
-  statusFilter.value === 'all' ? 'All statuses' : stateLabel(statusFilter.value),
-)
-
-function applySheetFilters(payload: {
-  statusFilter: string
-  dateFilter: string
-  fromDate: string
-  toDate: string
-}) {
-  statusFilter.value = payload.statusFilter
-  dateFilter.value = payload.dateFilter
-  customFromDate.value = payload.fromDate
-  customToDate.value = payload.toDate
-}
 
 function rowActions(row: TravelRequestRow) {
   return getAvailableTravelActions(
@@ -315,13 +424,13 @@ function previousPage() {
   <!-- Mobile: flat frappe-ui list -->
   <div class="flex flex-col bg-white pb-24 md:hidden">
     <!-- Scope Tabs (My Request | Team Request) -->
-    <div class="px-5 pt-1">
-      <TabButtons v-model="scopeTab" fluid :options="scopeOptions" />
+    <div class="scope-tabs px-5 pt-1">
+      <TabButtons v-model="scopeTab" fluid size="md" :options="scopeOptions" />
     </div>
 
-    <!-- Search + Filter Row -->
-    <div class="mt-3 flex items-center gap-2 px-5">
-      <div class="relative flex-1">
+    <!-- Search (toggled from header icon) -->
+    <div v-if="mobileRequestsSearchOpen" class="px-5 pt-3">
+      <div class="relative">
         <svg
           viewBox="0 0 20 20"
           class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-gray-5"
@@ -337,47 +446,164 @@ function previousPage() {
           v-model="search"
           type="search"
           :placeholder="scopeTab === 'team' ? 'Search team requests' : 'Search requests'"
-          class="h-10 w-full rounded-4 bg-surface-gray-2 pl-9 pr-3 text-base text-ink-gray-8 placeholder:text-ink-gray-4 focus:bg-surface-base focus:outline-none focus:ring-2 focus:ring-outline-gray-3"
+          class="h-10 w-full rounded-4 bg-surface-gray-2 pl-9 pr-9 text-base text-ink-gray-8 placeholder:text-ink-gray-4 focus:bg-surface-base focus:outline-none focus:ring-2 focus:ring-outline-gray-3"
         />
+        <button
+          v-if="search"
+          type="button"
+          class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-gray-5 active:bg-surface-gray-3"
+          aria-label="Clear search"
+          @click="search = ''"
+        >
+          <svg viewBox="0 0 20 20" class="size-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <path d="m5 5 10 10M15 5 5 15" />
+          </svg>
+        </button>
       </div>
+    </div>
 
-      <button
-        type="button"
-        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-4 bg-surface-gray-2 px-3 text-sm font-medium text-ink-gray-7 active:bg-surface-gray-3"
-        @click="filterSheetOpen = true"
+    <!-- Filter popover (toggled from header icon) -->
+    <div v-if="mobileRequestsFilterOpen" class="px-5 pt-3">
+      <div
+        class="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm"
+        style="font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;"
       >
-        <svg
-          viewBox="0 0 24 24"
-          class="size-4 shrink-0 text-ink-gray-5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <line x1="21" y1="4" x2="14" y2="4" />
-          <line x1="10" y1="4" x2="3" y2="4" />
-          <line x1="21" y1="12" x2="12" y2="12" />
-          <line x1="8" y1="12" x2="3" y2="12" />
-          <line x1="21" y1="20" x2="16" y2="20" />
-          <line x1="12" y1="20" x2="3" y2="20" />
-          <line x1="14" y1="2" x2="14" y2="6" />
-          <line x1="8" y1="10" x2="8" y2="14" />
-          <line x1="16" y1="18" x2="16" y2="22" />
-        </svg>
-        <span class="max-w-[84px] truncate">{{ activeFilterLabel }}</span>
-        <svg
-          viewBox="0 0 16 16"
-          class="size-4 shrink-0 text-ink-gray-5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="m4 6 4 4 4-4" />
-        </svg>
-      </button>
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[13px] font-semibold text-[#111827]">Filters</p>
+            <p class="mt-0.5 text-[11px] text-[#6B7280]">Refine your request list</p>
+          </div>
+          <button
+            type="button"
+            class="text-[12px] font-medium text-[#6B7280] active:text-[#111827]"
+            @click="resetMobileFilters"
+          >
+            Reset
+          </button>
+        </div>
+
+        <div class="mt-4">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+            Status
+          </p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition"
+              :class="
+                draftMobileStatuses.length === 0
+                  ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                  : 'border-[#E5E7EB] bg-[#F3F4F6] text-[#374151]'
+              "
+              @click="clearDraftMobileStatuses"
+            >
+              <span>All</span>
+              <span
+                class="rounded-full px-1.5 py-0.5 text-[10px] leading-none"
+                :class="
+                  draftMobileStatuses.length === 0
+                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                    : 'bg-white text-[#6B7280]'
+                "
+              >
+                {{ mobileStatusCounts.all ?? 0 }}
+              </span>
+            </button>
+
+            <button
+              v-for="group in MOBILE_STATUS_GROUPS"
+              :key="group.key"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition"
+              :class="
+                draftMobileStatuses.includes(group.key)
+                  ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                  : 'border-[#E5E7EB] bg-[#F3F4F6] text-[#374151]'
+              "
+              @click="toggleDraftMobileStatus(group.key)"
+            >
+              <span>{{ group.label }}</span>
+              <span
+                class="rounded-full px-1.5 py-0.5 text-[10px] leading-none"
+                :class="
+                  draftMobileStatuses.includes(group.key)
+                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                    : 'bg-white text-[#6B7280]'
+                "
+              >
+                {{ mobileStatusCounts[group.key] ?? 0 }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 border-t border-[#E5E7EB] pt-3">
+          <button
+            type="button"
+            class="flex w-full items-center justify-between gap-2 text-left"
+            @click="showMobileMoreFilters = !showMobileMoreFilters"
+          >
+            <span class="text-[12px] font-medium text-[#374151]">More filters</span>
+            <span class="flex items-center gap-2">
+              <span
+                v-if="draftMobileDateFrom || draftMobileDateTo"
+                class="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-medium text-[#1D4ED8]"
+              >
+                Date range
+              </span>
+              <svg
+                viewBox="0 0 16 16"
+                class="h-4 w-4 text-[#6B7280] transition-transform"
+                :class="showMobileMoreFilters ? 'rotate-180' : ''"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </span>
+          </button>
+
+          <div v-if="showMobileMoreFilters" class="mt-3 grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[11px] font-medium text-[#6B7280]">From</span>
+              <input
+                v-model="draftMobileDateFrom"
+                type="date"
+                class="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] px-3 text-[12px] text-[#111827] outline-none focus:border-[#1D4ED8] focus:bg-white"
+              />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-medium text-[#6B7280]">To</span>
+              <input
+                v-model="draftMobileDateTo"
+                type="date"
+                :min="draftMobileDateFrom || undefined"
+                class="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] px-3 text-[12px] text-[#111827] outline-none focus:border-[#1D4ED8] focus:bg-white"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="mt-4 flex items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white px-4 text-[13px] font-medium text-[#374151] active:bg-[#F3F4F6]"
+            @click="mobileRequestsFilterOpen = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-10 flex-1 items-center justify-center rounded-lg bg-[#1D4ED8] px-4 text-[13px] font-semibold text-white active:bg-[#1E40AF]"
+            @click="applyMobileFilters"
+          >
+            Apply
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- List summary + primary action -->
@@ -430,15 +656,6 @@ function previousPage() {
             : 'No travel requests yet.'
       }}
     </p>
-
-    <FilterSheet
-      v-model:open="filterSheetOpen"
-      :status-filter="statusFilter"
-      :date-filter="dateFilter"
-      :from-date="customFromDate"
-      :to-date="customToDate"
-      @apply="applySheetFilters"
-    />
   </div>
 
   <!-- Desktop / Tablet: existing requests view (compact low-scroll spacing) -->
@@ -475,7 +692,7 @@ function previousPage() {
             class="relative flex items-center gap-2 pb-3 pt-5 text-[12px] leading-[15px]"
             :class="
               activeTab === tab.key
-                ? 'font-semibold text-[#3B7374]'
+                ? 'font-semibold text-[#1D2C2C]'
                 : 'font-medium text-[#6C7B7B] hover:text-[#1D2C2C]'
             "
             @click="activeTab = tab.key"
@@ -485,7 +702,7 @@ function previousPage() {
               class="inline-flex h-[23px] min-w-[27px] items-center justify-center rounded-[5px] px-1.5 text-[10px] font-medium leading-[12px]"
               :class="
                 activeTab === tab.key
-                  ? 'bg-[#EAF2F1] text-[#3B7374]'
+                  ? 'bg-surface-gray-2 text-ink-gray-8'
                   : 'bg-[#EFF3F2] text-[#6C7B7B]'
               "
             >
@@ -493,7 +710,7 @@ function previousPage() {
             </span>
             <span
               v-if="activeTab === tab.key"
-              class="absolute inset-x-0 -bottom-px h-[3px] rounded-[1px] bg-[#3B7374]"
+              class="absolute inset-x-0 -bottom-px h-[3px] rounded-[1px] bg-ink-gray-8"
             />
           </button>
         </div>
@@ -522,7 +739,7 @@ function previousPage() {
             v-model="search"
             type="search"
             placeholder="Search by request ID, employee or route"
-            class="h-11 w-full rounded-[6px] border border-[#E5ECEA] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#3B7374] focus:outline-none sm:h-[38px]"
+            class="h-11 w-full rounded-[6px] border border-[#E5ECEA] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#D8E2E1] focus:outline-none sm:h-[38px]"
           />
         </div>
 

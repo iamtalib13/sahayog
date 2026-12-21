@@ -71,7 +71,7 @@ const isEdit = computed(() => !!editingName.value)
 const editable = ref(true)
 
 const compactInput =
-  'h-9 w-full rounded-[6px] border border-[#E5ECEA] bg-white px-2.5 text-[12px] leading-[15px] text-[#1D2C2C] placeholder:text-[#8A9797] focus:border-[#3B7374] focus:outline-none'
+  'h-9 w-full rounded-[6px] border border-[#E5ECEA] bg-white px-2.5 text-[12px] leading-[15px] text-[#1D2C2C] placeholder:text-[#8A9797] focus:border-[#D8E2E1] focus:outline-none'
 
 const form = reactive({
   travel_type: 'Domestic',
@@ -207,7 +207,8 @@ function addLeg() {
   legs.value.push(
     makeLeg({
       travel_from: prev?.travel_to?.trim() || '',
-      departure_date: prev?.arrival_date || prev?.departure_date || '',
+      departure_date: '',
+      arrival_date: '',
     }),
   )
 }
@@ -384,11 +385,11 @@ function cancel() {
   <!-- Mobile: Figma Screen 4 (New travel request) + Screen 5 (Add journey sheet) -->
   <div class="flex min-h-screen flex-col bg-white pb-32 md:hidden">
     <!-- Mobile Figma Header -->
-    <header class="sticky top-0 z-20 flex h-14 items-center justify-between bg-white px-3">
+    <header class="sticky top-0 z-20 flex items-center bg-white px-3 pb-2 pt-4">
       <div class="flex items-center gap-1">
         <button
           type="button"
-          class="flex h-11 w-11 items-center justify-center rounded-full text-[#1D2C2C] active:bg-[#F5F8F7]"
+          class="flex h-11 w-11 items-center justify-center rounded-full text-[#1D2C2C] active:bg-white"
           aria-label="Back to requests"
           @click="cancel"
         >
@@ -404,14 +405,10 @@ function cancel() {
             <path d="m15 18-6-6 6-6" />
           </svg>
         </button>
-        <h1 class="text-[24px] font-semibold leading-[29px] text-[#1D2C2C]">
-          {{ isEdit ? 'Edit request' : 'New request' }}
+        <h1 class="text-[22px] font-semibold leading-[28px] text-[#1D2C2C]">
+          {{ isEdit ? 'Edit Request' : 'New Request' }}
         </h1>
       </div>
-
-      <span class="mr-2 rounded-[8px] bg-[#EFF3F2] px-3.5 py-1.5 text-[12px] font-medium text-[#6C7B7B]">
-        Draft
-      </span>
     </header>
 
     <div class="space-y-5 px-5 pt-2">
@@ -429,7 +426,7 @@ function cancel() {
       <!-- Request details -->
       <section class="space-y-4">
         <div>
-          <label class="text-[13px] font-medium text-[#6C7B7B]">Travel purpose</label>
+          <label class="text-sm font-medium text-[#1D2C2C]">Travel purpose</label>
           <AppSelect
             v-model="form.purpose_of_travel"
             class="mt-1.5"
@@ -439,49 +436,34 @@ function cancel() {
           />
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-[13px] font-medium text-[#6C7B7B]">Travel type</label>
-            <AppSelect
-              v-model="form.travel_type"
-              class="mt-1.5"
-              trigger-variant="mobile"
-              :options="TRAVEL_TYPES"
-              placeholder="Travel type"
-            />
-          </div>
-
-          <div>
-            <label class="text-[13px] font-medium text-[#6C7B7B]">Notes</label>
-            <input
-              v-model="form.description"
-              type="text"
-              placeholder="Optional"
-              class="mt-1.5 h-12 w-full rounded-[12px] bg-[#F5F8F7] px-3.5 text-[14px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#478384]"
-            />
-          </div>
+        <div>
+          <label class="text-sm font-medium text-[#1D2C2C]">Travel type</label>
+          <AppSelect
+            v-model="form.travel_type"
+            class="mt-1.5"
+            trigger-variant="mobile"
+            :options="TRAVEL_TYPES"
+            placeholder="Travel type"
+          />
         </div>
       </section>
 
       <!-- Your journey -->
       <section>
         <div class="flex items-center justify-between">
-          <h2 class="text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
+          <h2 class="text-base font-semibold text-[#1D2C2C]">
             Your journey
           </h2>
-          <span class="rounded-[13px] bg-[#EAF2F1] px-[11px] py-[5px] text-[12px] font-semibold text-[#356C6D]">
+          <span class="rounded-full bg-surface-gray-2 px-2.5 py-0.5 text-xs font-semibold text-ink-gray-7">
             {{ legs.length }}
           </span>
         </div>
-        <p class="mt-1.5 text-[13px] leading-4 text-[#6C7B7B]">
-          Add each stop and choose how you’ll travel.
-        </p>
 
-        <div class="mt-3.5 space-y-3">
+        <div class="mt-3 space-y-2.5">
           <div
             v-for="(leg, index) in legs"
             :key="leg.id"
-            class="rounded-[16px] bg-[#F5F8F7] p-4"
+            class="rounded-xl border border-[#E5ECEA] bg-white p-3"
           >
             <div class="flex items-center justify-between">
               <span class="text-[10px] font-semibold uppercase tracking-wide text-[#6C7B7B]">
@@ -523,11 +505,11 @@ function cancel() {
               class="mt-1.5 block w-full text-left"
               @click="openMobileJourneyEditor(index)"
             >
-              <div class="flex items-center gap-2.5 text-[17px] font-semibold text-[#1D2C2C]">
+              <div class="flex items-center gap-2 text-[15px] font-semibold text-[#1D2C2C]">
                 <span class="truncate">{{ leg.travel_from || 'From city' }}</span>
                 <svg
                   viewBox="0 0 20 20"
-                  class="h-[18px] w-[18px] shrink-0 text-[#478384]"
+                  class="h-4 w-4 shrink-0 text-[#6C7B7B]"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="1.8"
@@ -539,8 +521,8 @@ function cancel() {
                 <span class="truncate">{{ leg.travel_to || 'To city' }}</span>
               </div>
 
-              <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[13px]">
-                <span class="font-medium text-[#356C6D]">
+              <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="font-medium text-ink-gray-7">
                   {{ leg.mode_of_travel || 'Select mode' }}
                 </span>
                 <span class="text-[#6C7B7B]">·</span>
@@ -565,7 +547,7 @@ function cancel() {
 
           <button
             type="button"
-            class="flex h-[46px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-[#356C6D] active:bg-[#F5F8F7]"
+            class="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#E5ECEA] bg-white text-sm font-semibold text-ink-gray-7 active:bg-surface-gray-2"
             @click="addMobileJourney"
           >
             <span class="text-[18px] leading-none">+</span>
@@ -576,7 +558,7 @@ function cancel() {
 
       <!-- Advance & Deviation Toggles -->
       <section class="space-y-2.5">
-        <div class="rounded-[12px] bg-[#F5F8F7] p-3.5">
+        <div class="rounded-[12px] border border-[#E5ECEA] bg-white p-3.5">
           <div class="flex items-center justify-between text-[13px] font-medium text-[#1D2C2C]">
             <span>Travel advance required</span>
             <Checkbox v-model="form.advance_required" />
@@ -587,18 +569,18 @@ function cancel() {
               type="number"
               min="0"
               placeholder="Amount *"
-              class="h-11 rounded-[10px] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
+              class="h-10 rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] focus:outline-none"
             />
             <input
               v-model="form.advance_justification"
               type="text"
               placeholder="Justification *"
-              class="h-11 rounded-[10px] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
+              class="h-10 rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] focus:outline-none"
             />
           </div>
         </div>
 
-        <div class="rounded-[12px] bg-[#F5F8F7] p-3.5">
+        <div class="rounded-[12px] border border-[#E5ECEA] bg-white p-3.5">
           <div class="flex items-center justify-between text-[13px] font-medium text-[#1D2C2C]">
             <span>Policy deviation requested</span>
             <Checkbox v-model="form.deviation_requested" />
@@ -608,10 +590,21 @@ function cancel() {
               v-model="form.deviation_reason"
               type="text"
               placeholder="Deviation reason *"
-              class="h-11 w-full rounded-[10px] bg-white px-3 text-[14px] text-[#1D2C2C] focus:outline-none"
+              class="h-10 w-full rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] focus:outline-none"
             />
           </div>
         </div>
+      </section>
+
+      <!-- Notes -->
+      <section>
+        <label class="text-sm font-medium text-[#1D2C2C]">Notes</label>
+        <input
+          v-model="form.description"
+          type="text"
+          placeholder="Optional"
+          class="mt-1.5 h-10 w-full rounded-lg border border-[#E5ECEA] bg-white px-3 text-sm text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
+        />
       </section>
 
       <div
@@ -627,7 +620,7 @@ function cancel() {
       <div class="flex items-center gap-2.5">
         <button
           type="button"
-          class="h-12 w-[115px] shrink-0 rounded-[12px] border border-[#E5ECEA] bg-white text-[14px] font-semibold text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
+          class="h-10 w-[115px] shrink-0 rounded-lg border border-[#E5ECEA] bg-white text-sm font-semibold text-[#1D2C2C] active:bg-white disabled:opacity-50"
           :disabled="saving || !editable"
           @click="save(false)"
         >
@@ -635,14 +628,14 @@ function cancel() {
         </button>
         <button
           type="button"
-          class="h-12 flex-1 rounded-[12px] bg-[#3B7374] text-[16px] font-semibold text-white active:opacity-90 disabled:opacity-50"
+          class="h-10 flex-1 rounded-lg bg-ink-gray-9 text-sm font-semibold text-white active:opacity-90 disabled:opacity-50"
           :disabled="saving || !editable"
           @click="save(true)"
         >
           {{ saving && submitting ? 'Submitting...' : 'Submit request' }}
         </button>
       </div>
-      <p class="mt-2.5 text-center text-[12px] text-[#6C7B7B]">
+      <p class="mt-2.5 text-center text-xs text-[#6C7B7B]">
         {{ legs.length }} {{ legs.length === 1 ? 'journey' : 'journeys' }} ·
         {{ formatCurrency(totalEstimatedCost) }}
       </p>
@@ -751,14 +744,14 @@ function cancel() {
               <h2 class="text-[14px] font-semibold text-[#1D2C2C]">
                 Travel itinerary
               </h2>
-              <span class="rounded-full bg-[#EAF2F1] px-2 py-0.5 text-[10px] font-semibold text-[#3B7374]">
+              <span class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-[10px] font-semibold text-ink-gray-7">
                 {{ legs.length }} {{ legs.length === 1 ? 'leg' : 'legs' }}
               </span>
             </div>
 
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#3B7374] bg-[#EAF2F1] px-2.5 text-[11px] font-semibold text-[#3B7374] transition hover:bg-[#D7E9E8] active:scale-95"
+              class="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#D8E2E1] bg-surface-gray-2 px-2.5 text-[11px] font-semibold text-ink-gray-7 transition hover:bg-surface-gray-3 active:scale-95"
               @click="addLeg"
             >
               <span>+ Add travel leg</span>
@@ -775,7 +768,7 @@ function cancel() {
           <!-- Desktop Compact Single-Row Table per Leg -->
           <div class="mt-3 hidden space-y-2 md:block">
             <div
-              class="grid grid-cols-[24px_1.15fr_1.15fr_126px_126px_104px_92px_auto] items-center gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6C7B7B]"
+              class="grid grid-cols-[24px_minmax(0,1.15fr)_minmax(0,1.15fr)_126px_126px_104px_92px_136px] items-center gap-2 px-[9px] text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6C7B7B]"
             >
               <span>#</span>
               <span>Travel from *</span>
@@ -793,7 +786,7 @@ function cancel() {
               class="rounded-[7px] border border-[#E5ECEA] bg-[#F7FAF9] p-2"
             >
               <div
-                class="grid grid-cols-[24px_1.15fr_1.15fr_126px_126px_104px_92px_auto] items-center gap-2"
+                class="grid grid-cols-[24px_minmax(0,1.15fr)_minmax(0,1.15fr)_126px_126px_104px_92px_136px] items-center gap-2"
               >
                 <span class="text-center text-[11px] font-semibold text-[#6C7B7B]">
                   {{ index + 1 }}
@@ -836,7 +829,7 @@ function cancel() {
                     class="inline-flex h-8 items-center gap-1 rounded-[6px] border px-2 text-[11px] font-medium transition"
                     :class="
                       leg.lodging_required
-                        ? 'border-[#3B7374] bg-[#EAF2F1] text-[#3B7374]'
+                        ? 'border-ink-gray-8 bg-surface-gray-2 text-ink-gray-8'
                         : 'border-[#E5ECEA] bg-white text-[#6C7B7B] hover:text-[#1D2C2C]'
                     "
                     title="Toggle hotel / lodging details"
@@ -849,7 +842,7 @@ function cancel() {
                     class="inline-flex h-8 items-center rounded-[6px] border px-2 text-[11px] font-medium transition"
                     :class="
                       leg.showNotes || leg.other_details
-                        ? 'border-[#3B7374] bg-[#EAF2F1] text-[#3B7374]'
+                        ? 'border-ink-gray-8 bg-surface-gray-2 text-ink-gray-8'
                         : 'border-[#E5ECEA] bg-white text-[#6C7B7B] hover:text-[#1D2C2C]'
                     "
                     title="Add leg notes"
@@ -1011,7 +1004,7 @@ function cancel() {
                   <input
                     v-model="leg.lodging_required"
                     type="checkbox"
-                    class="h-4 w-4 rounded border-gray-300 text-[#3B7374] focus:ring-[#3B7374]"
+                    class="h-4 w-4 rounded border-gray-300 text-ink-gray-7 focus:ring-ink-gray-4"
                   />
                   Hotel / Lodging required
                 </label>
@@ -1070,7 +1063,7 @@ function cancel() {
               <input
                 v-model="form.advance_required"
                 type="checkbox"
-                class="h-4 w-4 rounded border-[#E5ECEA] text-[#3B7374] focus:ring-[#3B7374]"
+                class="h-4 w-4 rounded border-[#E5ECEA] text-ink-gray-7 focus:ring-ink-gray-4"
               />
               Travel advance required
             </label>
@@ -1110,7 +1103,7 @@ function cancel() {
               <input
                 v-model="form.deviation_requested"
                 type="checkbox"
-                class="h-4 w-4 rounded border-[#E5ECEA] text-[#3B7374] focus:ring-[#3B7374]"
+                class="h-4 w-4 rounded border-[#E5ECEA] text-ink-gray-7 focus:ring-ink-gray-4"
               />
               Policy deviation requested
             </label>
@@ -1151,7 +1144,7 @@ function cancel() {
           <div class="flex items-center gap-2.5">
             <button
               type="button"
-              class="inline-flex h-8 items-center rounded-[6px] px-3 text-[12px] font-medium text-[#6C7B7B] hover:bg-[#F5F8F7] hover:text-[#1D2C2C]"
+              class="inline-flex h-8 items-center rounded-[6px] px-3 text-[12px] font-medium text-[#6C7B7B] hover:bg-white hover:text-[#1D2C2C]"
               @click="cancel"
             >
               Cancel

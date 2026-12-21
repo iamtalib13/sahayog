@@ -9,7 +9,7 @@ withDefaults(
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center px-6 py-12 text-center">
+  <div class="flex flex-col items-center justify-center px-6 py-8 text-center">
     <div
       class="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#EAF2F1] text-[#3B7374]"
     >
