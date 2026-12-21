@@ -148,7 +148,7 @@ const paddedNumber = () => String(props.legNumber).padStart(2, '0')
       </header>
 
       <!-- Scrollable Journey Form -->
-      <div class="flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-2">
+      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-2">
         <!-- Travel mode tiles -->
         <div>
           <label class="text-sm font-medium text-[#1D2C2C]">Travel mode</label>
