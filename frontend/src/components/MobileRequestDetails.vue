@@ -146,14 +146,14 @@ const banner = computed(() => {
   }
   if (awaitingMyApproval.value) {
     return {
-      tone: 'bg-[#EAF2F1]',
+      tone: 'bg-surface-gray-2',
       titleClass: 'text-[#5B6B6B]',
       title: 'Awaiting your decision',
       text: 'Review the itinerary before approving or rejecting.',
     }
   }
   return {
-    tone: 'bg-[#EAF2F1]',
+    tone: 'bg-surface-gray-2',
     titleClass: 'text-[#5B6B6B]',
     title: 'Request submitted',
     text: 'Your request is awaiting approval.',
@@ -358,7 +358,7 @@ async function confirmReject() {
     >
       <button
         type="button"
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#1D2C2C] active:bg-[#F5F8F7]"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#1D2C2C] active:bg-surface-gray-2"
         aria-label="Back"
         @click="$emit('close')"
       >
@@ -393,7 +393,7 @@ async function confirmReject() {
         </div>
 
         <!-- Request summary -->
-        <div class="rounded-[14px] bg-[#F5F8F7] px-3.5 py-3">
+        <div class="rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3">
           <div class="flex items-center justify-between gap-2">
             <p class="text-[11px] font-medium leading-[14px] text-[#5B6B6B]">
               {{ request.name }}
@@ -441,7 +441,7 @@ async function confirmReject() {
               {{ journeyTitle }}
             </h2>
             <span
-              class="inline-flex items-center rounded-[11px] bg-[#F5F8F7] px-2.5 py-1 text-[11px] font-medium leading-[14px] text-[#5B6B6B]"
+              class="inline-flex items-center rounded-[11px] bg-surface-gray-2 px-2.5 py-1 text-[11px] font-medium leading-[14px] text-[#5B6B6B]"
             >
               {{ journeyCountLabel }}
             </span>
@@ -452,7 +452,7 @@ async function confirmReject() {
               <div
                 v-for="(leg, index) in legs"
                 :key="leg.name || index"
-                class="rounded-[14px] bg-[#F5F8F7] px-3.5 py-3"
+                class="rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3"
               >
                 <p
                   class="text-[10px] font-medium uppercase leading-[12px] tracking-[0.04em] text-[#6C7B7B]"
@@ -527,7 +527,7 @@ async function confirmReject() {
 
             <!-- Requests saved before the itinerary child table existed still
                  carry a single route on the parent document. -->
-            <div v-else class="rounded-[14px] bg-[#F5F8F7] px-3.5 py-3">
+            <div v-else class="rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3">
               <p
                 class="text-[10px] font-medium uppercase leading-[12px] tracking-[0.04em] text-[#6C7B7B]"
               >
@@ -590,7 +590,7 @@ async function confirmReject() {
           <h2 class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]">
             Trip details
           </h2>
-          <div class="mt-2.5 rounded-[14px] bg-[#F5F8F7] px-3.5 py-3">
+          <div class="mt-2.5 rounded-[14px] border border-[#E5E7EB] bg-white px-3.5 py-3">
             <div
               v-for="fact in tripDetails"
               :key="fact.label"
@@ -613,7 +613,7 @@ async function confirmReject() {
           <div
             v-for="(note, index) in notes"
             :key="index"
-            class="rounded-[10px] bg-[#F5F8F7] px-3.5 py-2.5 text-[12px] leading-[16px] text-[#5B6B6B]"
+            class="rounded-[10px] border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-[12px] leading-[16px] text-[#5B6B6B]"
           >
             {{ note }}
           </div>
@@ -634,7 +634,7 @@ async function confirmReject() {
             v-model="remarks"
             rows="2"
             placeholder="Add a note for the employee"
-            class="mt-1 w-full resize-none rounded-[10px] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]"
+            class="mt-1 w-full resize-none rounded-[10px] border border-[#E5E7EB] bg-white px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:outline-none focus:ring-1 focus:ring-[#9CA3AF]"
           />
         </section>
       </div>
@@ -665,7 +665,7 @@ async function confirmReject() {
         </button>
         <button
           type="button"
-          class="h-11 flex-1 rounded-[10px] border border-[#D8E2E1] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
+          class="h-11 flex-1 rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2 disabled:opacity-50"
           :disabled="acting"
           @click="runPrimary"
         >
@@ -676,7 +676,7 @@ async function confirmReject() {
       <button
         v-else-if="primaryAction"
         type="button"
-        class="h-11 w-full rounded-[10px] border border-[#D8E2E1] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
+        class="h-11 w-full rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2 disabled:opacity-50"
         :disabled="acting"
         @click="runPrimary"
       >
@@ -686,7 +686,7 @@ async function confirmReject() {
       <button
         v-else
         type="button"
-        class="h-11 w-full rounded-[10px] border border-[#D8E2E1] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7]"
+        class="h-11 w-full rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2"
         @click="$emit('close')"
       >
         {{ isOwnRequest ? 'Back to my requests' : 'Back to team requests' }}
@@ -747,7 +747,7 @@ async function confirmReject() {
                 v-model="remarks"
                 rows="3"
                 placeholder="Why is this request being rejected?"
-                class="mt-1.5 w-full resize-none rounded-[10px] border border-[#DCE6E4] bg-[#F5F8F7] px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#D8E2E1] focus:outline-none"
+                class="mt-1.5 w-full resize-none rounded-[10px] border border-[#E5E7EB] bg-white px-3 py-2.5 text-[13px] leading-[17px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#9CA3AF] focus:outline-none"
               />
             </div>
 
@@ -765,7 +765,7 @@ async function confirmReject() {
             <div class="mt-3.5 flex items-center gap-2.5">
               <button
                 type="button"
-                class="h-11 flex-1 rounded-[10px] border border-[#DCE6E4] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-[#F5F8F7] disabled:opacity-50"
+                class="h-11 flex-1 rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] font-medium leading-[18px] text-[#1D2C2C] active:bg-surface-gray-2 disabled:opacity-50"
                 :disabled="acting"
                 @click="closeReject"
               >
