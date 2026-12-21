@@ -183,11 +183,25 @@ const banner = computed(() => {
   if (awaitingMyApproval.value) {
     return null
   }
+  const pendingFrom =
+    state.value === STATES.manager
+      ? `Pending from ${
+          toTitleCase(
+            travelStore.managerNames[props.request.reporting_manager || ''],
+          ) ||
+          props.request.reporting_manager ||
+          'Reporting Manager'
+        }`
+      : state.value === STATES.fna
+        ? 'Pending from Accounts Team'
+        : state.value === STATES.coo
+          ? 'Pending from COO'
+          : 'Your request is awaiting approval.'
   return {
     tone: 'bg-surface-gray-2',
     titleClass: 'text-[#5B6B6B]',
     title: 'Request Submitted',
-    text: 'Your request is awaiting approval.',
+    text: pendingFrom,
   }
 })
 
