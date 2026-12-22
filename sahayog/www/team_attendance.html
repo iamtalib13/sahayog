@@ -3352,16 +3352,45 @@
                 >
                   <div>
                     <label>From Date</label>
-                    <input
-                      type="date"
-                      id="fromDate"
-                      class="member-select"
-                      onchange="onLeaveDateChanged()"
-                    />
+                    <div style="position: relative">
+                      <input
+                        type="text"
+                        id="fromDateDisplay"
+                        class="member-select"
+                        placeholder="dd/mm/yyyy"
+                        readonly
+                        onclick="openDatePicker('fromDate')"
+                        style="cursor: pointer; background: #fff"
+                      />
+                      <input
+                        type="date"
+                        id="fromDate"
+                        tabindex="-1"
+                        onchange="syncDateDisplay('fromDate');onLeaveDateChanged()"
+                        style="position:absolute;bottom:0;left:0;width:1px;height:1px;opacity:0"
+                      />
+                    </div>
                   </div>
                   <div>
                     <label>To Date</label>
-                    <input type="date" id="toDate" class="member-select" />
+                    <div style="position: relative">
+                      <input
+                        type="text"
+                        id="toDateDisplay"
+                        class="member-select"
+                        placeholder="dd/mm/yyyy"
+                        readonly
+                        onclick="openDatePicker('toDate')"
+                        style="cursor: pointer; background: #fff"
+                      />
+                      <input
+                        type="date"
+                        id="toDate"
+                        tabindex="-1"
+                        onchange="syncDateDisplay('toDate')"
+                        style="position:absolute;bottom:0;left:0;width:1px;height:1px;opacity:0"
+                      />
+                    </div>
                   </div>
                 </div>
                 <div
@@ -7188,7 +7217,13 @@
         document.getElementById("toDate").min = "";
         const halfChk = document.getElementById("halfDayChk");
         halfChk.checked = false;
-        document.getElementById("toDate").disabled = false;
+        const toDate = document.getElementById("toDate");
+        toDate.disabled = false;
+        toDate.style.pointerEvents = "";
+        const toDisp = document.getElementById("toDateDisplay");
+        if (toDisp) toDisp.style.background = "#fff";
+        syncDateDisplay("fromDate");
+        syncDateDisplay("toDate");
         document.getElementById("leaveModal").style.display = "flex";
       }
 
@@ -7215,10 +7250,35 @@
         }
       }
 
+      function openDatePicker(id) {
+        const inp = document.getElementById(id);
+        if (!inp || inp.disabled) return;
+        if (inp.showPicker) {
+          inp.showPicker();
+        } else {
+          inp.click();
+        }
+      }
+
+      function syncDateDisplay(id) {
+        const inp = document.getElementById(id);
+        const disp = document.getElementById(id + "Display");
+        if (!disp) return;
+        if (inp && inp.value) {
+          const [y, m, d] = inp.value.split("-");
+          disp.value = `${d}/${m}/${y}`;
+        } else {
+          disp.value = "";
+        }
+      }
+
       function toggleHalfDay() {
         const chk = document.getElementById("halfDayChk");
         const toDate = document.getElementById("toDate");
         toDate.disabled = chk.checked;
+        toDate.style.pointerEvents = chk.checked ? "none" : "";
+        const toDisp = document.getElementById("toDateDisplay");
+        if (toDisp) toDisp.style.background = chk.checked ? "#f3f4f6" : "#fff";
         onLeaveDateChanged();
       }
 
@@ -7227,6 +7287,8 @@
           document.getElementById("toDate").value =
             document.getElementById("fromDate").value;
         }
+        syncDateDisplay("fromDate");
+        syncDateDisplay("toDate");
       }
 
       function closeLeaveModal() {
