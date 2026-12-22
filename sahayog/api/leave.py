@@ -80,7 +80,7 @@ def apply_leave(employee, leave_type, from_date, to_date, reason=None, force=Fal
         
     # Calculate requested days
     requested_days = 0.5 if half_day else date_diff(getdate(to_date), getdate(from_date)) + 1
-    
+
     if leave_bal.unused_leaves < requested_days:
         frappe.throw(_("Insufficient balance. Available: {0}, Requested: {1}").format(leave_bal.unused_leaves, requested_days))
 
@@ -172,9 +172,54 @@ def apply_leave(employee, leave_type, from_date, to_date, reason=None, force=Fal
     if holiday_list:
         doc_data["holiday_list"] = holiday_list
 
+    # Portal access control: superset of HRMS validate_leave_access (self /
+    # leave approver / Employee read permission — everything that worked
+    # before still works), plus portal managers (HR/Branch Manager/Admin)
+    # and the employee's direct supervisor, whom HRMS used to block with a
+    # bare 403 when their Employee User Permission restricts them to their
+    # own record.
+    current_user = frappe.session.user
+    roles = frappe.get_roles(current_user)
+    emp_info = frappe.db.get_value(
+        "Employee", employee, ["user_id", "reports_to"], as_dict=True
+    ) or frappe._dict()
+    session_emp = frappe.db.get_value("Employee", {"user_id": current_user}, "name")
+    is_self = bool(emp_info.user_id and current_user == emp_info.user_id)
+    is_manager_role = current_user == "Administrator" or any(
+        r in roles for r in ["HR Manager", "HR User", "Branch Manager", "Administrator"]
+    )
+    is_supervisor = bool(
+        session_emp and emp_info.reports_to and emp_info.reports_to == session_emp
+    )
+    is_approver = False
+    try:
+        from hrms.hr.doctype.leave_application.leave_application import get_leave_approver
+
+        is_approver = get_leave_approver(employee) == current_user
+    except Exception:
+        pass
+    is_employee_reader = frappe.has_permission("Employee", "read", employee)
+    if not (is_self or is_manager_role or is_supervisor or is_approver or is_employee_reader):
+        frappe.throw(
+            _("Not permitted to apply leave for this employee"),
+            frappe.PermissionError,
+        )
+
     doc = frappe.get_doc(doc_data)
-    
-    doc.insert(ignore_permissions=True)
+
+    # Balance was already validated above (Sahayog ledger definition, which
+    # is what the portal balance cards show). Skip HRMS's duplicate
+    # validate_balance_leaves re-check during insert: it also re-runs
+    # validate_leave_access (403 for UP-restricted portal managers, already
+    # authorized by the check above) and double-counts mid-period
+    # is_expired=1 entries (false 417 for employees like P335). See
+    # CustomLeaveApplication.validate_balance_leaves. Desk-created
+    # applications (flag unset) keep the standard HRMS validation.
+    frappe.flags.sahayog_skip_balance_validation = True
+    try:
+        doc.insert(ignore_permissions=True)
+    finally:
+        frappe.flags.sahayog_skip_balance_validation = False
 
     # Deduct leave balance immediately at apply time (advance deduction).
     # On approval this entry is removed and re-created by the standard HRMS
@@ -285,9 +330,14 @@ def update_leave_status(leave_id, status):
         # Temporarily elevate permissions to submit
         current_user = frappe.session.user
         frappe.set_user("Administrator")
+        # Same portal-balance bypass as apply_leave: the balance was already
+        # validated (and advance-deducted) at apply time; HRMS's re-check on
+        # submit would falsely throw 417 for employees like P335.
+        frappe.flags.sahayog_skip_balance_validation = True
         try:
             doc.submit()
         finally:
+            frappe.flags.sahayog_skip_balance_validation = False
             frappe.set_user(current_user)
     else:
         doc.save(ignore_permissions=True)
