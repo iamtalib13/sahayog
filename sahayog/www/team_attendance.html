@@ -6,7 +6,7 @@
     <title>Team Attendance Manager</title>
     <meta name="csrf-token" content="{{ frappe.session.csrf_token }}" />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght=600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght=600;700;800&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -29,6 +29,17 @@
         margin: 0;
         padding: 0;
         box-sizing: border-box;
+      }
+      html,
+      body {
+        scrollbar-width: none; /* Firefox */
+        -ms-overflow-style: none; /* IE/Edge */
+      }
+      html::-webkit-scrollbar,
+      body::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
       }
       body {
         font-family: "DM Sans", sans-serif;
@@ -180,11 +191,22 @@
         border-color: var(--brand2);
       }
 
+      /* FILTERS + SEARCH TOOLBAR */
+      .directory-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px;
+        background: #fafbff;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
       /* SEARCH BAR ENHANCEMENT */
       .search-box-wrap {
-        padding: 8px 16px;
-        border-bottom: 1px solid var(--border);
-        background: #faf8ff;
+        flex: 1 1 220px;
+        min-width: 180px;
+        display: flex;
+        gap: 10px;
       }
       .search-input {
         width: 100%;
@@ -1139,8 +1161,9 @@
         flex-wrap: wrap;
         gap: 12px;
         justify-content: space-between;
-        align-items: flex-end;
-        margin-bottom: 16px;
+        align-items: center;
+        margin-top: -6px;
+        margin-bottom: 12px;
       }
       .hrdash-head h3 {
         font-family: "Syne", sans-serif;
@@ -1157,11 +1180,11 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        background: #fff;
-        border: 1px solid #f1f5f9;
-        border-radius: 12px;
-        padding: 8px 14px;
-        box-shadow: var(--shadow);
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
       }
       .hrdash-month input {
         border: 1.5px solid var(--border);
@@ -1444,6 +1467,331 @@
       }
       .hrdash-viewall:hover {
         background: #eef2ff;
+      }
+      /* Compact first HR dashboard row (Birthdays / Attendance donut / Trend) */
+      .hrdash-row-compact {
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .hrdash-row-compact .hrdash-card {
+        padding: 12px 14px;
+        border-radius: 12px;
+        min-height: 0;
+      }
+      .hrdash-row-compact .dash-sec-title {
+        margin-bottom: 8px !important;
+        font-size: 10.5px;
+      }
+      .hrdash-row-compact .hrdash-donut {
+        width: 104px;
+        height: 104px;
+        margin: 0 auto;
+      }
+      .hrdash-row-compact .hrdash-donut-hole {
+        inset: 19px;
+      }
+      .hrdash-row-compact .hrdash-donut-hole div:first-child {
+        font-size: 15px !important;
+      }
+      .hrdash-row-compact .hrdash-legend {
+        margin-top: 8px;
+        gap: 3px 10px;
+      }
+      .hrdash-row-compact .hrdash-legend-item {
+        font-size: 10px;
+      }
+      .hrdash-row-compact .hrdash-trendcard .hrdash-trend {
+        min-height: 88px;
+        height: 88px;
+        padding-top: 4px;
+        gap: 4px;
+      }
+      .hrdash-row-compact .hrdash-bar-col {
+        gap: 3px;
+      }
+      .hrdash-row-compact .hrdash-bar-lbl {
+        font-size: 9px;
+      }
+      .hrdash-row-compact .hrdash-card:first-child {
+        max-height: 170px;
+        overflow-y: auto;
+      }
+      .hrdash-row-compact .hrdash-bday-row {
+        padding: 5px 0;
+        gap: 8px;
+      }
+      .hrdash-row-compact .hrdash-bday-row .hrdash-avatar {
+        width: 28px;
+        height: 28px;
+        font-size: 11px;
+      }
+      .hrdash-row-compact .hrdash-pname {
+        font-size: 12px;
+      }
+      .hrdash-row-compact .hrdash-pmeta {
+        font-size: 10px;
+        line-height: 1.25;
+      }
+      .hrdash-row-compact .hrdash-bday-when {
+        font-size: 9px;
+        padding: 2px 7px;
+      }
+      .hrdash-row-compact .hrdash-empty {
+        font-size: 11px;
+        padding: 4px 0;
+      }
+      /* Compact leaderboard + branch share row */
+      .hrdash-leaderboard-row .hrdash-card:first-child {
+        max-height: 190px;
+        overflow-y: auto;
+      }
+      .hrdash-row-compact .hrdash-lb-row {
+        padding: 5px 0;
+        gap: 8px;
+      }
+      .hrdash-row-compact .hrdash-lb-rank {
+        width: 24px;
+        height: 24px;
+        font-size: 10px;
+      }
+      .hrdash-row-compact .hrdash-lb-rank.top {
+        font-size: 13px;
+      }
+      .hrdash-row-compact .hrdash-hbar-track {
+        height: 6px;
+      }
+      .hrdash-row-compact .hrdash-pc {
+        font-size: 11px;
+        padding: 2px 7px;
+      }
+      .hrdash-row-compact .hrdash-viewall {
+        margin-top: 6px;
+        padding: 5px;
+        font-size: 11px;
+        border-radius: 8px;
+      }
+
+      /* ── APPROVAL WORKSPACE (Leave Approvals / Regularization) ── */
+      .card.approval-card-mode {
+        background: transparent;
+        box-shadow: none;
+        border-radius: 0;
+        overflow: visible;
+      }
+      .emp-list.approvals-workspace {
+        padding: 12px 24px 22px;
+        background: transparent;
+      }
+      .approval-workspace-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 19px;
+        font-family: "Inter", "DM Sans", sans-serif;
+      }
+      .approval-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 12px;
+        width: 100%;
+      }
+      .approval-card {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        padding: 12px 13px;
+        background: #ffffff;
+        border: 1px solid #dee3ef;
+        box-shadow: 0 2px 7px rgba(31, 36, 79, 0.045);
+        border-radius: 11px;
+        min-width: 0;
+      }
+      .approval-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .approval-emp {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .approval-emp-name {
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 18px;
+        color: #212649;
+        overflow-wrap: anywhere;
+      }
+      .approval-emp-id {
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 14px;
+        color: #56617a;
+      }
+      .approval-type-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3px 7px;
+        border-radius: 6px;
+        background: #eeeffd;
+        color: #3e3d84;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 14px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .approval-info-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 7px 9px;
+        background: #f3f5fb;
+        border-radius: 8px;
+        min-height: 46px;
+      }
+      .approval-date-wrap {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+      }
+      .approval-cal-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: #e5e9fa;
+        color: #454b90;
+        flex-shrink: 0;
+      }
+      .approval-cal-icon svg {
+        width: 14px;
+        height: 14px;
+      }
+      .approval-field-label {
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 12px;
+        color: #56617a;
+      }
+      .approval-field-value {
+        margin-top: 0;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 16px;
+        color: #252b50;
+      }
+      .approval-duration {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .approval-reason-box {
+        padding: 7px 9px;
+        background: #f8f9fd;
+        border-radius: 8px;
+      }
+      .approval-reason-text {
+        margin-top: 2px;
+        font-size: 11px;
+        line-height: 15px;
+        color: #3f4a63;
+        overflow-wrap: anywhere;
+      }
+      .approval-decision-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: auto;
+      }
+      .approval-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        flex: 1 1 0;
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 7px;
+        font-family: "Inter", "DM Sans", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 15px;
+        cursor: pointer;
+        transition: 0.15s;
+      }
+      .approval-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+      .approval-btn-approve {
+        background: #176949;
+        border: 1px solid #176949;
+        color: #ffffff;
+      }
+      .approval-btn-approve:hover {
+        background: #12563b;
+      }
+      .approval-btn-reject {
+        background: #ffffff;
+        border: 1px solid #e7bbc4;
+        color: #9a3144;
+      }
+      .approval-btn-reject:hover {
+        background: #fdf2f4;
+      }
+      .approval-status-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .approval-status-approved {
+        background: #dcfce7;
+        color: #15803d;
+      }
+      .approval-status-rejected {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .approval-status-pending {
+        background: #fef3c7;
+        color: #b45309;
+      }
+      .approval-empty {
+        padding: 40px 20px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+        background: #ffffff;
+        border: 1px solid #dee3ef;
+        border-radius: 13px;
+      }
+      .approval-workspace-footer {
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 16px;
+        color: #58647d;
+      }
+      @media (max-width: 720px) {
+        .emp-list.approvals-workspace {
+          padding: 18px 14px 16px;
+        }
+        .approval-cards-grid {
+          grid-template-columns: 1fr;
+        }
       }
     </style>
   </head>
@@ -1839,54 +2187,55 @@
               </div>
             </div>
 
-            <!-- HR ADVANCED FILTER BAR -->
-            <div
-              id="hrAdvancedFilters"
-              style="
-                display: none;
-                padding: 10px 16px;
-                background: #fafbff;
-                border-bottom: 1px solid var(--border);
-                gap: 10px;
-                flex-wrap: wrap;
-              "
-            >
-              <select
-                id="f_branch"
-                class="ftab"
-                style="height: 34px; min-width: 140px"
-                onchange="applyAllFilters()"
+            <!-- FILTERS + SEARCH TOOLBAR -->
+            <div class="directory-toolbar" id="directoryToolbar">
+              <!-- HR ADVANCED FILTER BAR -->
+              <div
+                id="hrAdvancedFilters"
+                style="
+                  display: none;
+                  align-items: center;
+                  gap: 10px;
+                  flex-wrap: wrap;
+                "
               >
-                <option value="">All Branches</option>
-              </select>
-              <select
-                id="f_status"
-                class="ftab"
-                style="height: 34px; min-width: 140px"
-                onchange="applyAllFilters()"
-              >
-                <option value="">All Statuses</option>
-                <option value="Present">Present</option>
-                <option value="Absent">Absent</option>
-                <option value="Half Day">Half Day</option>
-                <option value="On Leave">On Leave</option>
-              </select>
-            </div>
+                <select
+                  id="f_branch"
+                  class="ftab"
+                  style="height: 34px; min-width: 140px"
+                  onchange="applyAllFilters()"
+                >
+                  <option value="">All Branches</option>
+                </select>
+                <select
+                  id="f_status"
+                  class="ftab"
+                  style="height: 34px; min-width: 140px"
+                  onchange="applyAllFilters()"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="Present">Present</option>
+                  <option value="Absent">Absent</option>
+                  <option value="Half Day">Half Day</option>
+                  <option value="On Leave">On Leave</option>
+                </select>
+              </div>
 
-            <!-- SEARCH ENHANCEMENT ELEMENT -->
-            <div
-              class="search-box-wrap"
-              id="searchBoxWrap"
-              style="display: flex; gap: 10px"
-            >
-              <input
-                type="text"
-                id="staffSearch"
-                class="search-input"
-                style="flex: 1"
-                placeholder="🔍 Search by name, employee ID (P1, P2...) or designation..."
-                onkeyup="handleSearch()"
-              />
+              <!-- SEARCH ENHANCEMENT ELEMENT -->
+              <div
+                class="search-box-wrap"
+                id="searchBoxWrap"
+                style="display: flex; gap: 10px"
+              >
+                <input
+                  type="text"
+                  id="staffSearch"
+                  class="search-input"
+                  style="flex: 1"
+                  placeholder="🔍 Search by name, employee ID (P1, P2...) or designation..."
+                  onkeyup="handleSearch()"
+                />
+              </div>
             </div>
 
             <!-- EMPLOYEE STATUS FILTER TABS (HR only: Active / Inactive / All) -->
@@ -1924,7 +2273,7 @@
             </div>
 
             <!-- HR DASHBOARD CONTENT (Hidden by default) -->
-            <div id="hrDashboardContent" style="display: none; padding: 16px">
+            <div id="hrDashboardContent" style="display: none; padding: 8px 16px 16px">
               <!-- HR metrics will be injected here via loadHRDashboard -->
             </div>
 
@@ -3992,6 +4341,11 @@
       function isManager() {
         return isBranchManager() || isSupervisorUser;
       }
+      // HR can bulk-mark only when allowed by Sahayog HR Setting; managers
+      // (Branch Manager / supervisor) can always bulk-mark their team.
+      function canMarkAttendance() {
+        return isHR() ? allowHrToMarkAttendance : isManager();
+      }
       function openDashboardDrawer() {
         document.getElementById("dashboardDrawer").classList.add("open");
         document.getElementById("drawerOverlay").classList.add("show");
@@ -5333,6 +5687,7 @@
         const bulkBar = document.getElementById("bulkBar");
         const searchWrap = document.getElementById("searchBoxWrap");
         const hrFilters = document.getElementById("hrAdvancedFilters");
+        const dirToolbar = document.getElementById("directoryToolbar");
         const hrDash = document.getElementById("hrDashboardContent");
         const empList = document.getElementById("empList");
         const statsRow = document.getElementById("statsRow");
@@ -5344,8 +5699,14 @@
 
         // Global Resets
         if (hrFilters) hrFilters.style.display = "none";
+        if (dirToolbar) dirToolbar.style.display = "none";
         if (hrDash) hrDash.style.display = "none";
         if (empList) empList.style.display = "block";
+        if (empList && tab !== "leave" && tab !== "corrections") {
+          empList.classList.remove("approvals-workspace");
+          const empCard = empList.closest(".card");
+          if (empCard) empCard.classList.remove("approval-card-mode");
+        }
         if (statsRow) statsRow.style.display = "none";
         if (subTabs) subTabs.style.display = "none";
         if (empStatusFilters) empStatusFilters.style.display = "none";
@@ -5411,11 +5772,11 @@
 
         if (tab === "attendance") {
           if (controls)
-            controls.style.display =
-              isHR() && !allowHrToMarkAttendance ? "none" : "flex";
+            controls.style.display = canMarkAttendance() ? "flex" : "none";
           if (statsRow)
             statsRow.style.display =
               isHR() && !allowHrToMarkAttendance ? "none" : "grid";
+          if (dirToolbar) dirToolbar.style.display = "flex";
           if (searchWrap) searchWrap.style.display = "flex";
           if (hrFilters && isHR()) hrFilters.style.display = "flex";
           if (dirCardHead) dirCardHead.style.display = "flex";
@@ -5528,6 +5889,9 @@
 
       function renderCorrectionRequests() {
         const container = document.getElementById("empList");
+        container.classList.add("approvals-workspace");
+        const parentCard = container.closest(".card");
+        if (parentCard) parentCard.classList.add("approval-card-mode");
         let data = approvalData.corrections[currentSubTab] || [];
 
         // Apply Search & Month Filter for history
@@ -5551,46 +5915,84 @@
           }
         }
 
+        const isPending = currentSubTab === "pending";
+        const pendingCount = (approvalData.corrections.pending || []).length;
+        setPendingBadge("subTabPending", pendingCount);
+        const countText = `${data.length} ${isPending ? "pending " : ""}request${data.length === 1 ? "" : "s"}`;
+        const footerText = `Showing all ${countText}`;
+
         if (data.length === 0) {
-          container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted)">No ${currentSubTab} regularization requests found.</div>`;
+          container.innerHTML = `
+            <div class="approval-workspace-inner">
+              <div class="approval-empty">No ${currentSubTab} regularization requests found.</div>
+              <div class="approval-workspace-footer">${footerText}</div>
+            </div>`;
           return;
         }
 
-        container.innerHTML = data
+        const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const crossSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+        const calSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+
+        const cardsHtml = data
           .map((c) => {
             let actionsHtml = "";
             if (c.status === "Pending" && !isBranchManager()) {
               actionsHtml = `
-                <div class="emp-actions">
-                  <button class="btn-in" onclick="updateCorrectionStatus('${c.name}', 'Approved')">Approve</button>
-                  <button class="btn-out" onclick="updateCorrectionStatus('${c.name}', 'Rejected')">Reject</button>
+                <div class="approval-decision-row">
+                  <button class="approval-btn approval-btn-approve" onclick="updateCorrectionStatus('${c.name}', 'Approved')">${checkSvg}<span>Approve</span></button>
+                  <button class="approval-btn approval-btn-reject" onclick="updateCorrectionStatus('${c.name}', 'Rejected')">${crossSvg}<span>Reject</span></button>
                 </div>`;
             } else {
               const statusClass =
                 c.status === "Approved"
-                  ? "pill-present"
+                  ? "approval-status-approved"
                   : c.status === "Pending"
-                    ? "pill-pending"
-                    : "pill-absent";
-              actionsHtml = `<span class="status-pill ${statusClass}">${c.status}</span>`;
+                    ? "approval-status-pending"
+                    : "approval-status-rejected";
+              actionsHtml = `
+                <div class="approval-decision-row">
+                  <span class="approval-status-badge ${statusClass}">${c.status}</span>
+                </div>`;
             }
 
+            const attDate = formatApprovalDate(c.attendance_date);
             return `
-              <div class="emp-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
-                <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-                  <div class="emp-info">
-                    <div class="emp-name">${c.employee_name} (${c.employee})</div>
-                    <div class="emp-role">${new Date(c.attendance_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} | ${c.current_status} → <span style="color:var(--brand2); font-weight:700;">${c.requested_status}</span></div>
+              <div class="approval-card">
+                <div class="approval-card-top">
+                  <div class="approval-emp">
+                    <div class="approval-emp-name">${c.employee_name || ""}</div>
+                    <div class="approval-emp-id">${c.employee || ""}</div>
                   </div>
-                  ${actionsHtml}
+                  <span class="approval-type-badge">Regularization</span>
                 </div>
-                <div style="font-size: 11px; background: #f8fafc; padding: 6px 10px; border-radius: 6px; width: 100%; color: var(--muted);">
-                  <strong>Reason:</strong> ${c.reason}
+                <div class="approval-info-box">
+                  <div class="approval-date-wrap">
+                    <div class="approval-cal-icon">${calSvg}</div>
+                    <div>
+                      <div class="approval-field-label">Date</div>
+                      <div class="approval-field-value">${attDate}</div>
+                    </div>
+                  </div>
+                  <div class="approval-duration">
+                    <div class="approval-field-label">Change</div>
+                    <div class="approval-field-value">${c.current_status} → ${c.requested_status}</div>
+                  </div>
                 </div>
-              </div>
-            `;
+                <div class="approval-reason-box">
+                  <div class="approval-field-label">Reason</div>
+                  <div class="approval-reason-text">${c.reason || "—"}</div>
+                </div>
+                ${actionsHtml}
+              </div>`;
           })
           .join("");
+
+        container.innerHTML = `
+          <div class="approval-workspace-inner">
+            <div class="approval-cards-grid">${cardsHtml}</div>
+            <div class="approval-workspace-footer">${footerText}</div>
+          </div>`;
       }
 
       async function updateCorrectionStatus(id, action) {
@@ -5673,8 +6075,30 @@
         }
       }
 
+      function formatApprovalDate(dateStr) {
+        if (!dateStr) return "";
+        const dt = new Date(dateStr);
+        if (isNaN(dt.getTime())) return dateStr;
+        return dt.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      }
+
+      function approvalDurationDays(fromDate, toDate) {
+        const f = new Date(fromDate);
+        const t = new Date(toDate || fromDate);
+        if (isNaN(f.getTime()) || isNaN(t.getTime())) return 1;
+        const days = Math.round((t - f) / 86400000) + 1;
+        return days > 0 ? days : 1;
+      }
+
       function renderLeaveRequests() {
         const container = document.getElementById("empList");
+        container.classList.add("approvals-workspace");
+        const parentCard = container.closest(".card");
+        if (parentCard) parentCard.classList.add("approval-card-mode");
         let data = approvalData.leave[currentSubTab] || [];
 
         // Apply Search & Month Filter for history
@@ -5698,57 +6122,88 @@
           }
         }
 
+        const isPending = currentSubTab === "pending";
+        const pendingCount = (approvalData.leave.pending || []).length;
+        setPendingBadge("subTabPending", pendingCount);
+        const countText = `${data.length} ${isPending ? "pending " : ""}request${data.length === 1 ? "" : "s"}`;
+        const footerText = `Showing all ${countText}`;
+
         if (data.length === 0) {
-          container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted)">No ${currentSubTab} leave requests found.</div>`;
+          container.innerHTML = `
+            <div class="approval-workspace-inner">
+              <div class="approval-empty">No ${currentSubTab} leave requests found.</div>
+              <div class="approval-workspace-footer">${footerText}</div>
+            </div>`;
           return;
         }
 
-        container.innerHTML = data
+        const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const crossSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+        const calSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+
+        const cardsHtml = data
           .map((l) => {
-            const fromDate = new Date(l.from_date)
-              .toLocaleDateString("en-GB", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "2-digit",
-              })
-              .replace(/\//g, "-");
-            const toDate = new Date(l.to_date)
-              .toLocaleDateString("en-GB", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "2-digit",
-              })
-              .replace(/\//g, "-");
+            const fromLabel = formatApprovalDate(l.from_date);
+            const toLabel = formatApprovalDate(l.to_date);
+            const dateLabel =
+              l.from_date === l.to_date || !l.to_date
+                ? fromLabel
+                : `${fromLabel} → ${toLabel}`;
+            const days = approvalDurationDays(l.from_date, l.to_date);
+            const durationText = `${days} day${days === 1 ? "" : "s"}`;
 
             let actionsHtml = "";
             if (l.status === "Open" && !isBranchManager()) {
               actionsHtml = `
-                <div class="emp-actions">
-                  <button class="btn-in" onclick="approveLeave('${l.name}')">Approve</button>
-                  <button class="btn-out" onclick="rejectLeave('${l.name}')">Reject</button>
+                <div class="approval-decision-row">
+                  <button class="approval-btn approval-btn-approve" onclick="approveLeave('${l.name}')">${checkSvg}<span>Approve</span></button>
+                  <button class="approval-btn approval-btn-reject" onclick="rejectLeave('${l.name}')">${crossSvg}<span>Reject</span></button>
                 </div>`;
             } else {
               const statusClass =
                 l.status === "Approved"
-                  ? "pill-present"
+                  ? "approval-status-approved"
                   : l.status === "Open"
-                    ? "pill-pending"
-                    : "pill-absent";
-              actionsHtml = `<span class="status-pill ${statusClass}">${l.status}</span>`;
+                    ? "approval-status-pending"
+                    : "approval-status-rejected";
+              actionsHtml = `
+                <div class="approval-decision-row">
+                  <span class="approval-status-badge ${statusClass}">${l.status}</span>
+                </div>`;
             }
 
             return `
-                <div class="emp-row">
-                  <div class="emp-info">
-                    <div class="emp-name">${l.employee_name || ""} (${l.employee})</div>
-                    <div class="emp-role">${l.leave_type}</div>
-                    <div style="font-size:11px;color:var(--muted)">${fromDate} → ${toDate}</div>
+              <div class="approval-card">
+                <div class="approval-card-top">
+                  <div class="approval-emp">
+                    <div class="approval-emp-name">${l.employee_name || ""}</div>
+                    <div class="approval-emp-id">${l.employee || ""}</div>
                   </div>
-                  ${actionsHtml}
+                  <span class="approval-type-badge">${l.leave_type || ""}</span>
                 </div>
-              `;
+                <div class="approval-info-box">
+                  <div class="approval-date-wrap">
+                    <div class="approval-cal-icon">${calSvg}</div>
+                    <div>
+                      <div class="approval-field-label">Leave date</div>
+                      <div class="approval-field-value">${dateLabel}</div>
+                    </div>
+                  </div>
+                  <div class="approval-duration">
+                    <div class="approval-field-label">Duration</div>
+                    <div class="approval-field-value">${durationText}</div>
+                  </div>
+                </div>
+                ${actionsHtml}
+              </div>`;
           })
           .join("");
+
+        container.innerHTML = `
+          <div class="approval-workspace-inner">
+            <div class="approval-cards-grid">${cardsHtml}</div>
+            <div class="approval-workspace-footer">${footerText}</div>
+          </div>`;
       }
 
       function renderLeaveHistory(history) {
@@ -6208,10 +6663,6 @@
             : p >= 75
               ? { c: "#b45309", bg: "#fef3c7" }
               : { c: "#b91c1c", bg: "#fee2e2" };
-        const monthLabel = new Date(data.month + "-01").toLocaleDateString(
-          "en-IN",
-          { month: "long", year: "numeric" },
-        );
 
         const birthdaysToday = data.birthdays_today || [];
         const birthdaysWeek = data.birthdays_week || [];
@@ -6324,10 +6775,8 @@
             <div class="hrdash-head">
                 <div>
                     <h3>HR Dashboard</h3>
-                    <p>Support staff overview &middot; ${monthLabel}</p>
                 </div>
                 <div class="hrdash-month">
-                    <span style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase;">Report:</span>
                     <input 
                         type="month" 
                         id="dashMonth" 
@@ -6373,7 +6822,7 @@
             </div>
 
             <!-- Birthdays, Attendance Donut & Trend -->
-            <div class="hrdash-row">
+            <div class="hrdash-row hrdash-row-compact">
                 <div class="hrdash-card">
                     <div class="dash-sec-title" style="margin-bottom:12px;">🎂 Coming up this week</div>
                     ${
@@ -6531,7 +6980,7 @@
             ${alertSection}
 
             <!-- 3. Branch-wise Performance: Leaderboard + Share donut -->
-            <div class="hrdash-row">
+            <div class="hrdash-row hrdash-row-compact hrdash-leaderboard-row">
                 <div class="hrdash-card">
                     <div class="dash-sec-title" style="margin-bottom:14px;">🏆 Branch Leaderboard (${isCurrent ? "Today" : "Monthly Avg."})</div>
                     ${
@@ -6684,6 +7133,9 @@
 
       function renderEmpList() {
         const list = document.getElementById("empList");
+        list.classList.remove("approvals-workspace");
+        const empCard = list.closest(".card");
+        if (empCard) empCard.classList.remove("approval-card-mode");
         list.innerHTML = "";
         let visibleIds = [];
 
@@ -6812,9 +7264,7 @@
           }
 
           const checkboxHtml =
-            !isLeft &&
-            ((isHR() && allowHrToMarkAttendance) ||
-              (!isHR() && isManager()))
+            !isLeft && canMarkAttendance()
               ? `<input type="checkbox" class="emp-cb" ${isChecked ? "checked" : ""} onclick="event.stopPropagation();toggleEmpSelect('${s.name}',this)">`
               : "";
 
@@ -7457,15 +7907,20 @@
         const attendanceControls =
           document.getElementById("attendanceControls");
         const searchBoxWrap = document.getElementById("searchBoxWrap");
+        const dirToolbar = document.getElementById("directoryToolbar");
         const isMgr = isManager();
         const isHrUser = isHR();
 
         if (attendanceControls) {
-          attendanceControls.style.display =
-            isMgr || (isHrUser && allowHrToMarkAttendance) ? "flex" : "none";
+          attendanceControls.style.display = canMarkAttendance()
+            ? "flex"
+            : "none";
         }
         if (searchBoxWrap) {
           searchBoxWrap.style.display = isMgr || isHrUser ? "flex" : "none";
+        }
+        if (dirToolbar) {
+          dirToolbar.style.display = isMgr || isHrUser ? "flex" : "none";
         }
 
         if (currentUser) {
@@ -8264,8 +8719,7 @@
 
         document.getElementById("hrDashboardContent").innerHTML = `
           <div style="padding:4px 0 20px;">
-            <h3 style="font-family:'Syne',sans-serif; color:var(--brand); margin-bottom:6px;">MIS Reports</h3>
-            <p style="font-size:12px; color:var(--muted); margin-bottom:20px;">Support Staff Reports — Click to open in Frappe Report view with filters & Excel download.</p>
+            <h3 style="font-family:'Syne',sans-serif; color:var(--brand); margin-bottom:16px;">MIS Reports</h3>
             <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:14px;">
               ${reports
                 .map(
