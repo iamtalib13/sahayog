@@ -22371,13 +22371,13 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
           return;
         }
 
-        // Stationery requests default to 1000 SOL warehouse
+        // Stationery requests default to 1001 SOL warehouse
         if (dept === "Stationery") {
-          this.emrForm.source_warehouse = "1000";
+          this.emrForm.source_warehouse = "1001";
           this.emrForm.source_warehouse_display = this.getBranchDisplayText
-            ? this.getBranchDisplayText("1000")
-            : "1000";
-          console.log("Auto-filled Stationery Provider Warehouse with: 1000");
+            ? this.getBranchDisplayText("1001")
+            : "1001";
+          console.log("Auto-filled Stationery Provider Warehouse with: 1001");
           return;
         }
         
