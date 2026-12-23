@@ -29,6 +29,58 @@ def validate_store_incharge(doc, method):
         frappe.throw("Store Incharge is mandatory.")
 
 
+def _resolve_account(account_number, fallback_name=None, company=None):
+    """Account by number, falling back to its (old) name."""
+    filters = {"account_number": account_number}
+    if company:
+        filters["company"] = company
+    name = frappe.db.get_value("Account", filters, "name")
+    if not name and fallback_name:
+        filters = {"account_name": fallback_name}
+        if company:
+            filters["company"] = company
+        name = frappe.db.get_value("Account", filters, "name")
+    return name
+
+
+def set_stationery_gls(doc, method=None):
+    """Resolve stationery GL fields on Purchase Receipt from any creation path
+    (StockIO or the desk form)."""
+    # Only stationery receipts (items carry a GST %)
+    if not any(
+        item.get("custom_gst") is not None for item in (doc.get("items") or [])
+    ):
+        return
+
+    company = doc.get("company")
+
+    # Stationery Stock GL from the Sahayog Branch mapped GL of the set warehouse
+    if not doc.get("custom_stationery_stock_gl"):
+        wh = doc.get("set_warehouse") or ""
+        wh_name = str(wh).split(" - ")[0].strip()
+        if wh_name:
+            gl = frappe.db.get_value("Sahayog Branch", wh_name, "input_gst_gl")
+            if not gl:
+                filters = {"name": ["like", f"{wh_name}0139003%"]}
+                if company:
+                    filters["company"] = company
+                gl = frappe.db.get_value("Account", filters, "name")
+            if gl:
+                doc.custom_stationery_stock_gl = gl
+
+    if not doc.get("custom_input_gst_mh_gl"):
+        gl = _resolve_account(
+            "100001390030001", "Stationary-GL-1000-MAIN BRANCH", company
+        )
+        if gl:
+            doc.custom_input_gst_mh_gl = gl
+
+    if not doc.get("custom_vendor_control_gl"):
+        gl = _resolve_account("100001390180383", "Vendor Control GL", company)
+        if gl:
+            doc.custom_vendor_control_gl = gl
+
+
 def set_gst_amounts(doc, method=None):
     """Set GST-calculated amount on Purchase Receipt items and totals."""
     has_gst = False

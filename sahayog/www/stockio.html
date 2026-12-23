@@ -22958,9 +22958,19 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             }
           }
 
-          // Resolve Vendor Control GL from Account (account_name = "Vendor Control GL")
+          // Resolve Vendor Control GL by account number (100001390180383),
+          // fallback by account name "Vendor Control GL"
           let customVendorControlGl = "";
-          if (company) {
+          const vendorGlRes = await frappe.call({
+            method: "frappe.client.get_value",
+            args: {
+              doctype: "Account",
+              filters: { account_number: "100001390180383", ...(company ? { company } : {}) },
+              fieldname: "name",
+            },
+          });
+          customVendorControlGl = (vendorGlRes.message && vendorGlRes.message.name) || "";
+          if (!customVendorControlGl && company) {
             const accRes = await frappe.call({
               method: "frappe.client.get_value",
               args: {
@@ -22974,9 +22984,19 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             }
           }
 
-          // Resolve Input GST MH GL from Account (account_name = "Stationary-GL-1000-MAIN BRANCH")
+          // Resolve Input GST MH GL by account number (100001390030001),
+          // fallback by account name "Stationary-GL-1000-MAIN BRANCH"
           let customInputGstMhGl = "";
-          if (company) {
+          const gstGlRes = await frappe.call({
+            method: "frappe.client.get_value",
+            args: {
+              doctype: "Account",
+              filters: { account_number: "100001390030001", ...(company ? { company } : {}) },
+              fieldname: "name",
+            },
+          });
+          customInputGstMhGl = (gstGlRes.message && gstGlRes.message.name) || "";
+          if (!customInputGstMhGl && company) {
             const gstAccRes = await frappe.call({
               method: "frappe.client.get_value",
               args: {
