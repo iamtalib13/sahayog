@@ -30,6 +30,17 @@
         padding: 0;
         box-sizing: border-box;
       }
+      html,
+      body {
+        scrollbar-width: none; /* Firefox */
+        -ms-overflow-style: none; /* IE/Edge */
+      }
+      html::-webkit-scrollbar,
+      body::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+      }
       body {
         font-family: "DM Sans", sans-serif;
         background: var(--bg);
@@ -180,11 +191,22 @@
         border-color: var(--brand2);
       }
 
+      /* FILTERS + SEARCH TOOLBAR */
+      .directory-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px;
+        background: #fafbff;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
       /* SEARCH BAR ENHANCEMENT */
       .search-box-wrap {
-        padding: 8px 16px;
-        border-bottom: 1px solid var(--border);
-        background: #faf8ff;
+        flex: 1 1 220px;
+        min-width: 180px;
+        display: flex;
+        gap: 10px;
       }
       .search-input {
         width: 100%;
@@ -1839,54 +1861,55 @@
               </div>
             </div>
 
-            <!-- HR ADVANCED FILTER BAR -->
-            <div
-              id="hrAdvancedFilters"
-              style="
-                display: none;
-                padding: 10px 16px;
-                background: #fafbff;
-                border-bottom: 1px solid var(--border);
-                gap: 10px;
-                flex-wrap: wrap;
-              "
-            >
-              <select
-                id="f_branch"
-                class="ftab"
-                style="height: 34px; min-width: 140px"
-                onchange="applyAllFilters()"
+            <!-- FILTERS + SEARCH TOOLBAR -->
+            <div class="directory-toolbar" id="directoryToolbar">
+              <!-- HR ADVANCED FILTER BAR -->
+              <div
+                id="hrAdvancedFilters"
+                style="
+                  display: none;
+                  align-items: center;
+                  gap: 10px;
+                  flex-wrap: wrap;
+                "
               >
-                <option value="">All Branches</option>
-              </select>
-              <select
-                id="f_status"
-                class="ftab"
-                style="height: 34px; min-width: 140px"
-                onchange="applyAllFilters()"
-              >
-                <option value="">All Statuses</option>
-                <option value="Present">Present</option>
-                <option value="Absent">Absent</option>
-                <option value="Half Day">Half Day</option>
-                <option value="On Leave">On Leave</option>
-              </select>
-            </div>
+                <select
+                  id="f_branch"
+                  class="ftab"
+                  style="height: 34px; min-width: 140px"
+                  onchange="applyAllFilters()"
+                >
+                  <option value="">All Branches</option>
+                </select>
+                <select
+                  id="f_status"
+                  class="ftab"
+                  style="height: 34px; min-width: 140px"
+                  onchange="applyAllFilters()"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="Present">Present</option>
+                  <option value="Absent">Absent</option>
+                  <option value="Half Day">Half Day</option>
+                  <option value="On Leave">On Leave</option>
+                </select>
+              </div>
 
-            <!-- SEARCH ENHANCEMENT ELEMENT -->
-            <div
-              class="search-box-wrap"
-              id="searchBoxWrap"
-              style="display: flex; gap: 10px"
-            >
-              <input
-                type="text"
-                id="staffSearch"
-                class="search-input"
-                style="flex: 1"
-                placeholder="🔍 Search by name, employee ID (P1, P2...) or designation..."
-                onkeyup="handleSearch()"
-              />
+              <!-- SEARCH ENHANCEMENT ELEMENT -->
+              <div
+                class="search-box-wrap"
+                id="searchBoxWrap"
+                style="display: flex; gap: 10px"
+              >
+                <input
+                  type="text"
+                  id="staffSearch"
+                  class="search-input"
+                  style="flex: 1"
+                  placeholder="🔍 Search by name, employee ID (P1, P2...) or designation..."
+                  onkeyup="handleSearch()"
+                />
+              </div>
             </div>
 
             <!-- EMPLOYEE STATUS FILTER TABS (HR only: Active / Inactive / All) -->
@@ -3992,6 +4015,11 @@
       function isManager() {
         return isBranchManager() || isSupervisorUser;
       }
+      // HR can bulk-mark only when allowed by Sahayog HR Setting; managers
+      // (Branch Manager / supervisor) can always bulk-mark their team.
+      function canMarkAttendance() {
+        return isHR() ? allowHrToMarkAttendance : isManager();
+      }
       function openDashboardDrawer() {
         document.getElementById("dashboardDrawer").classList.add("open");
         document.getElementById("drawerOverlay").classList.add("show");
@@ -5333,6 +5361,7 @@
         const bulkBar = document.getElementById("bulkBar");
         const searchWrap = document.getElementById("searchBoxWrap");
         const hrFilters = document.getElementById("hrAdvancedFilters");
+        const dirToolbar = document.getElementById("directoryToolbar");
         const hrDash = document.getElementById("hrDashboardContent");
         const empList = document.getElementById("empList");
         const statsRow = document.getElementById("statsRow");
@@ -5344,6 +5373,7 @@
 
         // Global Resets
         if (hrFilters) hrFilters.style.display = "none";
+        if (dirToolbar) dirToolbar.style.display = "none";
         if (hrDash) hrDash.style.display = "none";
         if (empList) empList.style.display = "block";
         if (statsRow) statsRow.style.display = "none";
@@ -5411,11 +5441,11 @@
 
         if (tab === "attendance") {
           if (controls)
-            controls.style.display =
-              isHR() && !allowHrToMarkAttendance ? "none" : "flex";
+            controls.style.display = canMarkAttendance() ? "flex" : "none";
           if (statsRow)
             statsRow.style.display =
               isHR() && !allowHrToMarkAttendance ? "none" : "grid";
+          if (dirToolbar) dirToolbar.style.display = "flex";
           if (searchWrap) searchWrap.style.display = "flex";
           if (hrFilters && isHR()) hrFilters.style.display = "flex";
           if (dirCardHead) dirCardHead.style.display = "flex";
@@ -6812,9 +6842,7 @@
           }
 
           const checkboxHtml =
-            !isLeft &&
-            ((isHR() && allowHrToMarkAttendance) ||
-              (!isHR() && isManager()))
+            !isLeft && canMarkAttendance()
               ? `<input type="checkbox" class="emp-cb" ${isChecked ? "checked" : ""} onclick="event.stopPropagation();toggleEmpSelect('${s.name}',this)">`
               : "";
 
@@ -7457,15 +7485,20 @@
         const attendanceControls =
           document.getElementById("attendanceControls");
         const searchBoxWrap = document.getElementById("searchBoxWrap");
+        const dirToolbar = document.getElementById("directoryToolbar");
         const isMgr = isManager();
         const isHrUser = isHR();
 
         if (attendanceControls) {
-          attendanceControls.style.display =
-            isMgr || (isHrUser && allowHrToMarkAttendance) ? "flex" : "none";
+          attendanceControls.style.display = canMarkAttendance()
+            ? "flex"
+            : "none";
         }
         if (searchBoxWrap) {
           searchBoxWrap.style.display = isMgr || isHrUser ? "flex" : "none";
+        }
+        if (dirToolbar) {
+          dirToolbar.style.display = isMgr || isHrUser ? "flex" : "none";
         }
 
         if (currentUser) {
