@@ -1161,8 +1161,9 @@
         flex-wrap: wrap;
         gap: 12px;
         justify-content: space-between;
-        align-items: flex-end;
-        margin-bottom: 16px;
+        align-items: center;
+        margin-top: -6px;
+        margin-bottom: 12px;
       }
       .hrdash-head h3 {
         font-family: "Syne", sans-serif;
@@ -1179,11 +1180,11 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        background: #fff;
-        border: 1px solid #f1f5f9;
-        border-radius: 12px;
-        padding: 8px 14px;
-        box-shadow: var(--shadow);
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
       }
       .hrdash-month input {
         border: 1.5px solid var(--border);
@@ -1466,6 +1467,108 @@
       }
       .hrdash-viewall:hover {
         background: #eef2ff;
+      }
+      /* Compact first HR dashboard row (Birthdays / Attendance donut / Trend) */
+      .hrdash-row-compact {
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .hrdash-row-compact .hrdash-card {
+        padding: 12px 14px;
+        border-radius: 12px;
+        min-height: 0;
+      }
+      .hrdash-row-compact .dash-sec-title {
+        margin-bottom: 8px !important;
+        font-size: 10.5px;
+      }
+      .hrdash-row-compact .hrdash-donut {
+        width: 104px;
+        height: 104px;
+        margin: 0 auto;
+      }
+      .hrdash-row-compact .hrdash-donut-hole {
+        inset: 19px;
+      }
+      .hrdash-row-compact .hrdash-donut-hole div:first-child {
+        font-size: 15px !important;
+      }
+      .hrdash-row-compact .hrdash-legend {
+        margin-top: 8px;
+        gap: 3px 10px;
+      }
+      .hrdash-row-compact .hrdash-legend-item {
+        font-size: 10px;
+      }
+      .hrdash-row-compact .hrdash-trendcard .hrdash-trend {
+        min-height: 88px;
+        height: 88px;
+        padding-top: 4px;
+        gap: 4px;
+      }
+      .hrdash-row-compact .hrdash-bar-col {
+        gap: 3px;
+      }
+      .hrdash-row-compact .hrdash-bar-lbl {
+        font-size: 9px;
+      }
+      .hrdash-row-compact .hrdash-card:first-child {
+        max-height: 170px;
+        overflow-y: auto;
+      }
+      .hrdash-row-compact .hrdash-bday-row {
+        padding: 5px 0;
+        gap: 8px;
+      }
+      .hrdash-row-compact .hrdash-bday-row .hrdash-avatar {
+        width: 28px;
+        height: 28px;
+        font-size: 11px;
+      }
+      .hrdash-row-compact .hrdash-pname {
+        font-size: 12px;
+      }
+      .hrdash-row-compact .hrdash-pmeta {
+        font-size: 10px;
+        line-height: 1.25;
+      }
+      .hrdash-row-compact .hrdash-bday-when {
+        font-size: 9px;
+        padding: 2px 7px;
+      }
+      .hrdash-row-compact .hrdash-empty {
+        font-size: 11px;
+        padding: 4px 0;
+      }
+      /* Compact leaderboard + branch share row */
+      .hrdash-leaderboard-row .hrdash-card:first-child {
+        max-height: 190px;
+        overflow-y: auto;
+      }
+      .hrdash-row-compact .hrdash-lb-row {
+        padding: 5px 0;
+        gap: 8px;
+      }
+      .hrdash-row-compact .hrdash-lb-rank {
+        width: 24px;
+        height: 24px;
+        font-size: 10px;
+      }
+      .hrdash-row-compact .hrdash-lb-rank.top {
+        font-size: 13px;
+      }
+      .hrdash-row-compact .hrdash-hbar-track {
+        height: 6px;
+      }
+      .hrdash-row-compact .hrdash-pc {
+        font-size: 11px;
+        padding: 2px 7px;
+      }
+      .hrdash-row-compact .hrdash-viewall {
+        margin-top: 6px;
+        padding: 5px;
+        font-size: 11px;
+        border-radius: 8px;
       }
     </style>
   </head>
@@ -1947,7 +2050,7 @@
             </div>
 
             <!-- HR DASHBOARD CONTENT (Hidden by default) -->
-            <div id="hrDashboardContent" style="display: none; padding: 16px">
+            <div id="hrDashboardContent" style="display: none; padding: 8px 16px 16px">
               <!-- HR metrics will be injected here via loadHRDashboard -->
             </div>
 
@@ -6238,10 +6341,6 @@
             : p >= 75
               ? { c: "#b45309", bg: "#fef3c7" }
               : { c: "#b91c1c", bg: "#fee2e2" };
-        const monthLabel = new Date(data.month + "-01").toLocaleDateString(
-          "en-IN",
-          { month: "long", year: "numeric" },
-        );
 
         const birthdaysToday = data.birthdays_today || [];
         const birthdaysWeek = data.birthdays_week || [];
@@ -6354,10 +6453,8 @@
             <div class="hrdash-head">
                 <div>
                     <h3>HR Dashboard</h3>
-                    <p>Support staff overview &middot; ${monthLabel}</p>
                 </div>
                 <div class="hrdash-month">
-                    <span style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase;">Report:</span>
                     <input 
                         type="month" 
                         id="dashMonth" 
@@ -6403,7 +6500,7 @@
             </div>
 
             <!-- Birthdays, Attendance Donut & Trend -->
-            <div class="hrdash-row">
+            <div class="hrdash-row hrdash-row-compact">
                 <div class="hrdash-card">
                     <div class="dash-sec-title" style="margin-bottom:12px;">🎂 Coming up this week</div>
                     ${
@@ -6561,7 +6658,7 @@
             ${alertSection}
 
             <!-- 3. Branch-wise Performance: Leaderboard + Share donut -->
-            <div class="hrdash-row">
+            <div class="hrdash-row hrdash-row-compact hrdash-leaderboard-row">
                 <div class="hrdash-card">
                     <div class="dash-sec-title" style="margin-bottom:14px;">🏆 Branch Leaderboard (${isCurrent ? "Today" : "Monthly Avg."})</div>
                     ${
