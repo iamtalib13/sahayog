@@ -6,7 +6,7 @@
     <title>Team Attendance Manager</title>
     <meta name="csrf-token" content="{{ frappe.session.csrf_token }}" />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght=600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght=600;700;800&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -1569,6 +1569,269 @@
         padding: 5px;
         font-size: 11px;
         border-radius: 8px;
+      }
+
+      /* ── APPROVAL WORKSPACE (Leave Approvals / Regularization) ── */
+      .card.approval-card-mode {
+        background: transparent;
+        box-shadow: none;
+        border-radius: 0;
+        overflow: visible;
+      }
+      .emp-list.approvals-workspace {
+        padding: 25px 24px 22px;
+        background: transparent;
+      }
+      .approval-workspace-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 19px;
+        font-family: "Inter", "DM Sans", sans-serif;
+      }
+      .approval-workspace-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .approval-workspace-intro {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+      }
+      .approval-workspace-intro h2 {
+        font-family: "Inter", "DM Sans", sans-serif;
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 38px;
+        color: #22234b;
+        letter-spacing: 0;
+      }
+      .approval-workspace-intro p {
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 19px;
+        color: #526079;
+      }
+      .approval-count-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: #e6e7f6;
+        color: #35318a;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 17px;
+        white-space: nowrap;
+      }
+      .approval-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 15px;
+        width: 100%;
+      }
+      .approval-card {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 17px;
+        background: #ffffff;
+        border: 1px solid #dee3ef;
+        box-shadow: 0 2px 7px rgba(31, 36, 79, 0.045);
+        border-radius: 13px;
+        min-width: 0;
+      }
+      .approval-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .approval-emp {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+      .approval-emp-name {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 20px;
+        color: #212649;
+        overflow-wrap: anywhere;
+      }
+      .approval-emp-id {
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 16px;
+        color: #56617a;
+      }
+      .approval-type-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 9px;
+        border-radius: 7px;
+        background: #eeeffd;
+        color: #3e3d84;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 15px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .approval-info-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 11px 12px;
+        background: #f3f5fb;
+        border-radius: 9px;
+        min-height: 56px;
+      }
+      .approval-date-wrap {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+      }
+      .approval-cal-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 7px;
+        background: #e5e9fa;
+        color: #454b90;
+        flex-shrink: 0;
+      }
+      .approval-field-label {
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 14px;
+        color: #56617a;
+      }
+      .approval-field-value {
+        margin-top: 1px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 18px;
+        color: #252b50;
+      }
+      .approval-duration {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .approval-reason-box {
+        padding: 9px 12px;
+        background: #f8f9fd;
+        border-radius: 9px;
+      }
+      .approval-reason-text {
+        margin-top: 3px;
+        font-size: 12px;
+        line-height: 17px;
+        color: #3f4a63;
+        overflow-wrap: anywhere;
+      }
+      .approval-decision-row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: auto;
+      }
+      .approval-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        flex: 1 1 0;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 8px;
+        font-family: "Inter", "DM Sans", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 17px;
+        cursor: pointer;
+        transition: 0.15s;
+      }
+      .approval-btn-approve {
+        background: #176949;
+        border: 1px solid #176949;
+        color: #ffffff;
+      }
+      .approval-btn-approve:hover {
+        background: #12563b;
+      }
+      .approval-btn-reject {
+        background: #ffffff;
+        border: 1px solid #e7bbc4;
+        color: #9a3144;
+      }
+      .approval-btn-reject:hover {
+        background: #fdf2f4;
+      }
+      .approval-status-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .approval-status-approved {
+        background: #dcfce7;
+        color: #15803d;
+      }
+      .approval-status-rejected {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .approval-status-pending {
+        background: #fef3c7;
+        color: #b45309;
+      }
+      .approval-empty {
+        padding: 40px 20px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+        background: #ffffff;
+        border: 1px solid #dee3ef;
+        border-radius: 13px;
+      }
+      .approval-workspace-footer {
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 16px;
+        color: #58647d;
+      }
+      @media (max-width: 1150px) {
+        .approval-cards-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 720px) {
+        .emp-list.approvals-workspace {
+          padding: 18px 14px 16px;
+        }
+        .approval-cards-grid {
+          grid-template-columns: 1fr;
+        }
+        .approval-workspace-intro h2 {
+          font-size: 24px;
+          line-height: 30px;
+        }
       }
     </style>
   </head>
@@ -5479,6 +5742,11 @@
         if (dirToolbar) dirToolbar.style.display = "none";
         if (hrDash) hrDash.style.display = "none";
         if (empList) empList.style.display = "block";
+        if (empList && tab !== "leave" && tab !== "corrections") {
+          empList.classList.remove("approvals-workspace");
+          const empCard = empList.closest(".card");
+          if (empCard) empCard.classList.remove("approval-card-mode");
+        }
         if (statsRow) statsRow.style.display = "none";
         if (subTabs) subTabs.style.display = "none";
         if (empStatusFilters) empStatusFilters.style.display = "none";
@@ -5661,6 +5929,9 @@
 
       function renderCorrectionRequests() {
         const container = document.getElementById("empList");
+        container.classList.add("approvals-workspace");
+        const parentCard = container.closest(".card");
+        if (parentCard) parentCard.classList.add("approval-card-mode");
         let data = approvalData.corrections[currentSubTab] || [];
 
         // Apply Search & Month Filter for history
@@ -5684,46 +5955,99 @@
           }
         }
 
+        const isPending = currentSubTab === "pending";
+        const title = isPending
+          ? "Pending Regularization Requests"
+          : "Regularization History";
+        const subtitle = isPending
+          ? "Review the attendance regularization details before approving or rejecting a request."
+          : "Review the regularization requests that have already been approved or rejected.";
+        const countText = `${data.length} ${isPending ? "pending " : ""}request${data.length === 1 ? "" : "s"}`;
+        const footerText = `Showing all ${countText}`;
+
+        const headerHtml = `
+          <div class="approval-workspace-head">
+            <div class="approval-workspace-intro">
+              <h2>${title}</h2>
+              <p>${subtitle}</p>
+            </div>
+            <span class="approval-count-pill">${countText}</span>
+          </div>`;
+
         if (data.length === 0) {
-          container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted)">No ${currentSubTab} regularization requests found.</div>`;
+          container.innerHTML = `
+            <div class="approval-workspace-inner">
+              ${headerHtml}
+              <div class="approval-empty">No ${currentSubTab} regularization requests found.</div>
+              <div class="approval-workspace-footer">${footerText}</div>
+            </div>`;
           return;
         }
 
-        container.innerHTML = data
+        const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const crossSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+        const calSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+
+        const cardsHtml = data
           .map((c) => {
             let actionsHtml = "";
             if (c.status === "Pending" && !isBranchManager()) {
               actionsHtml = `
-                <div class="emp-actions">
-                  <button class="btn-in" onclick="updateCorrectionStatus('${c.name}', 'Approved')">Approve</button>
-                  <button class="btn-out" onclick="updateCorrectionStatus('${c.name}', 'Rejected')">Reject</button>
+                <div class="approval-decision-row">
+                  <button class="approval-btn approval-btn-approve" onclick="updateCorrectionStatus('${c.name}', 'Approved')">${checkSvg}<span>Approve</span></button>
+                  <button class="approval-btn approval-btn-reject" onclick="updateCorrectionStatus('${c.name}', 'Rejected')">${crossSvg}<span>Reject</span></button>
                 </div>`;
             } else {
               const statusClass =
                 c.status === "Approved"
-                  ? "pill-present"
+                  ? "approval-status-approved"
                   : c.status === "Pending"
-                    ? "pill-pending"
-                    : "pill-absent";
-              actionsHtml = `<span class="status-pill ${statusClass}">${c.status}</span>`;
+                    ? "approval-status-pending"
+                    : "approval-status-rejected";
+              actionsHtml = `
+                <div class="approval-decision-row">
+                  <span class="approval-status-badge ${statusClass}">${c.status}</span>
+                </div>`;
             }
 
+            const attDate = formatApprovalDate(c.attendance_date);
             return `
-              <div class="emp-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
-                <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-                  <div class="emp-info">
-                    <div class="emp-name">${c.employee_name} (${c.employee})</div>
-                    <div class="emp-role">${new Date(c.attendance_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} | ${c.current_status} → <span style="color:var(--brand2); font-weight:700;">${c.requested_status}</span></div>
+              <div class="approval-card">
+                <div class="approval-card-top">
+                  <div class="approval-emp">
+                    <div class="approval-emp-name">${c.employee_name || ""}</div>
+                    <div class="approval-emp-id">${c.employee || ""}</div>
                   </div>
-                  ${actionsHtml}
+                  <span class="approval-type-badge">Regularization</span>
                 </div>
-                <div style="font-size: 11px; background: #f8fafc; padding: 6px 10px; border-radius: 6px; width: 100%; color: var(--muted);">
-                  <strong>Reason:</strong> ${c.reason}
+                <div class="approval-info-box">
+                  <div class="approval-date-wrap">
+                    <div class="approval-cal-icon">${calSvg}</div>
+                    <div>
+                      <div class="approval-field-label">Date</div>
+                      <div class="approval-field-value">${attDate}</div>
+                    </div>
+                  </div>
+                  <div class="approval-duration">
+                    <div class="approval-field-label">Change</div>
+                    <div class="approval-field-value">${c.current_status} → ${c.requested_status}</div>
+                  </div>
                 </div>
-              </div>
-            `;
+                <div class="approval-reason-box">
+                  <div class="approval-field-label">Reason</div>
+                  <div class="approval-reason-text">${c.reason || "—"}</div>
+                </div>
+                ${actionsHtml}
+              </div>`;
           })
           .join("");
+
+        container.innerHTML = `
+          <div class="approval-workspace-inner">
+            ${headerHtml}
+            <div class="approval-cards-grid">${cardsHtml}</div>
+            <div class="approval-workspace-footer">${footerText}</div>
+          </div>`;
       }
 
       async function updateCorrectionStatus(id, action) {
@@ -5806,8 +6130,30 @@
         }
       }
 
+      function formatApprovalDate(dateStr) {
+        if (!dateStr) return "";
+        const dt = new Date(dateStr);
+        if (isNaN(dt.getTime())) return dateStr;
+        return dt.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      }
+
+      function approvalDurationDays(fromDate, toDate) {
+        const f = new Date(fromDate);
+        const t = new Date(toDate || fromDate);
+        if (isNaN(f.getTime()) || isNaN(t.getTime())) return 1;
+        const days = Math.round((t - f) / 86400000) + 1;
+        return days > 0 ? days : 1;
+      }
+
       function renderLeaveRequests() {
         const container = document.getElementById("empList");
+        container.classList.add("approvals-workspace");
+        const parentCard = container.closest(".card");
+        if (parentCard) parentCard.classList.add("approval-card-mode");
         let data = approvalData.leave[currentSubTab] || [];
 
         // Apply Search & Month Filter for history
@@ -5831,57 +6177,101 @@
           }
         }
 
+        const isPending = currentSubTab === "pending";
+        const title = isPending ? "Pending Requests" : "Approval History";
+        const subtitle = isPending
+          ? "Review the leave details before approving or rejecting a request."
+          : "Review the leave requests that have already been approved or rejected.";
+        const countText = `${data.length} ${isPending ? "pending " : ""}request${data.length === 1 ? "" : "s"}`;
+        const footerText = `Showing all ${countText}`;
+
+        const headerHtml = `
+          <div class="approval-workspace-head">
+            <div class="approval-workspace-intro">
+              <h2>${title}</h2>
+              <p>${subtitle}</p>
+            </div>
+            <span class="approval-count-pill">${countText}</span>
+          </div>`;
+
         if (data.length === 0) {
-          container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted)">No ${currentSubTab} leave requests found.</div>`;
+          container.innerHTML = `
+            <div class="approval-workspace-inner">
+              ${headerHtml}
+              <div class="approval-empty">No ${currentSubTab} leave requests found.</div>
+              <div class="approval-workspace-footer">${footerText}</div>
+            </div>`;
           return;
         }
 
-        container.innerHTML = data
+        const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const crossSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+        const calSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+
+        const cardsHtml = data
           .map((l) => {
-            const fromDate = new Date(l.from_date)
-              .toLocaleDateString("en-GB", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "2-digit",
-              })
-              .replace(/\//g, "-");
-            const toDate = new Date(l.to_date)
-              .toLocaleDateString("en-GB", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "2-digit",
-              })
-              .replace(/\//g, "-");
+            const fromLabel = formatApprovalDate(l.from_date);
+            const toLabel = formatApprovalDate(l.to_date);
+            const dateLabel =
+              l.from_date === l.to_date || !l.to_date
+                ? fromLabel
+                : `${fromLabel} → ${toLabel}`;
+            const days = approvalDurationDays(l.from_date, l.to_date);
+            const durationText = `${days} day${days === 1 ? "" : "s"}`;
 
             let actionsHtml = "";
             if (l.status === "Open" && !isBranchManager()) {
               actionsHtml = `
-                <div class="emp-actions">
-                  <button class="btn-in" onclick="approveLeave('${l.name}')">Approve</button>
-                  <button class="btn-out" onclick="rejectLeave('${l.name}')">Reject</button>
+                <div class="approval-decision-row">
+                  <button class="approval-btn approval-btn-approve" onclick="approveLeave('${l.name}')">${checkSvg}<span>Approve</span></button>
+                  <button class="approval-btn approval-btn-reject" onclick="rejectLeave('${l.name}')">${crossSvg}<span>Reject</span></button>
                 </div>`;
             } else {
               const statusClass =
                 l.status === "Approved"
-                  ? "pill-present"
+                  ? "approval-status-approved"
                   : l.status === "Open"
-                    ? "pill-pending"
-                    : "pill-absent";
-              actionsHtml = `<span class="status-pill ${statusClass}">${l.status}</span>`;
+                    ? "approval-status-pending"
+                    : "approval-status-rejected";
+              actionsHtml = `
+                <div class="approval-decision-row">
+                  <span class="approval-status-badge ${statusClass}">${l.status}</span>
+                </div>`;
             }
 
             return `
-                <div class="emp-row">
-                  <div class="emp-info">
-                    <div class="emp-name">${l.employee_name || ""} (${l.employee})</div>
-                    <div class="emp-role">${l.leave_type}</div>
-                    <div style="font-size:11px;color:var(--muted)">${fromDate} → ${toDate}</div>
+              <div class="approval-card">
+                <div class="approval-card-top">
+                  <div class="approval-emp">
+                    <div class="approval-emp-name">${l.employee_name || ""}</div>
+                    <div class="approval-emp-id">${l.employee || ""}</div>
                   </div>
-                  ${actionsHtml}
+                  <span class="approval-type-badge">${l.leave_type || ""}</span>
                 </div>
-              `;
+                <div class="approval-info-box">
+                  <div class="approval-date-wrap">
+                    <div class="approval-cal-icon">${calSvg}</div>
+                    <div>
+                      <div class="approval-field-label">Leave date</div>
+                      <div class="approval-field-value">${dateLabel}</div>
+                    </div>
+                  </div>
+                  <div class="approval-duration">
+                    <div class="approval-field-label">Duration</div>
+                    <div class="approval-field-value">${durationText}</div>
+                  </div>
+                </div>
+                ${actionsHtml}
+              </div>`;
           })
           .join("");
+
+        container.innerHTML = `
+          <div class="approval-workspace-inner">
+            ${headerHtml}
+            <div class="approval-cards-grid">${cardsHtml}</div>
+            <div class="approval-workspace-footer">${footerText}</div>
+          </div>`;
       }
 
       function renderLeaveHistory(history) {
@@ -6811,6 +7201,9 @@
 
       function renderEmpList() {
         const list = document.getElementById("empList");
+        list.classList.remove("approvals-workspace");
+        const empCard = list.closest(".card");
+        if (empCard) empCard.classList.remove("approval-card-mode");
         list.innerHTML = "";
         let visibleIds = [];
 
