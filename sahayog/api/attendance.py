@@ -38,6 +38,56 @@ def _is_support_supervisor(employee_name):
         "Employee", {"reports_to": employee_name, "custom_is_support_staff": 1}))
 
 
+def _zone_keys_for_user(user):
+    """Normalized zone keys mapped to user in Permission Manager
+    (Report Preference zones, e.g. 'Zone -2' -> 'ZONE-2')."""
+    if not user:
+        return []
+    rp = frappe.db.get_value("Report Preference", {"user": user, "enabled": 1}, "name")
+    if not rp:
+        return []
+    doc = frappe.get_doc("Report Preference", rp)
+    keys = []
+    for d in doc.get("zone", []) or []:
+        z = (d.get("zone") or "").strip().upper().replace(" ", "")
+        if z:
+            keys.append(z)
+    return sorted(set(keys))
+
+
+def _zone_scope_sols(user):
+    """Branch codes (sol_ids) in the user's Permission-Manager zones.
+
+    Returns None when the user is not zone-scoped: no "Zonal Manager"
+    role, no zone mapping, or a full-access role (HR Manager/HR User/
+    Branch Manager/Administrator), whose existing access stays untouched.
+    [] = scoped but no branch matched. Matching is normalized
+    (case/spacing) because stored formats differ ('Zone -2' in Report
+    Preference vs 'ZONE-2' on branches).
+    """
+    if not user:
+        return None
+    roles = frappe.get_roles(user)
+    if any(r in roles for r in ("HR Manager", "HR User", "Branch Manager", "Administrator")):
+        return None
+    if "Zonal Manager" not in roles:
+        return None
+    keys = _zone_keys_for_user(user)
+    if not keys:
+        return None
+    return frappe.db.sql(
+        "SELECT name FROM `tabSahayog Branch` "
+        "WHERE UPPER(REPLACE(IFNULL(zone, ''), ' ', '')) IN %(keys)s",
+        {"keys": tuple(keys)}, pluck=True) or []
+
+
+def _employee_in_zone_scope(employee, zone_sols):
+    if zone_sols is None or not employee:
+        return False
+    branch = frappe.db.get_value("Employee", employee, "sahayog_branch")
+    return bool(branch) and str(branch) in [str(s) for s in zone_sols]
+
+
 def is_cycle_locked(date):
     """True if `date` falls in a manually locked attendance cycle.
 
@@ -135,13 +185,16 @@ def get_team_attendance_data(employee_status="Active"):
     roles = frappe.get_roles(user)
     manager = frappe.db.get_value("Employee", {"user_id": user}, ["name", "employee_name", "sahayog_branch", "sol_id", "custom_is_support_staff"], as_dict=True)
     
-    # Access Control: Only HR, Branch Manager, Admin, Support Staff, or a
-    # reporting manager (supervisor) of support staff can access
+    # Access Control: Only HR, Branch Manager, Admin, Support Staff, a
+    # reporting manager (supervisor) of support staff, or a user with
+    # Permission-Manager zone mapping can access
     is_authorized_manager = any(r in roles for r in ["HR Manager", "HR User", "Branch Manager", "Administrator"])
     is_support_staff = manager.custom_is_support_staff if manager else False
     is_supervisor = _is_support_supervisor(manager.name if manager else None)
+    zone_sols = _zone_scope_sols(user)
+    is_zone_scoped = zone_sols is not None
 
-    if not (is_authorized_manager or is_support_staff or is_supervisor):
+    if not (is_authorized_manager or is_support_staff or is_supervisor or is_zone_scoped):
         frappe.throw(_("Access denied. This portal is only for support staff and authorized managers."), frappe.PermissionError)
 
     if not manager and user != "Administrator":
@@ -196,6 +249,29 @@ def get_team_attendance_data(employee_status="Active"):
             filters = {**base_branch_filter, "status": "Left"}
         else:
             filters = {**base_branch_filter, "status": employee_status}
+    elif is_zone_scoped:
+        # Permission-Manager zone access: all support staff in mapped zones
+        base_zone_filter = {"sahayog_branch": ["in", zone_sols], "user_id": ["!=", user], "custom_is_support_staff": 1}
+        count_result = frappe.db.sql("""
+            SELECT
+                SUM(CASE WHEN status = 'Active' THEN 1 ELSE 0 END) as active,
+                SUM(CASE WHEN status = 'Left' THEN 1 ELSE 0 END) as left_count,
+                COUNT(*) as all_count
+            FROM `tabEmployee`
+            WHERE (user_id != %(user)s OR user_id IS NULL) AND custom_is_support_staff = 1 AND sahayog_branch IN %(sols)s
+        """, {"user": user, "sols": tuple(zone_sols) or ("__none__",)}, as_dict=True)
+        if count_result:
+            status_counts = {
+                "Active": count_result[0].active,
+                "Left": count_result[0].left_count,
+                "All": count_result[0].all_count,
+            }
+        if employee_status == "all":
+            filters = base_zone_filter
+        elif employee_status == "Left":
+            filters = {**base_zone_filter, "status": "Left"}
+        else:
+            filters = {**base_zone_filter, "status": employee_status}
     elif is_supervisor:
         # Reporting manager without Branch Manager role: direct reports only
         base_reports_filter = {"reports_to": manager.name, "user_id": ["!=", user], "custom_is_support_staff": 1}
@@ -236,7 +312,7 @@ def get_team_attendance_data(employee_status="Active"):
     )
     
     if not team:
-        return {"team": [], "summary": {"total": 0, "present": 0, "absent": 0, "half_day": 0, "pending": 0, "on_leave": 0}, "current_user": manager, "roles": roles, "status_counts": status_counts}
+        return {"team": [], "summary": {"total": 0, "present": 0, "absent": 0, "half_day": 0, "pending": 0, "on_leave": 0}, "current_user": manager, "roles": roles, "is_supervisor": bool(is_supervisor), "is_zone_scoped": bool(is_zone_scoped), "zone_keys": _zone_keys_for_user(user) if is_zone_scoped else [], "status_counts": status_counts}
 
     emp_names = [emp.name for emp in team]
     today = nowdate()
@@ -345,6 +421,8 @@ def get_team_attendance_data(employee_status="Active"):
         "current_user": manager,
         "roles": roles,
         "is_supervisor": bool(is_supervisor),
+        "is_zone_scoped": bool(is_zone_scoped),
+        "zone_keys": _zone_keys_for_user(user) if is_zone_scoped else [],
         "status_counts": status_counts,
         "allow_hr_to_mark_attendance": allow_hr_to_mark,
         "cycle_lock_end": str(cycle_lock_end)
@@ -787,7 +865,11 @@ def get_pending_attendance_corrections():
     if "HR Manager" not in roles and "HR User" not in roles and "Administrator" not in roles:
         is_bm = "Branch Manager" in roles
         is_sup = bool(emp_data) and _is_support_supervisor(emp_data.name)
-        if (is_bm or is_sup) and emp_data:
+        zone_sols = _zone_scope_sols(user)
+        if zone_sols is not None and not is_bm:
+            zone_staff = frappe.get_all("Employee", filters={"sahayog_branch": ["in", zone_sols], "custom_is_support_staff": 1}, fields=["name"])
+            filters["employee"] = ["in", [s.name for s in zone_staff]]
+        elif (is_bm or is_sup) and emp_data:
             branch_id = emp_data.sahayog_branch or emp_data.sol_id
             if is_bm and branch_id:
                 # Get all employees in the branch
@@ -822,7 +904,13 @@ def approve_attendance_correction(request_id, action="Approved"):
     
     if doc.status != "Pending":
         frappe.throw(_("This request is already {0}").format(doc.status))
-        
+
+    if _zone_scope_sols(frappe.session.user) is not None:
+        frappe.throw(
+            _("Zonal managers can view regularization requests but cannot approve or reject them."),
+            frappe.PermissionError,
+        )
+
     doc.status = action
     doc.approved_by = frappe.session.user
     doc.approval_date = frappe.utils.now_datetime()
@@ -1195,7 +1283,11 @@ def get_attendance_dashboard(employee, from_date=None, to_date=None):
                         if emp_branch_data and (emp_branch_data.sahayog_branch == branch_id or emp_branch_data.sol_id == branch_id):
                             is_branch_staff = True
 
-                if not is_subordinate and not is_branch_staff:
+                # 3. Check if zone-scoped user (Permission Manager) can see zone staff
+                zone_sols = _zone_scope_sols(user)
+                is_zone_staff = zone_sols is not None and _employee_in_zone_scope(employee, zone_sols)
+
+                if not is_subordinate and not is_branch_staff and not is_zone_staff:
                     frappe.throw(_("You are not authorized to view this employee's dashboard"), frappe.PermissionError)
 
     filters = {
