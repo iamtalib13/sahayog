@@ -7,5 +7,5 @@
  "ref_doctype": "Attendance",
  "report_name": "SS Monthly Attendance Report",
  "report_type": "Script Report",
- "roles": [{"role": "HR Manager"}, {"role": "HR User"}, {"role": "System Manager"}]
+ "roles": [{"role": "HR Manager"}, {"role": "HR User"}, {"role": "System Manager"}, {"role": "Zonal Manager"}]
 }

@@ -951,7 +951,13 @@ def process_employee_exit(employee, resignation_letter_date, relieving_date, rea
         _mgr = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
         is_supervisor = bool(_mgr) and frappe.db.get_value("Employee", employee, "reports_to") == _mgr
 
+    is_zone_staff = False
     if not is_hr and not is_branch_manager and not is_supervisor:
+        from sahayog.api.attendance import _zone_scope_sols, _employee_in_zone_scope
+        _zone_sols = _zone_scope_sols(frappe.session.user)
+        is_zone_staff = _zone_sols is not None and _employee_in_zone_scope(employee, _zone_sols)
+
+    if not is_hr and not is_branch_manager and not is_supervisor and not is_zone_staff:
         frappe.throw(_("Not authorized"), frappe.PermissionError)
 
     if is_branch_manager:
@@ -1091,7 +1097,13 @@ def get_employee_profile(employee):
         _mgr = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
         is_supervisor = bool(_mgr) and frappe.db.get_value("Employee", employee, "reports_to") == _mgr
 
+    is_zone_staff = False
     if not is_hr and not is_branch_manager and not is_supervisor:
+        from sahayog.api.attendance import _zone_scope_sols, _employee_in_zone_scope
+        _zone_sols = _zone_scope_sols(frappe.session.user)
+        is_zone_staff = _zone_sols is not None and _employee_in_zone_scope(employee, _zone_sols)
+
+    if not is_hr and not is_branch_manager and not is_supervisor and not is_zone_staff:
         frappe.throw(_("Not authorized"), frappe.PermissionError)
 
     if is_branch_manager:

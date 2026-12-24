@@ -4,7 +4,7 @@ from frappe import _
 HR_ROLES = ("HR Manager", "HR User", "Administrator")
 REQUEST_ROLES = ("Branch Manager", "HR Manager", "HR User", "Administrator")
 
-from sahayog.api.attendance import _is_support_supervisor
+from sahayog.api.attendance import _is_support_supervisor, _zone_scope_sols
 
 
 def format_branch_display(sol_id, branch_name):
@@ -91,7 +91,11 @@ def create_request(
     """Portal: Branch Manager submits an employee creation request for HR approval."""
     roles = frappe.get_roles(frappe.session.user)
     _sup_emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
-    if not any(r in roles for r in REQUEST_ROLES) and not _is_support_supervisor(_sup_emp):
+    if (
+        not any(r in roles for r in REQUEST_ROLES)
+        and not _is_support_supervisor(_sup_emp)
+        and _zone_scope_sols(frappe.session.user) is None
+    ):
         frappe.throw(_("Not authorized"), frappe.PermissionError)
 
     if not (employee_name and gender and date_of_birth and date_of_joining):
@@ -145,6 +149,10 @@ def create_request(
         frappe.throw(_("Branch is required."))
     if not frappe.db.exists("Sahayog Branch", branch):
         frappe.throw(_("Invalid branch."))
+
+    zone_sols = _zone_scope_sols(frappe.session.user)
+    if zone_sols is not None and str(branch) not in [str(s) for s in zone_sols]:
+        frappe.throw(_("Branch is outside your mapped zones."))
 
     doc = frappe.get_doc(
         {

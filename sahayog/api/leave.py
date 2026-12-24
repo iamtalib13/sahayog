@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.utils import flt, getdate
-from sahayog.api.attendance import get_cycle_bounds, can_override_cycle_lock, is_cycle_locked, _is_support_supervisor
+from sahayog.api.attendance import get_cycle_bounds, can_override_cycle_lock, is_cycle_locked, _is_support_supervisor, _zone_scope_sols, _employee_in_zone_scope
 
 @frappe.whitelist(allow_guest=False)
 def get_leave_types(employee=None):
@@ -263,13 +263,15 @@ def get_pending_leaves():
     roles = frappe.get_roles(user)
     emp_data = frappe.db.get_value("Employee", {"user_id": user, "status": "Active"}, ["name", "sahayog_branch", "sol_id", "custom_is_support_staff"], as_dict=True)
     
-    # Access Control: Only HR, Branch Manager, Admin, Support Staff, or a
-    # reporting manager (supervisor) of support staff can access
+    # Access Control: Only HR, Branch Manager, Admin, Support Staff, a
+    # reporting manager (supervisor) of support staff, or a user with
+    # Permission-Manager zone mapping can access
     is_authorized_manager = any(r in roles for r in ["HR Manager", "HR User", "Branch Manager", "Administrator"])
     is_support_staff = emp_data.custom_is_support_staff if emp_data else False
     is_supervisor = _is_support_supervisor(emp_data.name if emp_data else None)
+    zone_sols = _zone_scope_sols(user)
 
-    if not (is_authorized_manager or is_support_staff or is_supervisor):
+    if not (is_authorized_manager or is_support_staff or is_supervisor or zone_sols is not None):
         frappe.throw(_("Access denied. This portal is only for support staff and authorized managers."), frappe.PermissionError)
 
     # Base filters for all employees in scope
@@ -284,6 +286,8 @@ def get_pending_leaves():
             employee_filters = {"sahayog_branch": branch_id, "status": "Active", "custom_is_support_staff": 1}
         else:
             employee_filters = {"reports_to": emp_data.name, "status": "Active", "custom_is_support_staff": 1}
+    elif zone_sols is not None:
+        employee_filters = {"sahayog_branch": ["in", zone_sols], "status": "Active", "custom_is_support_staff": 1}
     elif emp_data:
         employee_filters = {"reports_to": emp_data.name, "status": "Active", "custom_is_support_staff": 1}
     else:
@@ -317,6 +321,12 @@ def update_leave_status(leave_id, status):
         frappe.throw(_("Invalid status"))
 
     doc = frappe.get_doc("Leave Application", leave_id)
+
+    if _zone_scope_sols(frappe.session.user) is not None:
+        frappe.throw(
+            _("Zonal managers can view leave requests but cannot approve or reject them."),
+            frappe.PermissionError,
+        )
 
     # Balance was already deducted at apply time. Remove that advance entry now —
     # on Approval the standard HRMS submit re-creates the deduction; on Rejection
