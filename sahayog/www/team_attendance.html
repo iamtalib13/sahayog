@@ -4341,10 +4341,16 @@
       function isManager() {
         return isBranchManager() || isSupervisorUser;
       }
+      // Permission-Manager zone access: sees/manages support staff of
+      // mapped zones with the same attendance/leave controls as managers.
+      let isZonalUser = false;
+      function isZoneManager() {
+        return isManager() || isZonalUser;
+      }
       // HR can bulk-mark only when allowed by Sahayog HR Setting; managers
-      // (Branch Manager / supervisor) can always bulk-mark their team.
+      // (Branch Manager / supervisor / zone user) can always bulk-mark their team.
       function canMarkAttendance() {
-        return isHR() ? allowHrToMarkAttendance : isManager();
+        return isHR() ? allowHrToMarkAttendance : isZoneManager();
       }
       function openDashboardDrawer() {
         document.getElementById("dashboardDrawer").classList.add("open");
@@ -4728,7 +4734,7 @@
             <div style="padding:20px 24px;">
               <div style="font-size:11px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 14px; margin-bottom:16px; color:#1e40af; display:flex; align-items:center; gap:8px;">
                 <span style="font-size:16px;">ℹ️</span>
-                <span>Department auto-fill hoga. Branch me aapki branch pehle se select hogi — chahein to dusri branch chun sakte hain. Employee code (P-series) HR approval ke baad generate hoga.</span>
+                <span>Department will auto-fill. Your branch is pre-selected — you can change it if needed. Employee code (P-series) will be generated after HR approval.</span>
               </div>
 
               <div style="display:flex; flex-direction:column; gap:14px;">
@@ -5592,7 +5598,7 @@
       }
 
       async function updatePendingBadges() {
-        if (!isHR() && !isManager()) return;
+        if (!isHR() && !isZoneManager()) return;
         const leaves = await callAPI("get_pending_leaves", {}, "leave");
         const corr = await callAPI(
           "get_pending_attendance_corrections",
@@ -5641,8 +5647,10 @@
               "payroll",
               "emp_creation",
             ]
-          : isManager()
-            ? ["attendance", "leave", "corrections"]
+          : isZoneManager()
+            ? isZonalUser
+              ? ["attendance", "leave", "corrections", "reports"]
+              : ["attendance", "leave", "corrections"]
             : ["attendance"];
         const fallback = isHR() ? "hr_dashboard" : "attendance";
         const tab = allowed.includes(saved) ? saved : fallback;
@@ -5653,7 +5661,7 @@
         if (
           (tab === "leave" || tab === "corrections") &&
           !isHR() &&
-          !isManager()
+          !isZoneManager()
         ) {
           showToast("You are not authorized to access this tab.");
           return;
@@ -5713,16 +5721,16 @@
         if (dirCardHead) dirCardHead.style.display = "none";
 
         // Calendar Visibility Logic for HR
-        if (isHR() || isManager()) {
+        if (isHR() || isZoneManager()) {
           if (btnCreateEmployee)
             btnCreateEmployee.style.display =
-              tab === "attendance" && (isHR() || isManager())
+              tab === "attendance" && (isHR() || isZoneManager())
                 ? "inline-block"
                 : "none";
           const btnExitEmployee = document.getElementById("btnExitEmployee");
           if (btnExitEmployee)
             btnExitEmployee.style.display =
-              tab === "attendance" && isManager()
+              tab === "attendance" && isZoneManager()
                 ? "inline-block"
                 : "none";
           const btnImportEmployees =
@@ -5755,8 +5763,8 @@
           }
         }
 
-        // Branch Manager / reporting manager: Exit button visibility
-        if (isManager()) {
+        // Branch Manager / reporting manager / zonal manager: Exit button visibility
+        if (isZoneManager()) {
           const btnExitEmployee = document.getElementById("btnExitEmployee");
           if (btnExitEmployee)
             btnExitEmployee.style.display =
@@ -5783,10 +5791,10 @@
           const empStatusFilters = document.getElementById("empStatusFilters");
           if (empStatusFilters) {
             empStatusFilters.style.display =
-              isHR() || isManager() ? "flex" : "none";
+              isHR() || isZoneManager() ? "flex" : "none";
             // Reset to Active when switching to attendance tab
             if (
-              (isHR() || isManager()) &&
+              (isHR() || isZoneManager()) &&
               employeeStatusFilter !== "Active"
             ) {
               employeeStatusFilter = "Active";
@@ -5937,7 +5945,7 @@
         const cardsHtml = data
           .map((c) => {
             let actionsHtml = "";
-            if (c.status === "Pending" && !isBranchManager()) {
+            if (c.status === "Pending" && !isBranchManager() && !isZonalUser) {
               actionsHtml = `
                 <div class="approval-decision-row">
                   <button class="approval-btn approval-btn-approve" onclick="updateCorrectionStatus('${c.name}', 'Approved')">${checkSvg}<span>Approve</span></button>
@@ -6153,7 +6161,7 @@
             const durationText = `${days} day${days === 1 ? "" : "s"}`;
 
             let actionsHtml = "";
-            if (l.status === "Open" && !isBranchManager()) {
+            if (l.status === "Open" && !isBranchManager() && !isZonalUser) {
               actionsHtml = `
                 <div class="approval-decision-row">
                   <button class="approval-btn approval-btn-approve" onclick="approveLeave('${l.name}')">${checkSvg}<span>Approve</span></button>
@@ -6278,6 +6286,7 @@
         if (data && data.team) {
           userRoles = data.roles || [];
           isSupervisorUser = !!data.is_supervisor;
+          isZonalUser = !!data.is_zone_scoped;
           allowHrToMarkAttendance = !!data.allow_hr_to_mark_attendance;
           cycleLockEnd = data.cycle_lock_end || "";
           staff = data.team.map((s, idx) => ({
@@ -6398,13 +6407,13 @@
           }
           populateAllFilters();
           updatePendingBadges();
-        } else if (isManager()) {
+        } else if (isZoneManager()) {
           isFirstLoad = false;
           if (attendanceTab) attendanceTab.textContent = "👥 Staff Directory";
           if (btnApplyLeave) btnApplyLeave.style.display = "inline-block";
           if (btnCreateEmployee)
             btnCreateEmployee.style.display =
-              currentTab === "attendance" && isManager()
+              currentTab === "attendance" && isZoneManager()
                 ? "inline-block"
                 : "none";
           if (leaveTab) {
@@ -6417,10 +6426,13 @@
           }
           if (hrTab) hrTab.style.display = "none";
           if (hrFilters) hrFilters.style.display = "none";
+          const reportsTabBtn = document.getElementById("tabReports");
+          if (reportsTabBtn)
+            reportsTabBtn.style.display = isZonalUser ? "flex" : "none";
           const btnExitEmployee = document.getElementById("btnExitEmployee");
           if (btnExitEmployee)
             btnExitEmployee.style.display =
-              currentTab === "attendance" && isManager()
+              currentTab === "attendance" && isZoneManager()
                 ? "inline-block"
                 : "none";
           const empStatusFilters = document.getElementById("empStatusFilters");
@@ -7205,7 +7217,7 @@
               extraInfo += `<div style="font-size:10px;color:var(--muted);margin-top:1px;">Reason: ${reason}</div>`;
             if (isHR()) {
               actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
-            } else if (isManager()) {
+            } else if (isZoneManager()) {
               actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
             }
           } else {
@@ -7239,7 +7251,7 @@
                 actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
               }
             } else {
-              const canManage = isManager() || s.is_self;
+              const canManage = isZoneManager() || s.is_self;
               if (canManage) {
                 if (status === "On Leave" || status === "Half Day") {
                   actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
@@ -7908,7 +7920,7 @@
           document.getElementById("attendanceControls");
         const searchBoxWrap = document.getElementById("searchBoxWrap");
         const dirToolbar = document.getElementById("directoryToolbar");
-        const isMgr = isManager();
+        const isMgr = isZoneManager();
         const isHrUser = isHR();
 
         if (attendanceControls) {
@@ -8679,12 +8691,13 @@
             icon: "🌿",
             adminOnly: false,
           },
-          {
-            name: "SS Salary Register",
-            desc: "Monthly gross salary register for active support staff",
-            icon: "💰",
-            adminOnly: false,
-          },
+          // NOTE: Salary Register hidden from portal reports (HR-only in Desk).
+          // {
+          //   name: "SS Salary Register",
+          //   desc: "Monthly gross salary register for active support staff",
+          //   icon: "💰",
+          //   adminOnly: false,
+          // },
           {
             name: "SS Attendance Regularization and In Out Report",
             desc: "Daily punch in/out times, attendance status & regularization request status",
