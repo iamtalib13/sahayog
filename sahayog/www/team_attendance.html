@@ -3436,45 +3436,61 @@
               "
             >
               <div
+                class="custom-scroll"
                 style="
                   background: #fff;
-                  padding: 28px;
-                  border-radius: 20px;
+                  border-radius: 22px;
                   width: 95%;
-                  max-width: 460px;
-                  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+                  max-width: 560px;
+                  max-height: 90vh;
+                  overflow-y: auto;
+                  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
                 "
               >
                 <div
                   style="
+                    background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%);
+                    padding: 20px 24px;
+                    border-radius: 22px 22px 0 0;
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
-                    margin-bottom: 20px;
-                    border-bottom: 2px solid #f1f5f9;
-                    padding-bottom: 14px;
                   "
                 >
-                  <h3
-                    style="
-                      font-family: &quot;Syne&quot;, sans-serif;
-                      font-weight: 800;
-                      color: var(--danger);
-                      margin: 0;
-                    "
-                  >
-                    Exit Employee
-                  </h3>
+                  <div>
+                    <h3
+                      style="
+                        font-family: &quot;Syne&quot;, sans-serif;
+                        color: #fff;
+                        margin: 0;
+                        font-size: 18px;
+                        font-weight: 700;
+                      "
+                    >
+                      🚪 Exit Employee
+                    </h3>
+                    <p
+                      style="
+                        color: rgba(255, 255, 255, 0.85);
+                        margin: 4px 0 0;
+                        font-size: 12px;
+                      "
+                    >
+                      Relieving details for HR processing
+                    </p>
+                  </div>
                   <button
                     onclick="closeExitEmployeeModal()"
                     style="
-                      background: #f1f5f9;
+                      background: rgba(255, 255, 255, 0.2);
                       border: none;
-                      width: 32px;
-                      height: 32px;
+                      width: 36px;
+                      height: 36px;
                       border-radius: 50%;
                       cursor: pointer;
-                      color: var(--muted);
+                      color: #fff;
+                      font-size: 16px;
+                      line-height: 1;
                     "
                   >
                     ✕
@@ -3482,6 +3498,7 @@
                 </div>
                 <form
                   id="exitEmployeeForm"
+                  style="padding: 20px 24px;"
                   onsubmit="
                     event.preventDefault();
                     submitExitEmployee();
@@ -3491,8 +3508,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3503,6 +3520,7 @@
                         type="text"
                         id="exit_emp_search_input"
                         class="member-select"
+                        style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                         placeholder="Type to search..."
                         autocomplete="off"
                         required
@@ -3534,8 +3552,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3545,6 +3563,7 @@
                       type="date"
                       id="exit_resignation_date"
                       class="member-select"
+                      style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                       required
                     />
                   </div>
@@ -3552,8 +3571,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3563,6 +3582,7 @@
                       type="date"
                       id="exit_relieving_date"
                       class="member-select"
+                      style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                       required
                     />
                   </div>
@@ -3570,8 +3590,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3580,6 +3600,7 @@
                     <select
                       id="exit_resignation_type"
                       class="member-select"
+                      style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                       required
                       onchange="onResignationTypeChange()"
                     >
@@ -3592,14 +3613,14 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
                       >Reason for Leaving *</label
                     >
-                    <select id="exit_reason" class="member-select" required>
+                    <select id="exit_reason" class="member-select" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;" required>
                       <option value="" disabled selected>
                         Select reason...
                       </option>
@@ -3609,8 +3630,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3620,6 +3641,7 @@
                       type="file"
                       id="exit_attachment"
                       class="member-select"
+                      style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                       accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
                   </div>
@@ -3628,8 +3650,7 @@
                       display: flex;
                       gap: 10px;
                       justify-content: flex-end;
-                      border-top: 1px solid #f1f5f9;
-                      padding-top: 16px;
+                      margin-top: 4px;
                     "
                   >
                     <button
@@ -3644,7 +3665,7 @@
                       type="submit"
                       id="btnSubmitExit"
                       class="btn-out"
-                      style="padding: 9px 24px; font-weight: 700"
+                      style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); color: #fff; border: none; padding: 10px 24px; font-weight: 700; border-radius: 12px; cursor: pointer;"
                     >
                       Confirm Exit
                     </button>
@@ -3660,36 +3681,40 @@
                 display: none;
                 position: fixed;
                 inset: 0;
-                background: rgba(0, 0, 0, 0.5);
-                z-index: 1000;
+                background: rgba(0, 0, 0, 0.6);
+                z-index: 10000;
                 align-items: center;
                 justify-content: center;
+                backdrop-filter: blur(4px);
               "
             >
               <div
+                class="custom-scroll"
                 style="
                   background: #fff;
-                  padding: 20px;
-                  border-radius: var(--radius);
-                  width: 90%;
-                  max-width: 400px;
+                  border-radius: 22px;
+                  width: 95%;
+                  max-width: 560px;
+                  max-height: 90vh;
+                  overflow-y: auto;
+                  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
                 "
               >
-                <h3
-                  style="
-                    margin-bottom: 15px;
-                    font-family: &quot;Syne&quot;, sans-serif;
-                  "
-                >
-                  Apply Leave
-                </h3>
-                <div style="margin-bottom: 10px">
-                  <label>Employee *</label>
-                  <select id="leaveEmpSel" class="member-select"></select>
+                <div style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); padding: 20px 24px; border-radius: 22px 22px 0 0; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <h3 style="font-family: 'Syne', sans-serif; color: #fff; margin: 0; font-size: 18px; font-weight: 700;">📝 Apply Leave</h3>
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0; font-size: 12px;">Leave application for approval</p>
+                  </div>
+                  <button onclick="closeLeaveModal()" style="background: rgba(255,255,255,0.2); border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; color: #fff; font-size: 16px; line-height: 1;">✕</button>
                 </div>
-                <div style="margin-bottom: 10px">
-                  <label>Leave Type *</label>
-                  <select id="leaveTypeSel" class="member-select"></select>
+                <div style="padding: 20px 24px;">
+                <div style="margin-bottom: 14px">
+                  <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">Employee <span style="color:#dc2626;">*</span></label>
+                  <select id="leaveEmpSel" class="member-select" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"></select>
+                </div>
+                <div style="margin-bottom: 14px">
+                  <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">Leave Type <span style="color:#dc2626;">*</span></label>
+                  <select id="leaveTypeSel" class="member-select" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"></select>
                 </div>
                 <div
                   style="
@@ -3700,7 +3725,7 @@
                   "
                 >
                   <div>
-                    <label>From Date</label>
+                    <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">From Date</label>
                     <div style="position: relative">
                       <input
                         type="text"
@@ -3709,7 +3734,7 @@
                         placeholder="dd/mm/yyyy"
                         readonly
                         onclick="openDatePicker('fromDate')"
-                        style="cursor: pointer; background: #fff"
+                        style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box; cursor: pointer; background: #fff;"
                       />
                       <input
                         type="date"
@@ -3721,7 +3746,7 @@
                     </div>
                   </div>
                   <div>
-                    <label>To Date</label>
+                    <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">To Date</label>
                     <div style="position: relative">
                       <input
                         type="text"
@@ -3730,7 +3755,7 @@
                         placeholder="dd/mm/yyyy"
                         readonly
                         onclick="openDatePicker('toDate')"
-                        style="cursor: pointer; background: #fff"
+                        style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box; cursor: pointer; background: #fff;"
                       />
                       <input
                         type="date"
@@ -3760,21 +3785,23 @@
                     >Half Day</label
                   >
                 </div>
-                <div style="margin-bottom: 15px">
-                  <label>Reason</label>
+                <div style="margin-bottom: 14px">
+                  <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">Reason</label>
                   <textarea
                     id="leaveReason"
                     class="member-select"
                     rows="3"
+                    style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box; resize: vertical;"
                   ></textarea>
                 </div>
                 <div
-                  style="display: flex; gap: 10px; justify-content: flex-end"
+                  style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px;"
                 >
-                  <button class="btn-clear" onclick="closeLeaveModal()">
+                  <button class="btn-clear" onclick="closeLeaveModal()" style="padding: 9px 20px;">
                     Cancel
                   </button>
-                  <button class="btn-in" onclick="submitLeave()">Submit</button>
+                  <button class="btn-in" style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); color: #fff; border: none; padding: 10px 24px; font-weight: 700; border-radius: 12px; cursor: pointer;" onclick="submitLeave()">Submit</button>
+                </div>
                 </div>
               </div>
             </div>
@@ -3786,29 +3813,33 @@
                 display: none;
                 position: fixed;
                 inset: 0;
-                background: rgba(0, 0, 0, 0.5);
-                z-index: 1000;
+                background: rgba(0, 0, 0, 0.6);
+                z-index: 10000;
                 align-items: center;
                 justify-content: center;
+                backdrop-filter: blur(4px);
               "
             >
               <div
+                class="custom-scroll"
                 style="
                   background: #fff;
-                  padding: 20px;
-                  border-radius: var(--radius);
-                  width: 90%;
-                  max-width: 400px;
+                  border-radius: 22px;
+                  width: 95%;
+                  max-width: 560px;
+                  max-height: 90vh;
+                  overflow-y: auto;
+                  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
                 "
               >
-                <h3
-                  style="
-                    margin-bottom: 15px;
-                    font-family: &quot;Syne&quot;, sans-serif;
-                  "
-                >
-                  Attendance Regularization
-                </h3>
+                <div style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); padding: 20px 24px; border-radius: 22px 22px 0 0; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <h3 style="font-family: 'Syne', sans-serif; color: #fff; margin: 0; font-size: 18px; font-weight: 700;">🗓️ Attendance Regularization</h3>
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0; font-size: 12px;">Request attendance correction for approval</p>
+                  </div>
+                  <button onclick="closeCorrectionModal()" style="background: rgba(255,255,255,0.2); border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; color: #fff; font-size: 16px; line-height: 1;">✕</button>
+                </div>
+                <div style="padding: 20px 24px;">
                 <div
                   style="
                     margin-bottom: 12px;
@@ -3861,13 +3892,15 @@
                 <div style="margin-bottom: 12px">
                   <label
                     style="
-                      font-size: 11px;
-                      font-weight: 600;
-                      color: var(--muted);
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: var(--text);
+                      display: block;
+                      margin-bottom: 4px;
                     "
                     >Requested Status</label
                   >
-                  <select id="corrRequestedStatus" class="member-select">
+                  <select id="corrRequestedStatus" class="member-select" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;">
                     <option value="Present">Present</option>
                     <option value="Absent">Absent</option>
                     <option value="Half Day">Half Day</option>
@@ -3878,9 +3911,11 @@
                 <div style="margin-bottom: 15px">
                   <label
                     style="
-                      font-size: 11px;
-                      font-weight: 600;
-                      color: var(--muted);
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: var(--text);
+                      display: block;
+                      margin-bottom: 4px;
                     "
                     >Reason for Regularization</label
                   >
@@ -3888,18 +3923,20 @@
                     id="corrReason"
                     class="member-select"
                     rows="3"
+                    style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box; resize: vertical;"
                     placeholder="E.g. Forgot to mark attendance, marked wrong status by mistake..."
                   ></textarea>
                 </div>
                 <div
-                  style="display: flex; gap: 10px; justify-content: flex-end"
+                  style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px;"
                 >
-                  <button class="btn-clear" onclick="closeCorrectionModal()">
+                  <button class="btn-clear" onclick="closeCorrectionModal()" style="padding: 9px 20px;">
                     Cancel
                   </button>
-                  <button class="btn-in" onclick="submitCorrection()">
+                  <button class="btn-in" style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); color: #fff; border: none; padding: 10px 24px; font-weight: 700; border-radius: 12px; cursor: pointer;" onclick="submitCorrection()">
                     Submit Request
                   </button>
+                </div>
                 </div>
               </div>
             </div>
