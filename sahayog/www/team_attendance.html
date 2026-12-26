@@ -8747,10 +8747,19 @@
             icon: "📋",
             adminOnly: false,
           },
+          {
+            name: "SS Audit Trail Report",
+            desc: "Who did what and when — BM/ZM/reporting manager portal actions",
+            icon: "🧾",
+            adminOnly: false,
+            hrOnly: true,
+          },
         ];
 
         // Filter reports based on role
-        const reports = allReports.filter((r) => !r.adminOnly || isAdmin());
+        const reports = allReports.filter(
+          (r) => (!r.adminOnly || isAdmin()) && (!r.hrOnly || isHR()),
+        );
 
         const uploadSection = isHR()
           ? `
