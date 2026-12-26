@@ -9,7 +9,7 @@ import csv
 import io
 
 
-ALLOWED_ROLES = {"IT Asset Admin"}
+ALLOWED_ROLES = {"IT Asset Admin", "IT Support Manager"}
 
 
 def _has_report_access(user):
