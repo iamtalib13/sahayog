@@ -139,6 +139,8 @@ def get_operation_lead_report(from_date=None, to_date=None):
                 live_remark = getattr(lead, 'custom_remark_lead', '')
             elif current_status == "Follow Up":
                 live_remark = getattr(lead, 'custom_remark_follow_up', '')
+            elif current_status == "Branch Follow Up":
+                live_remark = getattr(lead, 'custom_remark_branch_follow_up', '')
             elif current_status == "Converted":
                 live_remark = getattr(lead, 'custom_remark_converted', '')
             elif current_status == "Not Interested":
