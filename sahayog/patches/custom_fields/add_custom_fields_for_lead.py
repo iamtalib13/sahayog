@@ -179,7 +179,7 @@ def execute():
                 "label": "Calling Source",
                 "fieldname": "custom_calling_source",
                 "fieldtype": "Select",
-                "options": "\nWelcome\nTASC\nSales\nWebsite\nIncoming\nNMAB\nSS Calling",
+                "options": "\nWelcome\nTASC\nSales\nWebsite\nIncoming\nNMAB\nSS Calling\nWelcome Reference\nSelf Source",
                 "insert_after": "source",
             },
             {
