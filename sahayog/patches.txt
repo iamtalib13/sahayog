@@ -97,3 +97,4 @@ sahayog.patches.fix_old_lead_branch_names
 sahayog.patches.set_support_staff_division
 sahayog.patches.ensure_zonal_manager_report_roles
 sahayog.patches.enable_audit_track_changes
+sahayog.patches.create_ta_manager_role
