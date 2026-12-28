@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "ta_month",
+  "month_label",
   "employee",
   "employee_code",
   "employee_name",
@@ -22,11 +23,17 @@
   "total_ac",
   "eligible_ac",
   "section_payment",
+  "demand_amount",
+  "collection_amount",
+  "collection_pct",
   "total_ta",
   "status",
   "paid_date",
   "credit_ac_no",
-  "cc_code"
+  "debit_ac_no",
+  "cc_code",
+  "narration",
+  "amended_from"
  ],
  "fields": [
   {
@@ -35,6 +42,12 @@
    "in_list_view": 1,
    "label": "TA Month (YYYY-MM)",
    "reqd": 1
+  },
+  {
+   "fieldname": "month_label",
+   "fieldtype": "Data",
+   "label": "Month Label",
+   "read_only": 1
   },
   {
    "fieldname": "employee",
@@ -143,6 +156,27 @@
    "label": "Payment"
   },
   {
+   "depends_on": "eval:doc.role=='BDE'",
+   "fieldname": "demand_amount",
+   "fieldtype": "Currency",
+   "label": "Demand Amount",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.role=='BDE'",
+   "fieldname": "collection_amount",
+   "fieldtype": "Currency",
+   "label": "Collection Amount",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.role=='BDE'",
+   "fieldname": "collection_pct",
+   "fieldtype": "Percent",
+   "label": "Collection %",
+   "read_only": 1
+  },
+  {
    "fieldname": "total_ta",
    "fieldtype": "Currency",
    "in_list_view": 1,
@@ -170,21 +204,45 @@
    "read_only": 1
   },
   {
+   "fieldname": "debit_ac_no",
+   "fieldtype": "Data",
+   "label": "Debit Account No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "narration",
+   "fieldtype": "Data",
+   "label": "Narration",
+   "read_only": 1
+  },
+  {
    "fieldname": "cc_code",
    "fieldtype": "Data",
    "label": "CC Code",
    "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "TA Employee Summary",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-26 00:00:00.000000",
+ "modified": "2026-12-28 13:10:00.000000",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "TA Employee Summary",
  "owner": "Administrator",
  "permissions": [
   {
+   "amend": 1,
+   "cancel": 1,
    "create": 1,
    "delete": 1,
    "email": 1,
@@ -194,9 +252,12 @@
    "report": 1,
    "role": "System Manager",
    "share": 1,
+   "submit": 1,
    "write": 1
   },
   {
+   "amend": 1,
+   "cancel": 1,
    "create": 1,
    "delete": 1,
    "email": 1,
@@ -206,6 +267,7 @@
    "report": 1,
    "role": "MIS User",
    "share": 1,
+   "submit": 1,
    "write": 1
   },
   {
@@ -216,10 +278,26 @@
    "report": 1,
    "role": "Employee",
    "share": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "TA Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
   }
  ],
  "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": []
+ "states": [],
+ "is_submittable": 1
 }
