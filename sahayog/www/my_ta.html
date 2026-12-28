@@ -1,0 +1,79 @@
+{% extends "templates/web.html" %}
+
+{% block title %}{{ _("My Travel Allowance") }}{% endblock %}
+
+{% block page_content %}
+<div class="ta-portal">
+	<style>
+		.ta-portal { max-width: 1100px; margin: 0 auto; padding: 16px; font-family: Inter, Arial, sans-serif; color: #1d2c2c; }
+		.ta-portal h1 { font-size: 24px; font-weight: 700; margin: 0 0 4px; }
+		.ta-portal .ta-sub { color: #6c7b7b; font-size: 13px; margin-bottom: 18px; }
+		.ta-portal .ta-summary { background: #eaf2f1; border: 1px solid #d7e3e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+		.ta-portal .ta-summary strong { display: block; font-size: 15px; }
+		.ta-portal .ta-summary span { color: #6c7b7b; font-size: 12px; }
+		.ta-portal .ta-card { background: #fff; border: 1px solid #e5ecea; border-radius: 10px; padding: 16px; overflow-x: auto; }
+		.ta-portal table { width: 100%; border-collapse: collapse; font-size: 13px; }
+		.ta-portal th { text-align: left; padding: 10px 8px; background: #f5f8f7; color: #526463; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+		.ta-portal td { padding: 10px 8px; border-bottom: 1px solid #edf1f0; white-space: nowrap; }
+		.ta-portal tr:last-child td { border-bottom: 0; }
+		.ta-portal .ta-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #eef2f1; color: #526463; }
+		.ta-portal .ta-status.payable { background: #e6f4ea; color: #1e7e34; }
+		.ta-portal .ta-status.paid { background: #e8eefc; color: #2851a3; }
+		.ta-portal .ta-empty { padding: 28px 12px; text-align: center; color: #6c7b7b; }
+		.ta-portal .ta-back { display: inline-block; margin-bottom: 14px; color: #3b7374; font-size: 13px; text-decoration: none; }
+	</style>
+
+	<a class="ta-back" href="/app/sahayog-home">&larr; {{ _("Back to MySahayog") }}</a>
+	<h1>{{ _("My Travel Allowance") }}</h1>
+	<p class="ta-sub">{{ _("Your monthly TA eligibility and payout details") }}</p>
+
+	{% if not employee %}
+		<div class="ta-card ta-empty">
+			{{ _("No Employee record is linked to your login. Please contact HR/BIU.") }}
+		</div>
+	{% else %}
+		<div class="ta-summary">
+			<strong>{{ employee.employee_name }}</strong>
+			<span>{{ employee.employee_number or "" }} {{ "· " + employee.designation if employee.designation else "" }}</span>
+		</div>
+		<div class="ta-card">
+			{% if rows %}
+			<table>
+				<thead>
+					<tr>
+						<th>{{ _("Month") }}</th>
+						<th>{{ _("Role") }}</th>
+						<th>{{ _("DD AC") }}</th>
+						<th>{{ _("RD AC") }}</th>
+						<th>{{ _("SMBG AC") }}</th>
+						<th>{{ _("Total AC") }}</th>
+						<th>{{ _("Eligible TA Accounts") }}</th>
+						<th>{{ _("Total TA") }}</th>
+						<th>{{ _("Status") }}</th>
+						<th>{{ _("Paid Date") }}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for row in rows %}
+					<tr>
+						<td>{{ row.ta_month }}</td>
+						<td>{{ row.role }}</td>
+						<td>{{ row.dd_ac }}</td>
+						<td>{{ row.rd_ac }}</td>
+						<td>{{ row.smbg_ac }}</td>
+						<td>{{ row.total_ac }}</td>
+						<td>{{ row.eligible_ac }}</td>
+						<td>{{ row.total_ta }}</td>
+						<td><span class="ta-status {{ row.status|lower|replace(' ', '-') }}">{{ row.status }}</span></td>
+						<td>{{ row.paid_date }}</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+			{% else %}
+			<div class="ta-empty">{{ _("No TA records found for your account yet.") }}</div>
+			{% endif %}
+		</div>
+	{% endif %}
+</div>
+{% endblock %}
