@@ -9,6 +9,7 @@
   "account_no",
   "cif_id",
   "acct_opn_date",
+  "trn_date",
   "acct_cls_flg",
   "sol_id",
   "column_break_1",
@@ -50,6 +51,12 @@
    "fieldname": "acct_opn_date",
    "fieldtype": "Date",
    "label": "Account Opening Date"
+  },
+  {
+   "description": "Date as on which balance is considered. Editable for month-end reconciliation.",
+   "fieldname": "trn_date",
+   "fieldtype": "Date",
+   "label": "Transaction Date (Balance As On)"
   },
   {
    "fieldname": "acct_cls_flg",
@@ -143,7 +150,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-26 00:00:00.000000",
+ "modified": "2026-12-28 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "TA Account Snapshot",
@@ -170,6 +177,18 @@
    "read": 1,
    "report": 1,
    "role": "MIS User",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "TA Manager",
    "share": 1,
    "write": 1
   }
