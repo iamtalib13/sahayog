@@ -1,79 +1,1225 @@
 {% extends "templates/web.html" %}
 
-{% block title %}{{ _("My Travel Allowance") }}{% endblock %}
+{% block title %}{{ _("Travel Allowance") }}{% endblock %}
 
 {% block page_content %}
-<div class="ta-portal">
+<div class="ta-dashboard" id="ta-dashboard" data-ta-month="{{ manager.month if manager else '' }}">
 	<style>
-		.ta-portal { max-width: 1100px; margin: 0 auto; padding: 16px; font-family: Inter, Arial, sans-serif; color: #1d2c2c; }
-		.ta-portal h1 { font-size: 24px; font-weight: 700; margin: 0 0 4px; }
-		.ta-portal .ta-sub { color: #6c7b7b; font-size: 13px; margin-bottom: 18px; }
-		.ta-portal .ta-summary { background: #eaf2f1; border: 1px solid #d7e3e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
-		.ta-portal .ta-summary strong { display: block; font-size: 15px; }
-		.ta-portal .ta-summary span { color: #6c7b7b; font-size: 12px; }
-		.ta-portal .ta-card { background: #fff; border: 1px solid #e5ecea; border-radius: 10px; padding: 16px; overflow-x: auto; }
-		.ta-portal table { width: 100%; border-collapse: collapse; font-size: 13px; }
-		.ta-portal th { text-align: left; padding: 10px 8px; background: #f5f8f7; color: #526463; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
-		.ta-portal td { padding: 10px 8px; border-bottom: 1px solid #edf1f0; white-space: nowrap; }
-		.ta-portal tr:last-child td { border-bottom: 0; }
-		.ta-portal .ta-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #eef2f1; color: #526463; }
-		.ta-portal .ta-status.payable { background: #e6f4ea; color: #1e7e34; }
-		.ta-portal .ta-status.paid { background: #e8eefc; color: #2851a3; }
-		.ta-portal .ta-empty { padding: 28px 12px; text-align: center; color: #6c7b7b; }
-		.ta-portal .ta-back { display: inline-block; margin-bottom: 14px; color: #3b7374; font-size: 13px; text-decoration: none; }
+		.ta-dashboard {
+			--ta-bg: #f4f7f6;
+			--ta-card: #ffffff;
+			--ta-border: #dfe8e6;
+			--ta-text: #172725;
+			--ta-muted: #667876;
+			--ta-teal: #2f6f70;
+			--ta-teal-dark: #24595a;
+			--ta-teal-soft: #e8f3f2;
+			--ta-amber: #92400e;
+			--ta-amber-bg: #fef3c7;
+			--ta-green: #166534;
+			--ta-green-bg: #dcfce7;
+			--ta-blue: #1d4ed8;
+			--ta-blue-bg: #dbeafe;
+			--ta-red: #b91c1c;
+			--ta-red-bg: #fee2e2;
+			font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+			color: var(--ta-text);
+			max-width: 1240px;
+			margin: 0 auto;
+			padding: 4px 0 32px;
+		}
+		.ta-dashboard *,
+		.ta-dashboard *::before,
+		.ta-dashboard *::after {
+			box-sizing: border-box;
+		}
+		.ta-dashboard .ta-back {
+			display: inline-block;
+			margin-bottom: 12px;
+			color: var(--ta-teal);
+			font-size: 13px;
+			font-weight: 600;
+			text-decoration: none;
+		}
+		.ta-dashboard .ta-back:hover {
+			color: var(--ta-teal-dark);
+			text-decoration: underline;
+		}
+		.ta-dashboard .ta-page-head {
+			display: flex;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 18px;
+			flex-wrap: wrap;
+			margin-bottom: 18px;
+		}
+		.ta-dashboard .ta-title-row {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+		.ta-dashboard h1 {
+			font-size: 28px;
+			line-height: 1.2;
+			font-weight: 700;
+			letter-spacing: -0.02em;
+			margin: 0;
+			color: var(--ta-text);
+		}
+		.ta-dashboard .ta-subtitle {
+			margin: 6px 0 0;
+			color: var(--ta-muted);
+			font-size: 13px;
+			line-height: 1.55;
+			max-width: 680px;
+		}
+		.ta-dashboard .ta-role-badge {
+			display: inline-flex;
+			align-items: center;
+			padding: 3px 10px;
+			border-radius: 999px;
+			font-size: 11px;
+			font-weight: 700;
+			letter-spacing: 0.02em;
+			white-space: nowrap;
+		}
+		.ta-dashboard .ta-role-badge.manager {
+			background: var(--ta-teal-soft);
+			color: var(--ta-teal-dark);
+		}
+		.ta-dashboard .ta-role-badge.employee {
+			background: #f1f5f9;
+			color: #475569;
+		}
+		.ta-dashboard .ta-month-form {
+			display: flex;
+			align-items: flex-end;
+			gap: 8px;
+			padding: 10px 12px;
+			background: var(--ta-card);
+			border: 1px solid var(--ta-border);
+			border-radius: 12px;
+		}
+		.ta-dashboard .ta-month-form label {
+			display: block;
+			font-size: 10px;
+			font-weight: 700;
+			letter-spacing: 0.06em;
+			text-transform: uppercase;
+			color: var(--ta-muted);
+			margin-bottom: 4px;
+		}
+		.ta-dashboard .ta-month-form input[type="month"] {
+			height: 34px;
+			padding: 0 10px;
+			border: 1px solid var(--ta-border);
+			border-radius: 8px;
+			background: #fff;
+			color: var(--ta-text);
+			font-size: 13px;
+			font-weight: 600;
+			outline: none;
+		}
+		.ta-dashboard .ta-month-form input[type="month"]:focus {
+			border-color: var(--ta-teal);
+			box-shadow: 0 0 0 3px rgba(47, 111, 112, 0.12);
+		}
+		.ta-dashboard .ta-month-form button {
+			height: 34px;
+			padding: 0 14px;
+			border: 0;
+			border-radius: 8px;
+			background: var(--ta-teal);
+			color: #fff;
+			font-size: 12px;
+			font-weight: 700;
+			cursor: pointer;
+		}
+		.ta-dashboard .ta-month-form button:hover {
+			background: var(--ta-teal-dark);
+		}
+		.ta-dashboard .ta-flash {
+			margin-bottom: 16px;
+			padding: 11px 14px;
+			border-radius: 10px;
+			font-size: 13px;
+			font-weight: 500;
+			line-height: 1.5;
+			border: 1px solid transparent;
+		}
+		.ta-dashboard .ta-flash[hidden] {
+			display: none;
+		}
+		.ta-dashboard .ta-flash.success {
+			background: var(--ta-green-bg);
+			border-color: #bbf7d0;
+			color: var(--ta-green);
+		}
+		.ta-dashboard .ta-flash.error {
+			background: var(--ta-red-bg);
+			border-color: #fecaca;
+			color: var(--ta-red);
+		}
+		.ta-dashboard .ta-flash.info {
+			background: var(--ta-teal-soft);
+			border-color: #cfe6e3;
+			color: var(--ta-teal-dark);
+		}
+		.ta-dashboard .ta-section {
+			margin-top: 22px;
+		}
+		.ta-dashboard .ta-section-head {
+			display: flex;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 14px;
+			flex-wrap: wrap;
+			margin-bottom: 12px;
+		}
+		.ta-dashboard h2,
+		.ta-dashboard h3 {
+			color: var(--ta-text);
+			margin: 0;
+		}
+		.ta-dashboard h2 {
+			font-size: 18px;
+			font-weight: 700;
+			letter-spacing: -0.01em;
+		}
+		.ta-dashboard h3 {
+			font-size: 15px;
+			font-weight: 700;
+		}
+		.ta-dashboard .ta-section-sub,
+		.ta-dashboard .ta-card-sub {
+			margin: 4px 0 0;
+			font-size: 12px;
+			line-height: 1.5;
+			color: var(--ta-muted);
+		}
+		.ta-dashboard .ta-flow {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 6px;
+			font-size: 11px;
+			color: var(--ta-muted);
+		}
+		.ta-dashboard .ta-flow-step {
+			padding: 4px 9px;
+			background: #fff;
+			border: 1px solid var(--ta-border);
+			border-radius: 999px;
+			font-weight: 600;
+			white-space: nowrap;
+		}
+		.ta-dashboard .ta-flow-step.phase-two {
+			background: #f8fafc;
+			color: #64748b;
+			border-style: dashed;
+		}
+		.ta-dashboard .ta-flow-arrow {
+			color: #a3b3b1;
+		}
+		.ta-dashboard .ta-metrics {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+			gap: 10px;
+			margin-bottom: 14px;
+		}
+		.ta-dashboard .ta-metric {
+			background: var(--ta-card);
+			border: 1px solid var(--ta-border);
+			border-radius: 12px;
+			padding: 13px 14px;
+			min-width: 0;
+		}
+		.ta-dashboard .ta-metric-label {
+			display: block;
+			font-size: 10px;
+			font-weight: 700;
+			letter-spacing: 0.06em;
+			text-transform: uppercase;
+			color: var(--ta-muted);
+			margin-bottom: 7px;
+		}
+		.ta-dashboard .ta-metric strong {
+			display: block;
+			font-size: 23px;
+			line-height: 1.15;
+			font-weight: 700;
+			letter-spacing: -0.02em;
+			color: var(--ta-text);
+			overflow-wrap: anywhere;
+		}
+		.ta-dashboard .ta-metric small {
+			display: block;
+			margin-top: 6px;
+			font-size: 11px;
+			line-height: 1.4;
+			color: var(--ta-muted);
+		}
+		.ta-dashboard .ta-action-card {
+			background: var(--ta-card);
+			border: 1px solid var(--ta-border);
+			border-radius: 14px;
+			padding: 17px 18px;
+			margin-bottom: 16px;
+			box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+		}
+		.ta-dashboard .ta-action-head {
+			display: flex;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 12px;
+			flex-wrap: wrap;
+			margin-bottom: 14px;
+		}
+		.ta-dashboard .ta-action-hint {
+			margin: 4px 0 0;
+			color: var(--ta-muted);
+			font-size: 12px;
+			line-height: 1.5;
+			max-width: 760px;
+		}
+		.ta-dashboard .ta-month-chip {
+			display: inline-flex;
+			align-items: center;
+			padding: 4px 10px;
+			border-radius: 8px;
+			background: #f5f8f7;
+			border: 1px solid var(--ta-border);
+			color: #475569;
+			font-size: 12px;
+			font-weight: 700;
+			white-space: nowrap;
+		}
+		.ta-dashboard .ta-actions {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 9px;
+		}
+		.ta-dashboard .ta-btn {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 38px;
+			padding: 0 15px;
+			border: 1px solid var(--ta-border);
+			border-radius: 9px;
+			background: #fff;
+			color: var(--ta-text);
+			font-family: inherit;
+			font-size: 13px;
+			font-weight: 700;
+			line-height: 1.2;
+			cursor: pointer;
+			transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+			text-decoration: none;
+		}
+		.ta-dashboard .ta-btn:hover:not(:disabled) {
+			border-color: #b9cfcc;
+			background: #f8fbfa;
+		}
+		.ta-dashboard .ta-btn:active:not(:disabled) {
+			transform: translateY(1px);
+		}
+		.ta-dashboard .ta-btn:disabled {
+			opacity: 0.45;
+			cursor: not-allowed;
+		}
+		.ta-dashboard .ta-btn.primary {
+			background: var(--ta-teal);
+			border-color: var(--ta-teal);
+			color: #fff;
+		}
+		.ta-dashboard .ta-btn.primary:hover:not(:disabled) {
+			background: var(--ta-teal-dark);
+			border-color: var(--ta-teal-dark);
+		}
+		.ta-dashboard .ta-btn.export {
+			background: #173b3c;
+			border-color: #173b3c;
+			color: #fff;
+		}
+		.ta-dashboard .ta-btn.export:hover:not(:disabled) {
+			background: #0f2d2e;
+			border-color: #0f2d2e;
+		}
+		.ta-dashboard .ta-btn.ghost {
+			background: transparent;
+			border-color: transparent;
+			color: var(--ta-muted);
+		}
+		.ta-dashboard .ta-btn.ghost:hover:not(:disabled) {
+			background: #f5f8f7;
+			border-color: var(--ta-border);
+			color: var(--ta-text);
+		}
+		.ta-dashboard .ta-note {
+			margin-top: 13px;
+			padding: 9px 12px;
+			border-radius: 8px;
+			border-left: 3px solid var(--ta-teal);
+			background: #f6faf9;
+			color: #465b59;
+			font-size: 12px;
+			line-height: 1.5;
+		}
+		.ta-dashboard .ta-note.lock {
+			border-left-color: #d97706;
+			background: #fffbf0;
+			color: var(--ta-amber);
+		}
+		.ta-dashboard .ta-report-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+			gap: 12px;
+			margin-bottom: 16px;
+		}
+		.ta-dashboard .ta-report-card {
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+			padding: 15px 16px;
+			background: var(--ta-card);
+			border: 1px solid var(--ta-border);
+			border-radius: 12px;
+			color: var(--ta-text);
+			text-decoration: none;
+			transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+		}
+		.ta-dashboard .ta-report-card:hover {
+			border-color: #a9c7c4;
+			box-shadow: 0 5px 16px rgba(47, 111, 112, 0.09);
+			transform: translateY(-1px);
+			color: var(--ta-text);
+			text-decoration: none;
+		}
+		.ta-dashboard .ta-report-title {
+			font-size: 14px;
+			font-weight: 700;
+		}
+		.ta-dashboard .ta-report-desc {
+			flex: 1;
+			font-size: 12px;
+			line-height: 1.5;
+			color: var(--ta-muted);
+		}
+		.ta-dashboard .ta-report-cta {
+			margin-top: 3px;
+			font-size: 12px;
+			font-weight: 700;
+			color: var(--ta-teal);
+		}
+		.ta-dashboard .ta-card {
+			background: var(--ta-card);
+			border: 1px solid var(--ta-border);
+			border-radius: 14px;
+			overflow: hidden;
+			box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+		}
+		.ta-dashboard .ta-card-head {
+			display: flex;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 12px;
+			flex-wrap: wrap;
+			padding: 15px 18px;
+			border-bottom: 1px solid #edf2f1;
+		}
+		.ta-dashboard .ta-card-link {
+			font-size: 12px;
+			font-weight: 700;
+			color: var(--ta-teal);
+			text-decoration: none;
+			white-space: nowrap;
+		}
+		.ta-dashboard .ta-card-link:hover {
+			text-decoration: underline;
+		}
+		.ta-dashboard .ta-table-wrap {
+			overflow-x: auto;
+		}
+		.ta-dashboard table {
+			width: 100%;
+			border-collapse: collapse;
+			font-size: 12.5px;
+		}
+		.ta-dashboard th {
+			padding: 10px 12px;
+			background: #f5f8f7;
+			color: #526463;
+			font-size: 10.5px;
+			font-weight: 700;
+			letter-spacing: 0.05em;
+			text-align: left;
+			text-transform: uppercase;
+			white-space: nowrap;
+		}
+		.ta-dashboard td {
+			padding: 11px 12px;
+			border-top: 1px solid #edf2f1;
+			color: #2b3b39;
+			vertical-align: middle;
+			white-space: nowrap;
+		}
+		.ta-dashboard tbody tr:hover td {
+			background: #fafcfc;
+		}
+		.ta-dashboard th.num,
+		.ta-dashboard td.num {
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+		}
+		.ta-dashboard td.ta-strong {
+			font-weight: 600;
+			color: var(--ta-text);
+		}
+		.ta-dashboard .ta-pill {
+			display: inline-flex;
+			align-items: center;
+			padding: 3px 9px;
+			border-radius: 999px;
+			font-size: 11px;
+			font-weight: 700;
+			line-height: 1.4;
+			white-space: nowrap;
+			background: #eef2f1;
+			color: #526463;
+		}
+		.ta-dashboard .ta-pill.payable {
+			background: var(--ta-green-bg);
+			color: var(--ta-green);
+		}
+		.ta-dashboard .ta-pill.paid {
+			background: var(--ta-blue-bg);
+			color: var(--ta-blue);
+		}
+		.ta-dashboard .ta-pill.draft {
+			background: var(--ta-amber-bg);
+			color: var(--ta-amber);
+		}
+		.ta-dashboard .ta-pill.not-eligible,
+		.ta-dashboard .ta-pill.neutral {
+			background: #f1f5f9;
+			color: #64748b;
+		}
+		.ta-dashboard .ta-empty {
+			padding: 34px 16px;
+			text-align: center;
+			color: var(--ta-muted);
+			font-size: 13px;
+			line-height: 1.6;
+		}
+		.ta-dashboard .ta-empty-state {
+			padding: 36px 22px;
+			text-align: center;
+		}
+		.ta-dashboard .ta-empty-state h2 {
+			margin-bottom: 6px;
+		}
+		.ta-dashboard .ta-empty-state p {
+			margin: 0 auto;
+			max-width: 520px;
+			color: var(--ta-muted);
+			font-size: 13px;
+			line-height: 1.6;
+		}
+		.ta-dashboard .ta-profile-card {
+			display: flex;
+			align-items: center;
+			gap: 13px;
+			flex-wrap: wrap;
+			padding: 14px 16px;
+			margin-bottom: 12px;
+			background: var(--ta-card);
+			border: 1px solid var(--ta-border);
+			border-radius: 14px;
+		}
+		.ta-dashboard .ta-avatar {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex: 0 0 44px;
+			width: 44px;
+			height: 44px;
+			border-radius: 50%;
+			background: var(--ta-teal-soft);
+			color: var(--ta-teal-dark);
+			font-size: 14px;
+			font-weight: 700;
+			letter-spacing: 0.02em;
+		}
+		.ta-dashboard .ta-profile-info {
+			flex: 1;
+			min-width: 170px;
+		}
+		.ta-dashboard .ta-profile-name {
+			display: block;
+			font-size: 15px;
+			font-weight: 700;
+			color: var(--ta-text);
+		}
+		.ta-dashboard .ta-profile-meta {
+			display: block;
+			margin-top: 2px;
+			font-size: 12px;
+			color: var(--ta-muted);
+		}
+		@media (max-width: 640px) {
+			.ta-dashboard .ta-page-head {
+				flex-direction: column;
+				align-items: stretch;
+			}
+			.ta-dashboard .ta-month-form {
+				justify-content: space-between;
+			}
+			.ta-dashboard .ta-month-form > div {
+				flex: 1;
+			}
+			.ta-dashboard .ta-month-form input[type="month"] {
+				width: 100%;
+			}
+			.ta-dashboard .ta-metrics {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+			.ta-dashboard .ta-actions {
+				align-items: stretch;
+			}
+			.ta-dashboard .ta-actions .ta-btn {
+				flex: 1 1 calc(50% - 9px);
+				padding-left: 10px;
+				padding-right: 10px;
+			}
+		}
 	</style>
 
 	<a class="ta-back" href="/app/sahayog-home">&larr; {{ _("Back to MySahayog") }}</a>
-	<h1>{{ _("My Travel Allowance") }}</h1>
-	<p class="ta-sub">{{ _("Your monthly TA eligibility and payout details") }}</p>
 
-	{% if not employee %}
-		<div class="ta-card ta-empty">
-			{{ _("No Employee record is linked to your login. Please contact HR/BIU.") }}
+	<header class="ta-page-head">
+		<div>
+			<div class="ta-title-row">
+				<h1>{{ _("Travel Allowance") }}</h1>
+				{% if manager %}
+				<span class="ta-role-badge manager">{{ manager.role_label }}</span>
+				{% endif %}
+				{% if employee %}
+				<span class="ta-role-badge employee">{{ employee_role }}</span>
+				{% endif %}
+			</div>
+			<p class="ta-subtitle">
+				{% if manager and employee %}
+				{{ _("Manage monthly TA for BDO/BDE teams and view your own submitted statements.") }}
+				{% elif manager %}
+				{{ _("Monthly TA workspace — fetch Finacle data, calculate drafts, submit statements, export TTUM and open reports.") }}
+				{% elif employee %}
+				{{ _("Your submitted travel allowance statements and payout status.") }}
+				{% else %}
+				{{ _("Travel allowance access for BDO, BDE and TA Manager users.") }}
+				{% endif %}
+			</p>
 		</div>
-	{% else %}
-		<div class="ta-summary">
-			<strong>{{ employee.employee_name }}</strong>
-			<span>{{ employee.employee_number or "" }} {{ "· " + employee.designation if employee.designation else "" }}</span>
+		{% if manager %}
+		<form class="ta-month-form" method="get" action="/my_ta">
+			<div>
+				<label for="ta-month-input">{{ _("TA Month") }}</label>
+				<input id="ta-month-input" type="month" name="ta_month" value="{{ manager.month }}" required>
+			</div>
+			<button type="submit">{{ _("Apply") }}</button>
+		</form>
+		{% endif %}
+	</header>
+
+	<div class="ta-flash" id="ta-flash" role="status" aria-live="polite" hidden></div>
+
+	{% if manager %}
+	<section class="ta-section">
+		<div class="ta-section-head">
+			<div>
+				<h2>{{ _("Monthly TA Workspace") }} &middot; {{ manager.month_label }}</h2>
+				<p class="ta-section-sub">{{ _("End-to-end TA processing for the selected month.") }}</p>
+			</div>
+			<div class="ta-flow" aria-label="{{ _('TA processing flow') }}">
+				<span class="ta-flow-step">1 &middot; Fetch</span>
+				<span class="ta-flow-arrow">&rarr;</span>
+				<span class="ta-flow-step">2 &middot; Calculate</span>
+				<span class="ta-flow-arrow">&rarr;</span>
+				<span class="ta-flow-step">3 &middot; Submit</span>
+				<span class="ta-flow-arrow">&rarr;</span>
+				<span class="ta-flow-step">4 &middot; Export TTUM</span>
+				<span class="ta-flow-arrow">&rarr;</span>
+				<span class="ta-flow-step phase-two">5 &middot; Paid (Phase 2)</span>
+			</div>
 		</div>
-		<div class="ta-card">
-			{% if rows %}
-			<table>
-				<thead>
-					<tr>
-						<th>{{ _("Month") }}</th>
-						<th>{{ _("Role") }}</th>
-						<th>{{ _("DD AC") }}</th>
-						<th>{{ _("RD AC") }}</th>
-						<th>{{ _("SMBG AC") }}</th>
-						<th>{{ _("Total AC") }}</th>
-						<th>{{ _("Eligible TA Accounts") }}</th>
-						<th>{{ _("Total TA") }}</th>
-						<th>{{ _("Status") }}</th>
-						<th>{{ _("Paid Date") }}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{% for row in rows %}
-					<tr>
-						<td>{{ row.ta_month }}</td>
-						<td>{{ row.role }}</td>
-						<td>{{ row.dd_ac }}</td>
-						<td>{{ row.rd_ac }}</td>
-						<td>{{ row.smbg_ac }}</td>
-						<td>{{ row.total_ac }}</td>
-						<td>{{ row.eligible_ac }}</td>
-						<td>{{ row.total_ta }}</td>
-						<td><span class="ta-status {{ row.status|lower|replace(' ', '-') }}">{{ row.status }}</span></td>
-						<td>{{ row.paid_date }}</td>
-					</tr>
-					{% endfor %}
-				</tbody>
-			</table>
-			{% else %}
-			<div class="ta-empty">{{ _("No TA records found for your account yet.") }}</div>
+
+		<div class="ta-metrics">
+			<div class="ta-metric">
+				<span class="ta-metric-label">{{ _("Snapshot Accounts") }}</span>
+				<strong>{{ manager.snapshot_count }}</strong>
+				<small>{{ _("Finacle rows for month") }}</small>
+			</div>
+			<div class="ta-metric">
+				<span class="ta-metric-label">{{ _("Draft Summaries") }}</span>
+				<strong>{{ manager.draft_count }}</strong>
+				<small>{{ _("Not yet submitted") }}</small>
+			</div>
+			<div class="ta-metric">
+				<span class="ta-metric-label">{{ _("Submitted Summaries") }}</span>
+				<strong>{{ manager.submitted_count }}</strong>
+				<small>{{ _("Visible to employees") }}</small>
+			</div>
+			<div class="ta-metric">
+				<span class="ta-metric-label">{{ _("Payable Employees") }}</span>
+				<strong>{{ manager.payable_count }}</strong>
+				<small>{{ _("Submitted and payable") }}</small>
+			</div>
+			<div class="ta-metric">
+				<span class="ta-metric-label">{{ _("Payable Amount") }}</span>
+				<strong>{{ manager.payable_amount }}</strong>
+				<small>{{ _("Submitted payable TA") }}</small>
+			</div>
+			<div class="ta-metric">
+				<span class="ta-metric-label">{{ _("Paid Employees") }}</span>
+				<strong>{{ manager.paid_count }}</strong>
+				<small>{{ _("Phase 2 &middot; Mark Paid") }}</small>
+			</div>
+		</div>
+
+		<div class="ta-action-card">
+			<div class="ta-action-head">
+				<div>
+					<h3>{{ _("Process Month") }}</h3>
+					<p class="ta-action-hint">{{ manager.hint }}</p>
+				</div>
+				<span class="ta-month-chip">{{ manager.month }}</span>
+			</div>
+			<div class="ta-actions">
+				<button type="button" class="ta-btn primary" data-ta-action="fetch">
+					{{ _("Fetch Finacle Data") }}
+				</button>
+				<button
+					type="button"
+					class="ta-btn"
+					data-ta-action="calculate"
+					{% if not manager.can_calculate %}disabled{% endif %}
+					title="{% if manager.calculation_locked %}{{ _('Cancel submitted summaries before recalculating') }}{% elif manager.snapshot_count == 0 %}{{ _('Fetch Finacle data first') }}{% else %}{{ _('Calculate draft summaries from the snapshot') }}{% endif %}"
+				>
+					{{ _("Calculate TA") }}
+				</button>
+				<button
+					type="button"
+					class="ta-btn"
+					data-ta-action="submit"
+					data-draft-count="{{ manager.draft_count }}"
+					{% if not manager.can_submit %}disabled{% endif %}
+					title="{% if manager.can_submit %}{{ _('Submit all draft summaries for this month') }}{% else %}{{ _('No draft summaries to submit') }}{% endif %}"
+				>
+					{{ _("Submit Drafts") }}{% if manager.draft_count %} ({{ manager.draft_count }}){% endif %}
+				</button>
+				<button
+					type="button"
+					class="ta-btn export"
+					data-ta-action="export"
+					{% if not manager.can_export %}disabled{% endif %}
+					title="{% if manager.can_export %}{{ _('Download TTUM Excel for submitted payable employees') }}{% else %}{{ _('Submit payable summaries first to enable TTUM export') }}{% endif %}"
+				>
+					{{ _("Export TTUM") }}
+				</button>
+				<button type="button" class="ta-btn ghost" data-ta-action="refresh">
+					{{ _("Refresh") }}
+				</button>
+			</div>
+			{% if manager.calculation_locked %}
+			<div class="ta-note lock">
+				{{ _("Submitted summaries exist for this month. Recalculation is locked until they are cancelled; TTUM export only includes submitted Payable records.") }}
+			</div>
 			{% endif %}
 		</div>
+
+		<div class="ta-report-grid">
+			<a class="ta-report-card" href="{{ manager.travel_report_url }}">
+				<span class="ta-report-title">{{ _("Travel Allowance Report") }}</span>
+				<span class="ta-report-desc">
+					{{ _("Employee-wise counts, BDE demand and collection, total TA, status and paid date for") }}
+					{{ manager.month_label }}.
+				</span>
+				<span class="ta-report-cta">{{ _("Open report") }} &rarr;</span>
+			</a>
+			<a class="ta-report-card" href="{{ manager.paid_report_url }}">
+				<span class="ta-report-title">{{ _("Location Wise TA Paid Report") }}</span>
+				<span class="ta-report-desc">
+					{{ _("Zone, region and branch view of paid TA. Populates once paid marking is available in Phase 2.") }}
+				</span>
+				<span class="ta-report-cta">{{ _("Open report") }} &rarr;</span>
+			</a>
+		</div>
+
+		<div class="ta-card">
+			<div class="ta-card-head">
+				<div>
+					<h3>{{ _("Employee Summaries") }} &middot; {{ manager.month_label }}</h3>
+					<p class="ta-card-sub">{{ manager.rows|length }} {{ _("record(s) for") }} {{ manager.month }}</p>
+				</div>
+				<a class="ta-card-link" href="{{ manager.travel_report_url }}">{{ _("Open full report") }} &rarr;</a>
+			</div>
+			<div class="ta-table-wrap">
+				{% if manager.rows %}
+				<table>
+					<thead>
+						<tr>
+							<th>{{ _("Emp Code") }}</th>
+							<th>{{ _("Employee") }}</th>
+							<th>{{ _("Role") }}</th>
+							<th>{{ _("Location") }}</th>
+							<th class="num">{{ _("Total AC") }}</th>
+							<th class="num">{{ _("Eligible") }}</th>
+							<th class="num">{{ _("Demand") }}</th>
+							<th class="num">{{ _("Collection") }}</th>
+							<th class="num">{{ _("Coll %") }}</th>
+							<th class="num">{{ _("Total TA") }}</th>
+							<th>{{ _("Workflow") }}</th>
+							<th>{{ _("Paid Date") }}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for row in manager.rows %}
+						<tr>
+							<td>{{ row.employee_code }}</td>
+							<td class="ta-strong">{{ row.employee_name }}</td>
+							<td>{{ row.role }}</td>
+							<td>{{ row.location }}</td>
+							<td class="num">{{ row.total_ac }}</td>
+							<td class="num">{{ row.eligible_ac }}</td>
+							<td class="num">{{ row.demand_display }}</td>
+							<td class="num">{{ row.collection_display }}</td>
+							<td class="num">{{ row.collection_pct_display }}</td>
+							<td class="num ta-strong">{{ row.total_ta_display }}</td>
+							<td><span class="ta-pill {{ row.workflow_class }}">{{ row.workflow_label }}</span></td>
+							<td>{{ row.paid_date }}</td>
+						</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+				{% else %}
+				<div class="ta-empty">
+					{{ _("No TA summaries calculated for this month yet.") }}
+					{% if manager.snapshot_count == 0 %}
+					{{ _("Fetch Finacle data to begin.") }}
+					{% else %}
+					{{ _("Run Calculate TA to create draft summaries.") }}
+					{% endif %}
+				</div>
+				{% endif %}
+			</div>
+		</div>
+	</section>
+	{% endif %}
+
+	{% if employee %}
+	<section class="ta-section" id="my-ta-statements">
+		{% set emp_name = employee.employee_name or employee.name or "?" %}
+		<div class="ta-profile-card">
+			<div class="ta-avatar">{{ emp_name[:2]|upper }}</div>
+			<div class="ta-profile-info">
+				<span class="ta-profile-name">{{ emp_name }}</span>
+				<span class="ta-profile-meta">
+					{{ employee.employee_number or "—" }}{% if employee.designation %} &middot; {{ employee.designation }}{% endif %}
+				</span>
+			</div>
+			<span class="ta-role-badge employee">{{ employee_role }}</span>
+		</div>
+
+		<div class="ta-card">
+			<div class="ta-card-head">
+				<div>
+					<h3>{{ _("My TA Statements") }}</h3>
+					<p class="ta-card-sub">
+						{% if employee_role == "BDO" %}
+						{{ _("Submitted BDO statements — RD and SMBG accounts only.") }}
+						{% elif employee_role == "BDE" %}
+						{{ _("Submitted BDE statements — DD accounts, demand and collection.") }}
+						{% else %}
+						{{ _("Submitted TA records linked to your Employee profile.") }}
+						{% endif %}
+					</p>
+				</div>
+			</div>
+			<div class="ta-table-wrap">
+				{% if employee_rows %}
+					{% if employee_role == "BDE" %}
+					<table>
+						<thead>
+							<tr>
+								<th>{{ _("Month") }}</th>
+								<th class="num">{{ _("DD AC") }}</th>
+								<th class="num">{{ _("Total AC") }}</th>
+								<th class="num">{{ _("Eligible Accounts") }}</th>
+								<th class="num">{{ _("Demand") }}</th>
+								<th class="num">{{ _("Collection") }}</th>
+								<th class="num">{{ _("Collection %") }}</th>
+								<th class="num">{{ _("Total TA") }}</th>
+								<th>{{ _("Status") }}</th>
+								<th>{{ _("Paid Date") }}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for row in employee_rows %}
+							<tr>
+								<td class="ta-strong">{{ row.month_display }}</td>
+								<td class="num">{{ row.dd_ac }}</td>
+								<td class="num">{{ row.total_ac }}</td>
+								<td class="num">{{ row.eligible_ac }}</td>
+								<td class="num">{{ row.demand_display }}</td>
+								<td class="num">{{ row.collection_display }}</td>
+								<td class="num">{{ row.collection_pct_display }}</td>
+								<td class="num ta-strong">{{ row.total_ta_display }}</td>
+								<td><span class="ta-pill {{ row.status_class }}">{{ row.status }}</span></td>
+								<td>{{ row.paid_date }}</td>
+							</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+					{% elif employee_role == "BDO" %}
+					<table>
+						<thead>
+							<tr>
+								<th>{{ _("Month") }}</th>
+								<th class="num">{{ _("RD AC") }}</th>
+								<th class="num">{{ _("SMBG AC") }}</th>
+								<th class="num">{{ _("Total AC") }}</th>
+								<th class="num">{{ _("Eligible Accounts") }}</th>
+								<th class="num">{{ _("Total TA") }}</th>
+								<th>{{ _("Status") }}</th>
+								<th>{{ _("Paid Date") }}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for row in employee_rows %}
+							<tr>
+								<td class="ta-strong">{{ row.month_display }}</td>
+								<td class="num">{{ row.rd_ac }}</td>
+								<td class="num">{{ row.smbg_ac }}</td>
+								<td class="num">{{ row.total_ac }}</td>
+								<td class="num">{{ row.eligible_ac }}</td>
+								<td class="num ta-strong">{{ row.total_ta_display }}</td>
+								<td><span class="ta-pill {{ row.status_class }}">{{ row.status }}</span></td>
+								<td>{{ row.paid_date }}</td>
+							</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+					{% else %}
+					<table>
+						<thead>
+							<tr>
+								<th>{{ _("Month") }}</th>
+								<th>{{ _("Role") }}</th>
+								<th class="num">{{ _("Total AC") }}</th>
+								<th class="num">{{ _("Eligible Accounts") }}</th>
+								<th class="num">{{ _("Total TA") }}</th>
+								<th>{{ _("Status") }}</th>
+								<th>{{ _("Paid Date") }}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for row in employee_rows %}
+							<tr>
+								<td class="ta-strong">{{ row.month_display }}</td>
+								<td>{{ row.role or "—" }}</td>
+								<td class="num">{{ row.total_ac }}</td>
+								<td class="num">{{ row.eligible_ac }}</td>
+								<td class="num ta-strong">{{ row.total_ta_display }}</td>
+								<td><span class="ta-pill {{ row.status_class }}">{{ row.status }}</span></td>
+								<td>{{ row.paid_date }}</td>
+							</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+					{% endif %}
+				{% else %}
+				<div class="ta-empty">
+					{% if manager %}
+					{{ _("No submitted statements yet. Complete the monthly workspace above and submit drafts.") }}
+					{% else %}
+					{{ _("No submitted TA statements are available for your login yet.") }}
+					{% endif %}
+				</div>
+				{% endif %}
+			</div>
+		</div>
+	</section>
+	{% endif %}
+
+	{% if not manager and not employee %}
+	<section class="ta-section">
+		<div class="ta-card ta-empty-state">
+			<h2>{{ _("No TA access linked") }}</h2>
+			<p>
+				{{ _("No Employee record is linked to your login and your roles do not include TA Manager access. Please contact HR/BIU.") }}
+			</p>
+		</div>
+	</section>
 	{% endif %}
 </div>
+
+<script>
+	(function () {
+		function init() {
+			var root = document.getElementById("ta-dashboard");
+			if (!root) return;
+
+			var buttons = Array.from(root.querySelectorAll("[data-ta-action]"));
+			var initialDisabled = new Map(buttons.map(function (button) {
+				return [button, button.disabled];
+			}));
+			var flashEl = document.getElementById("ta-flash");
+			var flashStorageKey = "ta_dashboard_flash";
+
+			function getCsrfToken() {
+				if (window.frappe && window.frappe.csrf_token) return window.frappe.csrf_token;
+				var meta = document.querySelector('meta[name="csrf-token"]');
+				if (meta && meta.content) return meta.content;
+				var match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+				return match ? decodeURIComponent(match[1]) : "";
+			}
+
+			function stripHtml(value) {
+				var div = document.createElement("div");
+				div.innerHTML = String(value || "");
+				return (div.textContent || div.innerText || "").trim();
+			}
+
+			function extractErrorMessage(data, fallback) {
+				if (!data) return fallback;
+				if (data._server_messages) {
+					try {
+						var messages = JSON.parse(data._server_messages);
+						var texts = messages.map(function (message) {
+							try {
+								var parsed = JSON.parse(message);
+								return stripHtml(parsed.message || parsed);
+							} catch (error) {
+								return stripHtml(message);
+							}
+						}).filter(Boolean);
+						if (texts.length) return texts.join(" ");
+					} catch (error) {
+						return stripHtml(data._server_messages) || fallback;
+					}
+				}
+				if (typeof data.message === "string" && data.message.trim()) {
+					return stripHtml(data.message);
+				}
+				if (data.exc_type) return stripHtml(String(data.exc_type).replace(/_/g, " "));
+				return fallback;
+			}
+
+			function showFlash(kind, message) {
+				if (!flashEl) return;
+				flashEl.className = "ta-flash " + kind;
+				flashEl.textContent = message;
+				flashEl.hidden = false;
+			}
+
+			function queueFlash(kind, message) {
+				try {
+					sessionStorage.setItem(flashStorageKey, JSON.stringify({ kind: kind, message: message }));
+				} catch (error) {
+					// Storage may be blocked; reload still works without the flash.
+				}
+			}
+
+			function setBusy(busy, activeButton, busyLabel) {
+				buttons.forEach(function (button) {
+					button.disabled = busy ? true : Boolean(initialDisabled.get(button));
+				});
+				if (!activeButton) return;
+				if (busy) {
+					activeButton.dataset.originalLabel = activeButton.textContent;
+					activeButton.textContent = busyLabel || "Working...";
+				} else if (activeButton.dataset.originalLabel) {
+					activeButton.textContent = activeButton.dataset.originalLabel;
+					delete activeButton.dataset.originalLabel;
+				}
+			}
+
+			async function callApi(method, month) {
+				var body = new URLSearchParams();
+				body.set("ta_month", month);
+				var response = await fetch("/api/method/" + method, {
+					method: "POST",
+					credentials: "same-origin",
+					headers: {
+						"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+						"Accept": "application/json",
+						"X-Frappe-CSRF-Token": getCsrfToken()
+					},
+					body: body.toString()
+				});
+				var data = null;
+				try {
+					data = await response.json();
+				} catch (error) {
+					data = null;
+				}
+				if (!response.ok || !data || data.exc_type || data.exception) {
+					throw new Error(extractErrorMessage(data, "Request failed (" + response.status + ")."));
+				}
+				return data.message;
+			}
+
+			function getDownloadFilename(response, month) {
+				var fallback = "TA_TTUM_" + month + ".xlsx";
+				var disposition = response.headers.get("content-disposition") || "";
+				var utf8Match = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+				if (utf8Match) {
+					try {
+						return decodeURIComponent(utf8Match[1].trim().replace(/^"|"$/g, ""));
+					} catch (error) {
+						return utf8Match[1].trim().replace(/^"|"$/g, "");
+					}
+				}
+				var match = disposition.match(/filename\s*=\s*"?([^";]+)"?/i);
+				return match ? match[1].trim() : fallback;
+			}
+
+			async function downloadTtum(month) {
+				var url =
+					"/api/method/sahayog.sahayog.doctype.ta_employee_summary.ta_employee_summary.export_ttum?ta_month=" +
+					encodeURIComponent(month);
+				var response = await fetch(url, {
+					method: "GET",
+					credentials: "same-origin",
+					headers: { "Accept": "application/json, application/octet-stream, */*" }
+				});
+				var contentType = response.headers.get("content-type") || "";
+				if (!response.ok || contentType.indexOf("application/json") !== -1) {
+					var data = null;
+					try {
+						data = await response.json();
+					} catch (error) {
+						data = null;
+					}
+					throw new Error(extractErrorMessage(data, "Could not export TTUM for " + month + "."));
+				}
+				if (contentType.indexOf("text/html") !== -1) {
+					throw new Error("Your session may have expired. Please refresh the page and login again.");
+				}
+				var blob = await response.blob();
+				var downloadUrl = URL.createObjectURL(blob);
+				var link = document.createElement("a");
+				link.href = downloadUrl;
+				link.download = getDownloadFilename(response, month);
+				document.body.appendChild(link);
+				link.click();
+				link.remove();
+				setTimeout(function () {
+					URL.revokeObjectURL(downloadUrl);
+				}, 1000);
+			}
+
+			var actions = {
+				fetch: {
+					method: "sahayog.sahayog.doctype.ta_account_snapshot.ta_account_snapshot.fetch_ta_accounts",
+					busyLabel: "Fetching...",
+					successMessage: function (result, month) {
+						return "Fetched " + Number(result.count || 0) + " accounts from Finacle for " + (result.ta_month || month) + ".";
+					}
+				},
+				calculate: {
+					method: "sahayog.sahayog.doctype.ta_employee_summary.ta_employee_summary.calculate_ta",
+					busyLabel: "Calculating...",
+					successMessage: function (result, month) {
+						return "Created draft TA summaries for " + Number(result.employees || 0) + " employee(s) for " + (result.ta_month || month) + ". Review and submit drafts next.";
+					}
+				},
+				submit: {
+					method: "sahayog.sahayog.doctype.ta_employee_summary.ta_employee_summary.submit_ta_summaries",
+					busyLabel: "Submitting...",
+					successMessage: function (result, month) {
+						return "Submitted " + Number(result.submitted || 0) + " TA summary statement(s) for " + (result.ta_month || month) + " (" + Number(result.payable || 0) + " payable). TTUM export is now enabled for payable records.";
+					}
+				}
+			};
+
+			async function handleAction(button) {
+				var action = button.dataset.taAction;
+				var month = root.dataset.taMonth;
+				if (action === "refresh") {
+					window.location.reload();
+					return;
+				}
+				if (!month) return;
+
+				if (action === "export") {
+					setBusy(true, button, "Exporting...");
+					try {
+						await downloadTtum(month);
+						setBusy(false, button);
+						showFlash("success", "TTUM file downloaded for " + month + ".");
+					} catch (error) {
+						setBusy(false, button);
+						showFlash("error", error.message || "Could not export TTUM.");
+					}
+					return;
+				}
+
+				var config = actions[action];
+				if (!config) return;
+
+				if (action === "submit") {
+					var draftCount = Number(button.dataset.draftCount || 0);
+					var confirmed = window.confirm(
+						"Submit " + draftCount + " draft TA summary statement(s) for " + month + "?\n\n" +
+						"After submission, calculations for this month are locked until submitted summaries are cancelled, and submitted records become visible to employees."
+					);
+					if (!confirmed) return;
+				}
+
+				setBusy(true, button, config.busyLabel);
+				try {
+					var result = await callApi(config.method, month);
+					if (action === "submit" && Number((result || {}).submitted || 0) === 0) {
+						setBusy(false, button);
+						showFlash("info", "No draft summaries were found to submit for " + month + ".");
+						return;
+					}
+					queueFlash("success", config.successMessage(result || {}, month));
+					window.location.reload();
+				} catch (error) {
+					setBusy(false, button);
+					showFlash("error", error.message || "Something went wrong. Please try again.");
+				}
+			}
+
+			buttons.forEach(function (button) {
+				button.addEventListener("click", function () {
+					handleAction(button);
+				});
+			});
+
+			try {
+				var storedFlash = sessionStorage.getItem(flashStorageKey);
+				if (storedFlash) {
+					sessionStorage.removeItem(flashStorageKey);
+					var parsedFlash = JSON.parse(storedFlash);
+					if (parsedFlash && parsedFlash.message) {
+						showFlash(parsedFlash.kind || "success", parsedFlash.message);
+					}
+				}
+			} catch (error) {
+				// Ignore invalid stored flash state.
+			}
+		}
+
+		if (document.readyState === "loading") {
+			document.addEventListener("DOMContentLoaded", init);
+		} else {
+			init();
+		}
+	})();
+</script>
 {% endblock %}
