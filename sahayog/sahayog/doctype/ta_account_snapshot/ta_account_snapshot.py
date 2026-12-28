@@ -13,6 +13,17 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
+from sahayog.sahayog.doctype.ta_rule_config.ta_rule_config import get_ta_rule_config
+
+TA_PROCESS_ROLES = ("System Manager", "MIS User", "TA Manager")
+
+
+def can_process_ta(user=None):
+	user = user or frappe.session.user
+	if user == "Administrator":
+		return True
+	return bool(set(frappe.get_roles(user)) & set(TA_PROCESS_ROLES))
+
 
 class TAAccountSnapshot(Document):
 	def validate(self):
@@ -174,6 +185,7 @@ SELECT
     cif_id,
     account_no,
     acct_opn_date,
+    trn_date,
     sol_id,
     deposit_amount,
     month_end_balance,
@@ -188,13 +200,14 @@ FROM (
         g.cif_id AS cif_id,
         g.foracid AS account_no,
         g.acct_opn_date AS acct_opn_date,
+        COALESCE(eab.eod_date, %(month_end)s::date) AS trn_date,
         s.sol_id AS sol_id,
         t.deposit_amount AS deposit_amount,
         eab.value_date_bal AS month_end_balance,
         CASE
-            WHEN g.schm_code = '2004'
+            WHEN g.schm_code IN %(dd_schemes)s
                 THEN ((%(month_end)s::date - g.acct_opn_date::date) + 1) * t.deposit_amount
-            WHEN g.schm_code IN ('2005','2010','2011','2012','2013','2014','2015')
+            WHEN g.schm_code IN %(installment_schemes)s
                 THEN t.deposit_amount
         END AS demand,
         g.schm_code AS schm_code,
@@ -209,7 +222,7 @@ FROM (
     JOIN tbaadm.sol s ON g.sol_id = s.sol_id
     LEFT JOIN custom.dsamap d ON g.foracid = d.account_number
     LEFT JOIN custom.dsaauth h ON d.rm_id = h.user_id
-    WHERE g.schm_code IN ('2005','2004','2010','2011','2012','2013','2014','2015')
+    WHERE g.schm_code IN %(schemes)s
         AND g.acct_opn_date BETWEEN %(month_start)s AND %(month_end)s
         AND g.entity_cre_flg = 'Y'
         AND g.del_flg = 'N'
@@ -270,10 +283,14 @@ def fetch_ta_accounts(ta_month):
 
 	Re-running for a month replaces that month's snapshot.
 	"""
-	if "System Manager" not in frappe.get_roles() and "MIS User" not in frappe.get_roles():
-		frappe.throw(_("Only System Manager / MIS User can fetch TA data."))
+	if not can_process_ta():
+		frappe.throw(_("Only TA Manager / MIS User / System Manager can fetch TA data."))
 
 	month_start, month_end = parse_ta_month(ta_month)
+	rule = get_ta_rule_config()
+	dd_schemes = tuple(rule["eligible_schemes_bde"])
+	installment_schemes = tuple(rule["eligible_schemes_bdo"])
+	schemes = tuple(dict.fromkeys(dd_schemes + installment_schemes))
 
 	conn = None
 	try:
@@ -281,7 +298,13 @@ def fetch_ta_accounts(ta_month):
 		cursor = conn.cursor(cursor_factory=RealDictCursor)
 		cursor.execute(
 			TA_QUERY,
-			{"month_start": month_start, "month_end": month_end},
+			{
+				"month_start": month_start,
+				"month_end": month_end,
+				"schemes": schemes,
+				"dd_schemes": dd_schemes,
+				"installment_schemes": installment_schemes,
+			},
 		)
 		rows = cursor.fetchall()
 	except Exception:
@@ -307,6 +330,7 @@ def fetch_ta_accounts(ta_month):
 		"account_no",
 		"cif_id",
 		"acct_opn_date",
+		"trn_date",
 		"acct_cls_flg",
 		"sol_id",
 		"schm_code",
@@ -347,6 +371,7 @@ def fetch_ta_accounts(ta_month):
 				account_no,
 				str(row.get("cif_id") or "") or None,
 				row.get("acct_opn_date"),
+				row.get("trn_date") or month_end,
 				str(row.get("acct_cls_flg") or "") or None,
 				str(row.get("sol_id") or "") or None,
 				str(row.get("schm_code") or "") or None,
