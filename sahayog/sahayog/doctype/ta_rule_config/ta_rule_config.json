@@ -14,7 +14,9 @@
   "section_break_ttum",
   "debit_ac_suffix",
   "unit_type",
-  "round_ta_amount"
+  "round_ta_amount",
+  "section_break_finacle",
+  "use_finacle_migration"
  ],
  "fields": [
   {
@@ -91,6 +93,18 @@
    "fieldname": "round_ta_amount",
    "fieldtype": "Check",
    "label": "Round TA Amount to Nearest Rupee"
+  },
+  {
+   "fieldname": "section_break_finacle",
+   "fieldtype": "Section Break",
+   "label": "Finacle Connection"
+  },
+  {
+   "default": "1",
+   "description": "Checked: fetch TA data from Finacle Migration (read/write allowed). Unchecked: fetch from Finacle Production DR in strict read-only mode (edit, update, delete are blocked).",
+   "fieldname": "use_finacle_migration",
+   "fieldtype": "Check",
+   "label": "Use Finacle Migration (Unchecked = Production Read-Only)"
   }
  ],
  "index_web_pages_for_search": 1,
