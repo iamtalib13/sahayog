@@ -37,14 +37,20 @@ def execute(filters=None):
 		if filters.get(fieldname):
 			summary_filters[fieldname] = filters[fieldname]
 
-	# Employees see only their own TA (System Manager / MIS User see all).
+	# Employees see only their own TA (TA Manager / System Manager / MIS User see all).
 	user = frappe.session.user
 	roles = frappe.get_roles(user)
-	if user != "Administrator" and "System Manager" not in roles and "MIS User" not in roles:
+	if (
+		user != "Administrator"
+		and "System Manager" not in roles
+		and "MIS User" not in roles
+		and "TA Manager" not in roles
+	):
 		employee = _own_employee(user)
 		if not employee:
 			return columns, []
 		summary_filters["employee"] = employee
+		summary_filters["docstatus"] = 1
 
 	data = frappe.get_all(
 		"TA Employee Summary",
