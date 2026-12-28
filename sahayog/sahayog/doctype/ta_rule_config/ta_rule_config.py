@@ -21,6 +21,7 @@ DEFAULTS = {
 	"debit_ac_suffix": "01850190001",
 	"unit_type": "RRCDM",
 	"round_ta_amount": 1,
+	"use_finacle_migration": 1,
 }
 
 
@@ -48,6 +49,9 @@ def get_ta_rule_config():
 	config["debit_ac_suffix"] = str(config["debit_ac_suffix"]).strip()
 	config["unit_type"] = str(config["unit_type"]).strip()
 	config["round_ta_amount"] = 1 if int(config["round_ta_amount"] or 0) else 0
+	config["use_finacle_migration"] = (
+		1 if int(config["use_finacle_migration"] or 0) else 0
+	)
 
 	config["eligible_schemes_bdo"] = parse_scheme_codes(config["eligible_schemes_bdo"])
 	config["eligible_schemes_bde"] = parse_scheme_codes(config["eligible_schemes_bde"])
