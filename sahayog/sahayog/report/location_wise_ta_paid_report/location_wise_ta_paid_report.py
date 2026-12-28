@@ -1,0 +1,63 @@
+# Copyright (c) 2026, Developer Team and contributors
+# For license information, please see license.txt
+
+import frappe
+
+
+def execute(filters=None):
+	filters = filters or {}
+
+	columns = [
+		{"label": "Zone", "fieldname": "zone", "fieldtype": "Link", "options": "Zone", "width": 110},
+		{"label": "Region", "fieldname": "region", "fieldtype": "Link", "options": "Region", "width": 110},
+		{"label": "District", "fieldname": "district", "fieldtype": "Data", "width": 130},
+		{"label": "Branch", "fieldname": "branch", "fieldtype": "Link", "options": "Sahayog Branch", "width": 150},
+		{"label": "Emp Code", "fieldname": "employee_code", "fieldtype": "Data", "width": 100},
+		{"label": "Employee Name", "fieldname": "employee_name", "fieldtype": "Data", "width": 180},
+		{"label": "Role", "fieldname": "role", "fieldtype": "Data", "width": 80},
+		{"label": "DD AC", "fieldname": "dd_ac", "fieldtype": "Int", "width": 80},
+		{"label": "RD AC", "fieldname": "rd_ac", "fieldtype": "Int", "width": 80},
+		{"label": "SMBG AC", "fieldname": "smbg_ac", "fieldtype": "Int", "width": 90},
+		{"label": "Total AC", "fieldname": "total_ac", "fieldtype": "Int", "width": 90},
+		{"label": "Eligible TA Accounts", "fieldname": "eligible_ac", "fieldtype": "Int", "width": 150},
+		{"label": "Total TA (INR)", "fieldname": "total_ta", "fieldtype": "Currency", "width": 120},
+		{"label": "Status", "fieldname": "status", "fieldtype": "Data", "width": 110},
+		{"label": "Paid Date", "fieldname": "paid_date", "fieldtype": "Date", "width": 100},
+	]
+
+	if not filters.get("ta_month"):
+		return columns, []
+
+	summary_filters = {
+		"ta_month": filters["ta_month"],
+		"status": "Paid",
+		"docstatus": 1,
+	}
+	for fieldname in ("zone", "region", "district", "branch", "role", "employee"):
+		if filters.get(fieldname):
+			summary_filters[fieldname] = filters[fieldname]
+
+	data = frappe.get_all(
+		"TA Employee Summary",
+		filters=summary_filters,
+		fields=[
+			"zone",
+			"region",
+			"district",
+			"branch",
+			"employee_code",
+			"employee_name",
+			"role",
+			"dd_ac",
+			"rd_ac",
+			"smbg_ac",
+			"total_ac",
+			"eligible_ac",
+			"total_ta",
+			"status",
+			"paid_date",
+		],
+		order_by="zone asc, region asc, district asc, branch asc, employee_code asc",
+		limit_page_length=0,
+	)
+	return columns, data
