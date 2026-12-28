@@ -230,44 +230,91 @@ FROM (
 """
 
 
+def _finacle_use_migration():
+	rule = get_ta_rule_config()
+	return bool(rule.get("use_finacle_migration"))
+
+
 def _finacle_db_config_name():
-	"""Find the Finacle Production Database Configuration used by banking_api."""
+	"""Return the active Finacle Database Configuration (Migration or Production)."""
 	if not frappe.db.exists("DocType", "Database Configuration"):
 		return None
 
-	name = frappe.db.get_value(
-		"Database Configuration", {"database": "Finacle Production"}, "name"
-	)
-	if name:
-		return name
+	if _finacle_use_migration():
+		filters_list = [
+			{"database": "Finacle Migration"},
+			{"name": "Finacle Migration"},
+			{"database_name": "finmig"},
+			{"name": "finmig"},
+			{"database": "finmig"},
+			{"database": ["like", "%Migration%"]},
+			{"database_name": ["like", "%finmig%"]},
+		]
+	else:
+		filters_list = [
+			{"database": "Finacle Production DR"},
+			{"database": "Finacle Production"},
+			{"name": "Finacle Production DR"},
+			{"name": "Finacle Production"},
+			{"database_name": "finprd"},
+			{"name": "finprd"},
+			{"database": "finprd"},
+		]
+		creds = frappe.get_single("Finacle Settings")
+		filters = {}
+		if creds.database_name:
+			filters["database_name"] = creds.database_name
+		if creds.host:
+			filters["host"] = creds.host
+		if filters:
+			filters_list.append(filters)
+		filters_list.append({"database": ["like", "%Production%"]})
+		filters_list.append({"database_name": ["like", "%finprd%"]})
 
-	creds = frappe.get_single("Finacle Settings")
-	filters = {}
-	if creds.database_name:
-		filters["database_name"] = creds.database_name
-	if creds.host:
-		filters["host"] = creds.host
-	if filters:
+	for filters in filters_list:
 		name = frappe.db.get_value("Database Configuration", filters, "name")
 		if name:
 			return name
+	return None
 
-	return frappe.db.get_value(
-		"Database Configuration", {"database_name": "finprd"}, "name"
-	)
+
+def _apply_production_read_only(conn):
+	"""Force TA's Production Finacle connection into PostgreSQL read-only mode."""
+	try:
+		conn.set_session(readonly=True)
+	except Exception:
+		try:
+			conn.close()
+		except Exception:
+			pass
+		raise
+	return conn
 
 
 def _finacle_connection():
+	use_migration = _finacle_use_migration()
 	config_name = _finacle_db_config_name()
 	if config_name:
 		from banking_api.banking_api.doctype.database_configuration.database_configuration import (
 			get_db_connection,
 		)
 
-		return get_db_connection(name=config_name, timeout=15)
+		conn = get_db_connection(name=config_name, timeout=15)
+		if not use_migration:
+			_apply_production_read_only(conn)
+		return conn
 
+	if use_migration:
+		frappe.throw(
+			_(
+				"Finacle Migration Database Configuration is not set or not found. "
+				"Please configure it in Database Configuration."
+			)
+		)
+
+	# Production fallback using Finacle Settings is always read-only.
 	creds = frappe.get_single("Finacle Settings")
-	return psycopg2.connect(
+	conn = psycopg2.connect(
 		host=creds.host,
 		port=creds.port,
 		user=creds.user,
@@ -275,6 +322,7 @@ def _finacle_connection():
 		database=creds.database_name,
 		connect_timeout=15,
 	)
+	return _apply_production_read_only(conn)
 
 
 @frappe.whitelist()
@@ -350,10 +398,8 @@ def fetch_ta_accounts(ta_month):
 		"modified_by",
 		"docstatus",
 	]
-	placeholders = ", ".join(["%s"] * len(columns))
-	insert_sql = "INSERT INTO `tabTA Account Snapshot` ({0}) VALUES ({1})".format(
-		", ".join("`{0}`".format(c) for c in columns), placeholders
-	)
+	column_sql = ", ".join("`{0}`".format(c) for c in columns)
+	row_placeholder = "({0})".format(", ".join(["%s"] * len(columns)))
 
 	chunk = []
 	seen_accounts = set()
@@ -393,8 +439,15 @@ def fetch_ta_accounts(ta_month):
 			)
 		)
 
-	for start in range(0, len(chunk), 500):
-		frappe.db.sql(insert_sql, chunk[start : start + 500])
+	for start in range(0, len(chunk), 200):
+		batch = chunk[start : start + 200]
+		frappe.db.sql(
+			"INSERT INTO `tabTA Account Snapshot` ({0}) VALUES {1}".format(
+				column_sql,
+				", ".join([row_placeholder] * len(batch)),
+			),
+			tuple(value for row in batch for value in row),
+		)
 
 	frappe.db.commit()
 	return {"status": "success", "ta_month": ta_month, "count": len(chunk)}
