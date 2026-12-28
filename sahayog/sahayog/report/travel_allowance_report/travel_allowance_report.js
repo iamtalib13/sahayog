@@ -8,7 +8,9 @@ frappe.query_reports["Travel Allowance Report"] = {
 		});
 
 		const can_process =
-			frappe.user.has_role("System Manager") || frappe.user.has_role("MIS User");
+			frappe.user.has_role("System Manager") ||
+			frappe.user.has_role("MIS User") ||
+			frappe.user.has_role("TA Manager");
 		if (!can_process) return;
 
 		function prompt_month(title, callback) {
