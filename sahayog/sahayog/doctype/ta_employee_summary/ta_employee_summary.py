@@ -1,6 +1,7 @@
 # Copyright (c) 2026, Developer Team and contributors
 # For license information, please see license.txt
 
+from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
 
 import frappe
@@ -9,6 +10,7 @@ from frappe.model.document import Document
 
 from sahayog.sahayog.doctype.ta_account_snapshot.ta_account_snapshot import (
 	_numeric_code,
+	can_process_ta,
 	get_cost_code_map,
 	get_employee_fields,
 	get_employee_map,
@@ -17,37 +19,55 @@ from sahayog.sahayog.doctype.ta_account_snapshot.ta_account_snapshot import (
 	parse_ta_month,
 	resolve_employee,
 )
-
-TA_RATE = 66.66
-TA_MIN_ACCOUNTS = 15
-TA_MAX_AMOUNT = 4000
+from sahayog.sahayog.doctype.ta_rule_config.ta_rule_config import get_ta_rule_config
 
 _ALLOWED_CATEGORIES = {"BDO": {"RD", "SMBG"}, "BDE": {"DD"}}
 
 
 class TAEmployeeSummary(Document):
 	def validate(self):
-		if frappe.db.exists(
-			"TA Employee Summary",
-			{
-				"ta_month": self.ta_month,
-				"employee": self.employee,
-				"name": ["!=", self.name],
-			},
-		):
+		duplicate_filters = {
+			"ta_month": self.ta_month,
+			"employee": self.employee,
+			"name": ["!=", self.name],
+			"docstatus": ["!=", 2],
+		}
+		if frappe.db.exists("TA Employee Summary", duplicate_filters):
 			frappe.throw(
 				_("TA summary already exists for employee {0} in month {1}.").format(
 					self.employee, self.ta_month
 				)
 			)
 
+		if self.ta_month:
+			_, month_end = parse_ta_month(self.ta_month)
+			if not self.month_label:
+				self.month_label = month_end.strftime("%b-%y")
+			if not self.narration and self.month_label:
+				self.narration = "TA for month of {0}".format(self.month_label)
+		if self.credit_ac_no and not self.debit_ac_no:
+			self.debit_ac_no = _build_debit_ac_no(
+				self.credit_ac_no, get_ta_rule_config()["debit_ac_suffix"]
+			)
+
 
 def _can_process(user=None):
-	user = user or frappe.session.user
-	if user == "Administrator":
-		return True
-	roles = frappe.get_roles(user)
-	return "System Manager" in roles or "MIS User" in roles
+	return can_process_ta(user)
+
+
+def _round_ta_amount(raw_amount, round_to_rupee):
+	amount = Decimal(str(raw_amount or 0))
+	if round_to_rupee:
+		return float(amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+	return float(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def _build_debit_ac_no(credit_ac_no, suffix):
+	credit_ac = str(credit_ac_no or "").strip()
+	suffix = str(suffix or "").strip()
+	if len(credit_ac) >= 4 and suffix:
+		return "{0}{1}".format(credit_ac[:4], suffix)
+	return ""
 
 
 def _get_employee_name_for_user(user):
@@ -61,7 +81,10 @@ def get_permission_query_conditions(user=None):
 	employee = _get_employee_name_for_user(user)
 	if not employee:
 		return "1 = 0"
-	return "(`tabTA Employee Summary`.`employee` = {0})".format(frappe.db.escape(employee))
+	return (
+		"(`tabTA Employee Summary`.`employee` = {0} "
+		"AND `tabTA Employee Summary`.`docstatus` = 1)"
+	).format(frappe.db.escape(employee))
 
 
 def has_permission(doc, ptype="read", user=None):
@@ -69,16 +92,26 @@ def has_permission(doc, ptype="read", user=None):
 	if _can_process(user):
 		return True
 	employee = _get_employee_name_for_user(user)
-	return bool(employee) and doc.employee == employee
+	return (
+		bool(employee)
+		and doc.employee == employee
+		and int(doc.docstatus or 0) == 1
+	)
 
 
 @frappe.whitelist()
 def calculate_ta(ta_month):
 	"""Run eligibility + TA calculation from TA Account Snapshot for the month."""
 	if not _can_process():
-		frappe.throw(_("Only System Manager / MIS User can calculate TA."))
+		frappe.throw(_("Only TA Manager / MIS User / System Manager can calculate TA."))
 
 	_month_start, month_end = parse_ta_month(ta_month)
+	rule = get_ta_rule_config()
+	allowed_schemes = {
+		"BDO": set(rule["eligible_schemes_bdo"]),
+		"BDE": set(rule["eligible_schemes_bde"]),
+	}
+	bde_min_collection_pct = rule["bde_min_collection_pct"]
 
 	snapshots = frappe.get_all(
 		"TA Account Snapshot",
@@ -91,6 +124,7 @@ def calculate_ta(ta_month):
 			"ta_category",
 			"schm_code",
 			"month_end_balance",
+			"demand",
 			"coll_percent",
 			"auth_id",
 			"employee",
@@ -120,6 +154,7 @@ def calculate_ta(ta_month):
 		employee_name = employee_doc["name"] if employee_doc else None
 		role = normalize_role(employee_doc.get("designation")) if employee_doc else "Other"
 		category = row.ta_category or "Other"
+		scheme_code = str(row.schm_code or "").strip()
 
 		reason = ""
 		opened_counts = False  # counts towards DD/RD/SMBG/Total columns
@@ -131,7 +166,7 @@ def calculate_ta(ta_month):
 			reason = "Employee Inactive"
 		elif role not in _ALLOWED_CATEGORIES:
 			reason = "Role Not Eligible"
-		elif category not in _ALLOWED_CATEGORIES[role]:
+		elif category not in _ALLOWED_CATEGORIES[role] or scheme_code not in allowed_schemes[role]:
 			reason = "Category Not Eligible"
 		elif str(row.acct_cls_flg or "").strip().upper() == "Y":
 			reason = "Closed Account"
@@ -140,7 +175,10 @@ def calculate_ta(ta_month):
 			balance = float(row.month_end_balance or 0)
 			if balance <= 0:
 				reason = "Zero Balance"
-			elif role == "BDE" and (row.coll_percent is None or float(row.coll_percent) <= 25):
+			elif role == "BDE" and (
+				row.coll_percent is None
+				or float(row.coll_percent) <= bde_min_collection_pct
+			):
 				reason = "Collection Below 25%"
 			else:
 				# Same employee + same CIF + same scheme code = 1 account.
@@ -169,31 +207,68 @@ def calculate_ta(ta_month):
 
 		if employee_doc and role in _ALLOWED_CATEGORIES and opened_counts:
 			entry = summary.setdefault(
-				employee_name, {"employee_doc": employee_doc, "role": role, "counts": {}, "eligible": 0}
+				employee_name,
+				{
+					"employee_doc": employee_doc,
+					"role": role,
+					"counts": {},
+					"eligible": 0,
+					"demand_amount": 0.0,
+					"collection_amount": 0.0,
+				},
 			)
 			entry["counts"][category] = entry["counts"].get(category, 0) + 1
+			if role == "BDE":
+				entry["demand_amount"] += float(row.demand or 0)
+				entry["collection_amount"] += float(row.month_end_balance or 0)
 			if eligible:
 				entry["eligible"] += 1
 
+	if frappe.db.exists(
+		"TA Employee Summary", {"ta_month": ta_month, "docstatus": 1}
+	):
+		frappe.throw(
+			_(
+				"Submitted TA summaries exist for {0}. Cancel them before recalculating."
+			).format(ta_month)
+		)
+
 	frappe.db.delete("TA Employee Summary", {"ta_month": ta_month})
+
+	month_label = month_end.strftime("%b-%y")
+	narration = "TA for month of {0}".format(month_label)
 
 	for employee_name, entry in summary.items():
 		employee_doc = entry["employee_doc"]
 		counts = entry["counts"]
 		eligible_ac = entry["eligible"]
-		total_ta = (
-			min(round(eligible_ac * TA_RATE, 2), TA_MAX_AMOUNT)
-			if eligible_ac >= TA_MIN_ACCOUNTS
+		role = entry["role"]
+		if eligible_ac >= rule["min_eligible_accounts"]:
+			raw_ta = min(
+				Decimal(str(eligible_ac)) * Decimal(str(rule["per_account_rate"])),
+				Decimal(str(rule["monthly_cap"])),
+			)
+			total_ta = _round_ta_amount(raw_ta, rule["round_ta_amount"])
+		else:
+			total_ta = 0
+
+		demand_amount = entry["demand_amount"] if role == "BDE" else 0.0
+		collection_amount = entry["collection_amount"] if role == "BDE" else 0.0
+		collection_pct = (
+			round((collection_amount / demand_amount) * 100, 2)
+			if demand_amount
 			else 0
 		)
+		credit_ac_no = employee_doc.get("bank_ac_no")
 		frappe.get_doc(
 			{
 				"doctype": "TA Employee Summary",
 				"ta_month": ta_month,
+				"month_label": month_label,
 				"employee": employee_name,
 				"employee_code": employee_doc.get("employee_number"),
 				"employee_name": employee_doc.get("employee_name"),
-				"role": entry["role"],
+				"role": role,
 				"zone": employee_doc.get("custom_zone"),
 				"region": employee_doc.get("custom_region"),
 				"district": employee_doc.get("custom_district"),
@@ -203,12 +278,19 @@ def calculate_ta(ta_month):
 				"smbg_ac": counts.get("SMBG", 0),
 				"total_ac": counts.get("DD", 0) + counts.get("RD", 0) + counts.get("SMBG", 0),
 				"eligible_ac": eligible_ac,
+				"demand_amount": demand_amount,
+				"collection_amount": collection_amount,
+				"collection_pct": collection_pct,
 				"total_ta": total_ta,
 				"status": "Payable" if total_ta > 0 else "Not Eligible",
-				"credit_ac_no": employee_doc.get("bank_ac_no"),
+				"credit_ac_no": credit_ac_no,
+				"debit_ac_no": _build_debit_ac_no(
+					credit_ac_no, rule["debit_ac_suffix"]
+				),
 				"cc_code": employee_doc.get("cost_code")
 				or cost_code_map.get(employee_name)
 				or cost_code_map.get(_numeric_code(employee_doc.get("employee_number"))),
+				"narration": narration,
 			}
 		).insert(ignore_permissions=True)
 
@@ -220,18 +302,31 @@ def calculate_ta(ta_month):
 def export_ttum(ta_month):
 	"""Download TTUM Excel (BRD format) for Payable employees of the month."""
 	if not _can_process():
-		frappe.throw(_("Only System Manager / MIS User can export TTUM."))
+		frappe.throw(_("Only TA Manager / MIS User / System Manager can export TTUM."))
 
 	_month_start, month_end = parse_ta_month(ta_month)
+	rule = get_ta_rule_config()
 	rows = frappe.get_all(
 		"TA Employee Summary",
-		filters={"ta_month": ta_month, "status": "Payable"},
-		fields=["employee_name", "total_ta", "credit_ac_no", "cc_code"],
+		filters={"ta_month": ta_month, "status": "Payable", "docstatus": 1},
+		fields=[
+			"employee_name",
+			"month_label",
+			"total_ta",
+			"credit_ac_no",
+			"debit_ac_no",
+			"cc_code",
+			"narration",
+		],
 		order_by="employee_code asc",
 		limit_page_length=0,
 	)
 	if not rows:
-		frappe.throw(_("No Payable TA records found for {0}.").format(ta_month))
+		frappe.throw(
+			_(
+				"No submitted Payable TA records found for {0}. Submit calculated records first."
+			).format(ta_month)
+		)
 
 	from openpyxl import Workbook
 
@@ -250,20 +345,25 @@ def export_ttum(ta_month):
 			"UNIT TYPE",
 		]
 	)
-	narration = "TA for month of {0}".format(month_end.strftime("%b-%y"))
+	default_month_label = month_end.strftime("%b-%y")
 	for index, row in enumerate(rows, start=1):
 		credit_ac = str(row.credit_ac_no or "").strip()
-		debit_ac = "{0}01850190001".format(credit_ac[:4]) if len(credit_ac) >= 4 else ""
+		debit_ac = str(row.debit_ac_no or "").strip() or _build_debit_ac_no(
+			credit_ac, rule["debit_ac_suffix"]
+		)
+		narration = row.narration or "TA for month of {0}".format(
+			row.month_label or default_month_label
+		)
 		sheet.append(
 			[
 				index,
 				debit_ac,
 				credit_ac,
 				row.employee_name,
-				round(float(row.total_ta or 0)),
+				round(float(row.total_ta or 0), 2),
 				narration,
 				row.cc_code or "",
-				"RRCDM",
+				rule["unit_type"],
 			]
 		)
 
