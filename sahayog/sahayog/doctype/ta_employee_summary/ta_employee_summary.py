@@ -299,6 +299,51 @@ def calculate_ta(ta_month):
 
 
 @frappe.whitelist()
+def submit_ta_summaries(ta_month):
+	"""Submit all draft TA summaries for the month.
+
+	Submitted summaries become visible to employees and Payable rows become
+	eligible for TTUM export. Calculation is locked until they are cancelled.
+	"""
+	if not _can_process():
+		frappe.throw(
+			_("Only TA Manager / MIS User / System Manager can submit TA summaries.")
+		)
+
+	parse_ta_month(ta_month)
+	draft_names = frappe.get_all(
+		"TA Employee Summary",
+		filters={"ta_month": ta_month, "docstatus": 0},
+		pluck="name",
+		order_by="employee_code asc",
+		limit_page_length=0,
+	)
+	if not draft_names:
+		return {
+			"status": "noop",
+			"ta_month": ta_month,
+			"submitted": 0,
+			"payable": 0,
+		}
+
+	for name in draft_names:
+		frappe.get_doc("TA Employee Summary", name).submit()
+
+	frappe.db.commit()
+
+	payable = frappe.db.count(
+		"TA Employee Summary",
+		{"ta_month": ta_month, "docstatus": 1, "status": "Payable"},
+	)
+	return {
+		"status": "success",
+		"ta_month": ta_month,
+		"submitted": len(draft_names),
+		"payable": payable,
+	}
+
+
+@frappe.whitelist()
 def export_ttum(ta_month):
 	"""Download TTUM Excel (BRD format) for Payable employees of the month."""
 	if not _can_process():
