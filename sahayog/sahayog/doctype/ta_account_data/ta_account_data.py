@@ -25,10 +25,10 @@ def can_process_ta(user=None):
 	return bool(set(frappe.get_roles(user)) & set(TA_PROCESS_ROLES))
 
 
-class TAAccountSnapshot(Document):
+class TAAccountData(Document):
 	def validate(self):
 		if frappe.db.exists(
-			"TA Account Snapshot",
+			"TA Account Data",
 			{
 				"ta_month": self.ta_month,
 				"account_no": self.account_no,
@@ -43,7 +43,7 @@ class TAAccountSnapshot(Document):
 
 
 # ---------------------------------------------------------------------------
-# Shared helpers (also used by TA Employee Summary calculation)
+# Shared helpers (also used by TA Employee Statement calculation)
 # ---------------------------------------------------------------------------
 
 def parse_ta_month(ta_month):
@@ -327,9 +327,9 @@ def _finacle_connection():
 
 @frappe.whitelist()
 def fetch_ta_accounts(ta_month):
-	"""Fetch Finacle accounts for the month into TA Account Snapshot.
+	"""Fetch Finacle accounts for the month into TA Account Data.
 
-	Re-running for a month replaces that month's snapshot.
+	Re-running for a month replaces that month's account data.
 	"""
 	if not can_process_ta():
 		frappe.throw(_("Only TA Manager / MIS User / System Manager can fetch TA data."))
@@ -370,7 +370,7 @@ def fetch_ta_accounts(ta_month):
 	employee_map = get_employee_map()
 
 	now = now_datetime()
-	frappe.db.delete("TA Account Snapshot", {"ta_month": ta_month})
+	frappe.db.delete("TA Account Data", {"ta_month": ta_month})
 
 	columns = [
 		"name",
@@ -442,7 +442,7 @@ def fetch_ta_accounts(ta_month):
 	for start in range(0, len(chunk), 200):
 		batch = chunk[start : start + 200]
 		frappe.db.sql(
-			"INSERT INTO `tabTA Account Snapshot` ({0}) VALUES {1}".format(
+			"INSERT INTO `tabTA Account Data` ({0}) VALUES {1}".format(
 				column_sql,
 				", ".join([row_placeholder] * len(batch)),
 			),
