@@ -355,6 +355,8 @@ def export_ttum(ta_month):
 		"TA Employee Statement",
 		filters={"ta_month": ta_month, "status": "Payable", "docstatus": 1},
 		fields=[
+			"name",
+			"employee",
 			"employee_name",
 			"month_label",
 			"total_ta",
@@ -372,6 +374,44 @@ def export_ttum(ta_month):
 				"No submitted Payable TA records found for {0}. Submit calculated records first."
 			).format(ta_month)
 		)
+
+	# Statements may have been calculated before bank details were synced from
+	# ZingHR. Fill missing credit/debit account numbers from Employee master so
+	# TTUM always carries the latest synced bank account.
+	missing_bank_rows = [
+		row
+		for row in rows
+		if row.employee and (not str(row.credit_ac_no or "").strip() or not str(row.debit_ac_no or "").strip())
+	]
+	if missing_bank_rows:
+		employee_names = list({row.employee for row in missing_bank_rows})
+		employee_banks = {
+			emp.name: str(emp.bank_ac_no or "").strip()
+			for emp in frappe.get_all(
+				"Employee",
+				filters={"name": ["in", employee_names]},
+				fields=["name", "bank_ac_no"],
+				limit_page_length=0,
+			)
+		}
+		updated_statements = False
+		for row in missing_bank_rows:
+			credit_ac = str(row.credit_ac_no or "").strip() or employee_banks.get(row.employee, "")
+			debit_ac = str(row.debit_ac_no or "").strip() or _build_debit_ac_no(
+				credit_ac, rule["debit_ac_suffix"]
+			)
+			if credit_ac != str(row.credit_ac_no or "").strip() or debit_ac != str(row.debit_ac_no or "").strip():
+				row.credit_ac_no = credit_ac
+				row.debit_ac_no = debit_ac
+				frappe.db.set_value(
+					"TA Employee Statement",
+					row.name,
+					{"credit_ac_no": credit_ac, "debit_ac_no": debit_ac},
+					update_modified=False,
+				)
+				updated_statements = True
+		if updated_statements:
+			frappe.db.commit()
 
 	from openpyxl import Workbook
 
@@ -411,6 +451,19 @@ def export_ttum(ta_month):
 				rule["unit_type"],
 			]
 		)
+
+	column_widths = {
+		"A": 8,
+		"B": 22,
+		"C": 22,
+		"D": 34,
+		"E": 14,
+		"F": 30,
+		"G": 14,
+		"H": 14,
+	}
+	for column, width in column_widths.items():
+		sheet.column_dimensions[column].width = width
 
 	buffer = BytesIO()
 	workbook.save(buffer)
