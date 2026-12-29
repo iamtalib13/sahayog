@@ -42,6 +42,7 @@ def execute(filters=None):
 		{"label": "Eligible TA Accounts", "fieldname": "eligible_ac", "fieldtype": "Int", "width": 150},
 		{"label": "Total TA (INR)", "fieldname": "total_ta", "fieldtype": "Currency", "width": 120},
 		{"label": "Status", "fieldname": "status", "fieldtype": "Data", "width": 110},
+		{"label": "Paid Date", "fieldname": "paid_date", "fieldtype": "Date", "width": 110},
 		{"label": "Reason", "fieldname": "reason", "fieldtype": "Data", "width": 300},
 	]
 
@@ -87,6 +88,7 @@ def execute(filters=None):
 			"eligible_ac",
 			"total_ta",
 			"status",
+			"paid_date",
 		],
 		order_by="zone asc, region asc, district asc, branch asc, employee_code asc",
 		limit_page_length=0,
