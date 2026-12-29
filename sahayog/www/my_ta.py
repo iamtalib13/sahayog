@@ -125,12 +125,12 @@ def _get_manager_context(user, requested_month):
 		).format(selected_month)
 		next_action = "Export TTUM" if payable_rows else "Review submitted statements"
 	elif account_data_count == 0:
-		hint = "No Finacle data fetched for {0} yet. Start by fetching Finacle data.".format(
+		hint = "No account details fetched for {0} yet. Start by fetching account details.".format(
 			selected_month
 		)
-		next_action = "Fetch Finacle Data"
+		next_action = "Fetch Account Details"
 	elif not summaries:
-		hint = "Finacle data is ready for {0}. Calculate TA to create employee statements.".format(
+		hint = "Account details are ready for {0}. Calculate TA to create employee statements.".format(
 			selected_month
 		)
 		next_action = "Calculate TA"
@@ -146,7 +146,7 @@ def _get_manager_context(user, requested_month):
 	workflow = [
 		{
 			"step": 1,
-			"label": "Fetch Finacle Data",
+			"label": "Fetch Account Details",
 			"status": "Completed" if account_data_count else "Pending",
 			"detail": "{0} account records".format(account_data_count) if account_data_count else "No data fetched yet",
 		},
