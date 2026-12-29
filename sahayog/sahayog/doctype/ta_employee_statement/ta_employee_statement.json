@@ -40,6 +40,7 @@
    "fieldname": "ta_month",
    "fieldtype": "Data",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "TA Month (YYYY-MM)",
    "reqd": 1
   },
@@ -53,6 +54,7 @@
    "fieldname": "employee",
    "fieldtype": "Link",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Employee",
    "options": "Employee",
    "reqd": 1
@@ -74,6 +76,7 @@
    "fieldname": "role",
    "fieldtype": "Select",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Role",
    "options": "BDO\nBDE",
    "read_only": 1
@@ -87,6 +90,7 @@
    "fieldname": "zone",
    "fieldtype": "Link",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Zone",
    "options": "Zone",
    "read_only": 1
@@ -95,6 +99,7 @@
    "fieldname": "region",
    "fieldtype": "Link",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Region",
    "options": "Region",
    "read_only": 1
@@ -103,6 +108,7 @@
    "fieldname": "district",
    "fieldtype": "Data",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "District",
    "read_only": 1
   },
@@ -110,6 +116,7 @@
    "fieldname": "branch",
    "fieldtype": "Link",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Branch",
    "options": "Sahayog Branch",
    "read_only": 1
@@ -188,6 +195,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Status",
    "options": "Not Eligible\nPayable\nPaid"
   },
