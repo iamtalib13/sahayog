@@ -14,7 +14,7 @@ DOCTYPE_PERMS = {
 		"print": 1,
 		"share": 1,
 	},
-	"TA Account Snapshot": {
+	"TA Account Data": {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -25,7 +25,7 @@ DOCTYPE_PERMS = {
 		"export": 1,
 		"share": 1,
 	},
-	"TA Employee Summary": {
+	"TA Employee Statement": {
 		"read": 1,
 		"write": 1,
 		"create": 1,
