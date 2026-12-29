@@ -34,7 +34,7 @@ frappe.query_reports["Travel Allowance Report"] = {
 			prompt_month(__("Fetch Finacle Data"), (ta_month) => {
 				frappe.call({
 					method:
-						"sahayog.sahayog.doctype.ta_account_snapshot.ta_account_snapshot.fetch_ta_accounts",
+						"sahayog.sahayog.doctype.ta_account_data.ta_account_data.fetch_ta_accounts",
 					args: { ta_month },
 					freeze: true,
 					freeze_message: __("Fetching accounts from Finacle..."),
@@ -56,7 +56,7 @@ frappe.query_reports["Travel Allowance Report"] = {
 			prompt_month(__("Calculate TA"), (ta_month) => {
 				frappe.call({
 					method:
-						"sahayog.sahayog.doctype.ta_employee_summary.ta_employee_summary.calculate_ta",
+						"sahayog.sahayog.doctype.ta_employee_statement.ta_employee_statement.calculate_ta",
 					args: { ta_month },
 					freeze: true,
 					freeze_message: __("Calculating TA..."),
@@ -76,7 +76,7 @@ frappe.query_reports["Travel Allowance Report"] = {
 		report.page.add_inner_button(__("Export TTUM"), () => {
 			prompt_month(__("Export TTUM"), (ta_month) => {
 				window.open(
-					"/api/method/sahayog.sahayog.doctype.ta_employee_summary.ta_employee_summary.export_ttum?ta_month=" +
+					"/api/method/sahayog.sahayog.doctype.ta_employee_statement.ta_employee_statement.export_ttum?ta_month=" +
 						encodeURIComponent(ta_month)
 				);
 			});
