@@ -800,6 +800,7 @@ fixtures = [
                     "Petty Cash Dashboard Widget",
                     "MAC Activity",
                     "Approval Request",
+                    "TA Dashboard",
                 ],
             ]
         ],
