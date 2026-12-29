@@ -3,9 +3,25 @@
 
 import frappe
 
+from sahayog.sahayog.doctype.ta_rule_config.ta_rule_config import get_ta_rule_config
+
 
 def _own_employee(user):
 	return frappe.db.get_value("Employee", {"user_id": user}, "name")
+
+
+def _not_eligible_reason(row, min_required, exclusion_map):
+	eligible = int(row.get("eligible_ac") or 0)
+	reason = "Only {0} eligible accounts (minimum {1} required)".format(
+		eligible, min_required
+	)
+	exclusions = exclusion_map.get(row.get("employee")) or []
+	if exclusions:
+		reason += "; Excluded: " + ", ".join(
+			"{0} ({1})".format(item["exclusion_reason"], item["count"])
+			for item in exclusions
+		)
+	return reason
 
 
 def execute(filters=None):
@@ -26,7 +42,7 @@ def execute(filters=None):
 		{"label": "Eligible TA Accounts", "fieldname": "eligible_ac", "fieldtype": "Int", "width": 150},
 		{"label": "Total TA (INR)", "fieldname": "total_ta", "fieldtype": "Currency", "width": 120},
 		{"label": "Status", "fieldname": "status", "fieldtype": "Data", "width": 110},
-		{"label": "Paid Date", "fieldname": "paid_date", "fieldtype": "Date", "width": 100},
+		{"label": "Reason", "fieldname": "reason", "fieldtype": "Data", "width": 300},
 	]
 
 	if not filters.get("ta_month"):
@@ -56,6 +72,7 @@ def execute(filters=None):
 		"TA Employee Statement",
 		filters=summary_filters,
 		fields=[
+			"employee",
 			"zone",
 			"region",
 			"district",
@@ -70,9 +87,43 @@ def execute(filters=None):
 			"eligible_ac",
 			"total_ta",
 			"status",
-			"paid_date",
 		],
 		order_by="zone asc, region asc, district asc, branch asc, employee_code asc",
 		limit_page_length=0,
 	)
+
+	not_eligible_employees = [
+		row.get("employee") for row in data if row.get("status") == "Not Eligible" and row.get("employee")
+	]
+	exclusion_map = {}
+	if not_eligible_employees:
+		exclusion_rows = frappe.db.sql(
+			"""
+			SELECT employee, exclusion_reason, COUNT(*) AS count
+			FROM `tabTA Account Data`
+			WHERE ta_month = %(ta_month)s
+				AND employee IN %(employees)s
+				AND IFNULL(exclusion_reason, '') != ''
+			GROUP BY employee, exclusion_reason
+			ORDER BY employee, count DESC, exclusion_reason ASC
+			""",
+			{
+				"ta_month": filters["ta_month"],
+				"employees": tuple(set(not_eligible_employees)),
+			},
+			as_dict=True,
+		)
+		for item in exclusion_rows:
+			exclusion_map.setdefault(item["employee"], []).append(
+				{"exclusion_reason": item["exclusion_reason"], "count": item["count"]}
+			)
+
+	min_required = int(get_ta_rule_config()["min_eligible_accounts"])
+	for row in data:
+		row["reason"] = (
+			_not_eligible_reason(row, min_required, exclusion_map)
+			if row.get("status") == "Not Eligible"
+			else ""
+		)
+
 	return columns, data
