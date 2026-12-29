@@ -157,7 +157,7 @@
 		<nav class="ta-nav" aria-label="TA navigation">
 			<a class="active" href="/my_ta{% if manager %}?ta_month={{ manager.month }}{% endif %}"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.8V21h13V9.8"/></svg></span><span>Dashboard</span></a>
 			{% if manager %}
-			<a href="/app/ta-account-data?ta_month={{ manager.month }}"><span class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><span>Finacle Account Data</span></a>
+			<a href="/app/ta-account-data?ta_month={{ manager.month }}"><span class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><span>Account Data</span></a>
 			<a href="{{ manager.travel_report_url }}"><span class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><span>Travel Allowance Reports</span></a>
 			<a href="{{ manager.paid_report_url }}"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><span>Location Wise Paid Report</span></a>
 			<a href="#" id="ta-nav-export"><span class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-7M9 15l3 3 3-3"/></svg></span><span>TTUM Export</span></a>
@@ -255,7 +255,7 @@
 						{% endfor %}
 					</div>
 					<div class="ta-actions">
-						<button type="button" class="btn primary sm" data-ta-action="fetch">Fetch Finacle Data</button>
+						<button type="button" class="btn primary sm" data-ta-action="fetch">Fetch Account Details</button>
 						<button type="button" class="btn sm" data-ta-action="calculate" {% if not manager.can_calculate %}disabled{% endif %}>Calculate TA</button>
 						<button type="button" class="btn sm" data-ta-action="submit" data-draft-count="{{ manager.draft_count }}" {% if not manager.can_submit %}disabled{% endif %}>Submit TA{% if manager.draft_count %} ({{ manager.draft_count }}){% endif %}</button>
 						<button type="button" class="btn sm" data-ta-action="export" {% if not manager.can_export %}disabled{% endif %}>Export TTUM</button>
@@ -304,13 +304,13 @@
 				{% else %}
 				<div class="ta-empty">
 					<strong>No employee statements available</strong>
-					{% if manager.account_data_count == 0 %}Finacle data has not been fetched for {{ manager.month_label }} yet. Use “Fetch Finacle Data” to start.{% else %}Finacle data is available. Use “Calculate TA” to generate employee statements.{% endif %}
+					{% if manager.account_data_count == 0 %}Account details have not been fetched for {{ manager.month_label }} yet. Use “Fetch Account Details” to start.{% else %}Account details are available. Use “Calculate TA” to generate employee statements.{% endif %}
 				</div>
 				{% endif %}
 				<div class="ta-links">
 					<a href="{{ manager.travel_report_url }}">Travel Allowance Report</a>
 					<a href="{{ manager.paid_report_url }}">Location Wise Paid Report</a>
-					<a href="/app/ta-account-data?ta_month={{ manager.month }}">Finacle Account Data</a>
+					<a href="/app/ta-account-data?ta_month={{ manager.month }}">Account Data</a>
 					<a href="/app/ta-rule-config">TA Rule Configuration</a>
 				</div>
 			</section>
@@ -360,8 +360,8 @@
 		</div>
 		<div class="ta-drawer-body">
 			<div class="ta-detail-grid" id="ta-detail-grid"></div>
-			<div class="ta-detail-note" id="ta-detail-note">Account-level eligible/excluded details (including exclusion reasons) are stored in TA Account Data records. This dashboard shows statement data only because no new backend API was added. Use the “Finacle Account Data” link to inspect account records for the selected month.</div>
-			<div style="margin-top:12px;"><a id="ta-detail-account-link" href="#" style="font-size:12px;color:var(--navy);font-weight:600;text-decoration:none;">Open Finacle Account Data for this employee/month →</a></div>
+			<div class="ta-detail-note" id="ta-detail-note">Account-level eligible/excluded details (including exclusion reasons) are stored in TA Account Data records. This dashboard shows statement data only because no new backend API was added. Use the “Account Data” link to inspect account records for the selected month.</div>
+			<div style="margin-top:12px;"><a id="ta-detail-account-link" href="#" style="font-size:12px;color:var(--navy);font-weight:600;text-decoration:none;">Open Account Data for this employee/month →</a></div>
 		</div>
 	</div>
 </div>
@@ -427,7 +427,7 @@
 		}
 
 		var actions = {
-			fetch: { method: "sahayog.sahayog.doctype.ta_account_data.ta_account_data.fetch_ta_accounts", busyLabel: "Fetching...", confirm: function (m) { return "Fetch Finacle data for " + m + "?\n\nThis will replace the existing account data for this month."; }, success: function (r, m) { return "Fetched " + Number(r.count || 0) + " accounts from Finacle for " + (r.ta_month || m) + "."; } },
+			fetch: { method: "sahayog.sahayog.doctype.ta_account_data.ta_account_data.fetch_ta_accounts", busyLabel: "Fetching...", confirm: function (m) { return "Fetch account details from Finacle for " + m + "?\n\nThis will replace the existing account data for this month."; }, success: function (r, m) { return "Fetched " + Number(r.count || 0) + " accounts from Finacle for " + (r.ta_month || m) + "."; } },
 			calculate: { method: "sahayog.sahayog.doctype.ta_employee_statement.ta_employee_statement.calculate_ta", busyLabel: "Calculating...", confirm: function (m) { return "Calculate TA for " + m + "?\n\nThis will create draft employee statements from the fetched account data."; }, success: function (r, m) { return "Created draft TA statements for " + Number(r.employees || 0) + " employee(s) for " + (r.ta_month || m) + "."; } },
 			submit: { method: "sahayog.sahayog.doctype.ta_employee_statement.ta_employee_statement.submit_ta_summaries", busyLabel: "Submitting...", confirm: function (m, btn) { var n = Number(btn.dataset.draftCount || 0); return "Submit " + n + " draft TA statement(s) for " + m + "?\n\nAfter submission, calculation for this month is locked until submitted statements are cancelled."; }, success: function (r, m) { return "Submitted " + Number(r.submitted || 0) + " TA statement(s) for " + (r.ta_month || m) + " (" + Number(r.payable || 0) + " payable)."; } }
 		};
