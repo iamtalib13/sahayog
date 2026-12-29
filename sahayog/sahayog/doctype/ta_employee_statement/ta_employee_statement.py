@@ -134,7 +134,7 @@ def calculate_ta(ta_month):
 	)
 	if not accounts:
 		frappe.throw(
-			_("No TA Account Data found for {0}. Fetch Finacle data first.").format(
+			_("No TA Account Data found for {0}. Fetch account details first.").format(
 				ta_month
 			)
 		)
