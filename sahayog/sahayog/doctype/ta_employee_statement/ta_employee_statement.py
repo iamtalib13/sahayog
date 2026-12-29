@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from sahayog.sahayog.doctype.ta_account_snapshot.ta_account_snapshot import (
+from sahayog.sahayog.doctype.ta_account_data.ta_account_data import (
 	_numeric_code,
 	can_process_ta,
 	get_cost_code_map,
@@ -24,7 +24,7 @@ from sahayog.sahayog.doctype.ta_rule_config.ta_rule_config import get_ta_rule_co
 _ALLOWED_CATEGORIES = {"BDO": {"RD", "SMBG"}, "BDE": {"DD"}}
 
 
-class TAEmployeeSummary(Document):
+class TAEmployeeStatement(Document):
 	def validate(self):
 		duplicate_filters = {
 			"ta_month": self.ta_month,
@@ -32,9 +32,9 @@ class TAEmployeeSummary(Document):
 			"name": ["!=", self.name],
 			"docstatus": ["!=", 2],
 		}
-		if frappe.db.exists("TA Employee Summary", duplicate_filters):
+		if frappe.db.exists("TA Employee Statement", duplicate_filters):
 			frappe.throw(
-				_("TA summary already exists for employee {0} in month {1}.").format(
+				_("TA statement already exists for employee {0} in month {1}.").format(
 					self.employee, self.ta_month
 				)
 			)
@@ -82,8 +82,8 @@ def get_permission_query_conditions(user=None):
 	if not employee:
 		return "1 = 0"
 	return (
-		"(`tabTA Employee Summary`.`employee` = {0} "
-		"AND `tabTA Employee Summary`.`docstatus` = 1)"
+		"(`tabTA Employee Statement`.`employee` = {0} "
+		"AND `tabTA Employee Statement`.`docstatus` = 1)"
 	).format(frappe.db.escape(employee))
 
 
@@ -101,7 +101,7 @@ def has_permission(doc, ptype="read", user=None):
 
 @frappe.whitelist()
 def calculate_ta(ta_month):
-	"""Run eligibility + TA calculation from TA Account Snapshot for the month."""
+	"""Run eligibility + TA calculation from TA Account Data for the month."""
 	if not _can_process():
 		frappe.throw(_("Only TA Manager / MIS User / System Manager can calculate TA."))
 
@@ -113,8 +113,8 @@ def calculate_ta(ta_month):
 	}
 	bde_min_collection_pct = rule["bde_min_collection_pct"]
 
-	snapshots = frappe.get_all(
-		"TA Account Snapshot",
+	accounts = frappe.get_all(
+		"TA Account Data",
 		filters={"ta_month": ta_month},
 		fields=[
 			"name",
@@ -132,9 +132,9 @@ def calculate_ta(ta_month):
 		order_by="acct_opn_date asc, account_no asc",
 		limit_page_length=0,
 	)
-	if not snapshots:
+	if not accounts:
 		frappe.throw(
-			_("No TA Account Snapshot data for {0}. Fetch Finacle data first.").format(
+			_("No TA Account Data found for {0}. Fetch Finacle data first.").format(
 				ta_month
 			)
 		)
@@ -144,7 +144,7 @@ def calculate_ta(ta_month):
 	seen_dedup = set()
 	summary = {}
 
-	for row in snapshots:
+	for row in accounts:
 		employee_doc = resolve_employee(row.auth_id, employee_map)
 		if not employee_doc and row.employee:
 			employee_doc = frappe.db.get_value(
@@ -195,7 +195,7 @@ def calculate_ta(ta_month):
 					eligible = True
 
 		frappe.db.set_value(
-			"TA Account Snapshot",
+			"TA Account Data",
 			row.name,
 			{
 				"employee": employee_name,
@@ -225,15 +225,15 @@ def calculate_ta(ta_month):
 				entry["eligible"] += 1
 
 	if frappe.db.exists(
-		"TA Employee Summary", {"ta_month": ta_month, "docstatus": 1}
+		"TA Employee Statement", {"ta_month": ta_month, "docstatus": 1}
 	):
 		frappe.throw(
 			_(
-				"Submitted TA summaries exist for {0}. Cancel them before recalculating."
+				"Submitted TA statements exist for {0}. Cancel them before recalculating."
 			).format(ta_month)
 		)
 
-	frappe.db.delete("TA Employee Summary", {"ta_month": ta_month})
+	frappe.db.delete("TA Employee Statement", {"ta_month": ta_month})
 
 	month_label = month_end.strftime("%b-%y")
 	narration = "TA for month of {0}".format(month_label)
@@ -262,7 +262,7 @@ def calculate_ta(ta_month):
 		credit_ac_no = employee_doc.get("bank_ac_no")
 		frappe.get_doc(
 			{
-				"doctype": "TA Employee Summary",
+				"doctype": "TA Employee Statement",
 				"ta_month": ta_month,
 				"month_label": month_label,
 				"employee": employee_name,
@@ -300,19 +300,19 @@ def calculate_ta(ta_month):
 
 @frappe.whitelist()
 def submit_ta_summaries(ta_month):
-	"""Submit all draft TA summaries for the month.
+	"""Submit all draft TA statements for the month.
 
-	Submitted summaries become visible to employees and Payable rows become
+	Submitted statements become visible to employees and Payable rows become
 	eligible for TTUM export. Calculation is locked until they are cancelled.
 	"""
 	if not _can_process():
 		frappe.throw(
-			_("Only TA Manager / MIS User / System Manager can submit TA summaries.")
+			_("Only TA Manager / MIS User / System Manager can submit TA statements.")
 		)
 
 	parse_ta_month(ta_month)
 	draft_names = frappe.get_all(
-		"TA Employee Summary",
+		"TA Employee Statement",
 		filters={"ta_month": ta_month, "docstatus": 0},
 		pluck="name",
 		order_by="employee_code asc",
@@ -327,12 +327,12 @@ def submit_ta_summaries(ta_month):
 		}
 
 	for name in draft_names:
-		frappe.get_doc("TA Employee Summary", name).submit()
+		frappe.get_doc("TA Employee Statement", name).submit()
 
 	frappe.db.commit()
 
 	payable = frappe.db.count(
-		"TA Employee Summary",
+		"TA Employee Statement",
 		{"ta_month": ta_month, "docstatus": 1, "status": "Payable"},
 	)
 	return {
@@ -352,7 +352,7 @@ def export_ttum(ta_month):
 	_month_start, month_end = parse_ta_month(ta_month)
 	rule = get_ta_rule_config()
 	rows = frappe.get_all(
-		"TA Employee Summary",
+		"TA Employee Statement",
 		filters={"ta_month": ta_month, "status": "Payable", "docstatus": 1},
 		fields=[
 			"employee_name",
