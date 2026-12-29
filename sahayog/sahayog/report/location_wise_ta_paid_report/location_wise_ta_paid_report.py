@@ -38,7 +38,7 @@ def execute(filters=None):
 			summary_filters[fieldname] = filters[fieldname]
 
 	data = frappe.get_all(
-		"TA Employee Summary",
+		"TA Employee Statement",
 		filters=summary_filters,
 		fields=[
 			"zone",
