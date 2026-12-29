@@ -18,7 +18,7 @@
  "name": "Travel Allowance Report",
  "owner": "Administrator",
  "prepared_report": 0,
- "ref_doctype": "TA Employee Summary",
+ "ref_doctype": "TA Employee Statement",
  "report_name": "Travel Allowance Report",
  "report_type": "Script Report",
  "roles": [
