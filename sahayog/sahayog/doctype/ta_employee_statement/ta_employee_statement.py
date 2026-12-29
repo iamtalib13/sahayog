@@ -7,6 +7,7 @@ from io import BytesIO
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import getdate, today
 
 from sahayog.sahayog.doctype.ta_account_data.ta_account_data import (
 	_numeric_code,
@@ -344,8 +345,55 @@ def submit_ta_summaries(ta_month):
 
 
 @frappe.whitelist()
+def mark_ta_paid(ta_month, paid_date=None):
+	"""Mark all submitted Payable statements of a month as Paid."""
+	if not _can_process():
+		frappe.throw(
+			_("Only TA Manager / MIS User / System Manager can mark TA as paid.")
+		)
+
+	parse_ta_month(ta_month)
+	try:
+		paid_on = getdate(paid_date) if paid_date else getdate(today())
+	except Exception:
+		frappe.throw(_("Invalid Paid Date: {0}").format(paid_date))
+
+	rows = frappe.get_all(
+		"TA Employee Statement",
+		filters={"ta_month": ta_month, "status": "Payable", "docstatus": 1},
+		fields=["name", "total_ta"],
+		limit_page_length=0,
+	)
+	if not rows:
+		return {
+			"status": "noop",
+			"ta_month": ta_month,
+			"updated": 0,
+			"total_amount": 0.0,
+		}
+
+	total_amount = 0.0
+	for row in rows:
+		frappe.db.set_value(
+			"TA Employee Statement",
+			row.name,
+			{"status": "Paid", "paid_date": paid_on},
+			update_modified=True,
+		)
+		total_amount += float(row.total_ta or 0)
+
+	frappe.db.commit()
+	return {
+		"status": "success",
+		"ta_month": ta_month,
+		"updated": len(rows),
+		"total_amount": round(total_amount, 2),
+	}
+
+
+@frappe.whitelist()
 def export_ttum(ta_month):
-	"""Download TTUM Excel (BRD format) for Payable employees of the month."""
+	"""Download TTUM Excel (BRD format) for Payable/Paid employees of the month."""
 	if not _can_process():
 		frappe.throw(_("Only TA Manager / MIS User / System Manager can export TTUM."))
 
@@ -353,7 +401,11 @@ def export_ttum(ta_month):
 	rule = get_ta_rule_config()
 	rows = frappe.get_all(
 		"TA Employee Statement",
-		filters={"ta_month": ta_month, "status": "Payable", "docstatus": 1},
+		filters={
+			"ta_month": ta_month,
+			"status": ["in", ["Payable", "Paid"]],
+			"docstatus": 1,
+		},
 		fields=[
 			"name",
 			"employee",
@@ -371,7 +423,7 @@ def export_ttum(ta_month):
 	if not rows:
 		frappe.throw(
 			_(
-				"No submitted Payable TA records found for {0}. Submit calculated records first."
+				"No submitted Payable/Paid TA records found for {0}. Submit calculated records first."
 			).format(ta_month)
 		)
 
