@@ -1,6 +1,6 @@
 {
  "actions": [],
- "autoname": "hash",
+ "autoname": "format:TA-EMP-{ta_month}-{employee_code}",
  "creation": "2026-12-26 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
