@@ -4,7 +4,7 @@ from urllib.parse import quote
 import frappe
 from frappe.utils import fmt_money, nowdate
 
-from sahayog.sahayog.doctype.ta_account_snapshot.ta_account_snapshot import (
+from sahayog.sahayog.doctype.ta_account_data.ta_account_data import (
 	can_process_ta,
 	normalize_role,
 	parse_ta_month,
@@ -20,7 +20,7 @@ def _normalize_month(value):
 
 def _latest_ta_month():
 	months = []
-	for doctype in ("TA Account Snapshot", "TA Employee Summary"):
+	for doctype in ("TA Account Data", "TA Employee Statement"):
 		result = frappe.db.sql(
 			"select max(ta_month) from `tab{0}` where ta_month is not null and ta_month != ''".format(
 				doctype
@@ -77,11 +77,11 @@ def _get_manager_context(user, requested_month):
 	selected_month = _resolve_month(requested_month)
 	_, month_end = parse_ta_month(selected_month)
 
-	snapshot_count = frappe.db.count(
-		"TA Account Snapshot", {"ta_month": selected_month}
+	account_data_count = frappe.db.count(
+		"TA Account Data", {"ta_month": selected_month}
 	)
 	summaries = frappe.get_all(
-		"TA Employee Summary",
+		"TA Employee Statement",
 		filters={"ta_month": selected_month, "docstatus": ["!=", 2]},
 		fields=[
 			"name",
@@ -113,24 +113,68 @@ def _get_manager_context(user, requested_month):
 	submitted_count = len(submitted_rows)
 	payable_rows = [row for row in submitted_rows if row.status == "Payable"]
 	paid_rows = [row for row in submitted_rows if row.status == "Paid"]
+	not_eligible_rows = [row for row in summaries if (row.status or "") == "Not Eligible"]
 	payable_amount = sum(float(row.total_ta or 0) for row in payable_rows)
+	total_employees = len(summaries)
+	eligible_employees = len([row for row in summaries if (row.status or "") == "Payable"])
+	not_eligible_employees = len(not_eligible_rows)
 
 	if submitted_count:
 		hint = (
-			"Calculation is locked for {0} because submitted summaries exist. "
-			"Cancel submitted summaries before recalculating."
+			"Submitted statements exist for {0}. Calculation is locked until submitted statements are cancelled."
 		).format(selected_month)
-	elif snapshot_count == 0:
-		hint = "No Finacle snapshot for {0}. Fetch Finacle data to begin.".format(
+		next_action = "Export TTUM" if payable_rows else "Review submitted statements"
+	elif account_data_count == 0:
+		hint = "No Finacle data fetched for {0} yet. Start by fetching Finacle data.".format(
 			selected_month
 		)
+		next_action = "Fetch Finacle Data"
+	elif not summaries:
+		hint = "Finacle data is ready for {0}. Calculate TA to create employee statements.".format(
+			selected_month
+		)
+		next_action = "Calculate TA"
 	elif draft_count:
 		hint = (
-			"Draft summaries are ready. Review them below, then Submit Drafts "
-			"before exporting TTUM."
-		)
+			"Draft statements are ready for {0}. Review employee details, then submit them."
+		).format(selected_month)
+		next_action = "Submit TA"
 	else:
-		hint = "Snapshot is ready. Run Calculate TA to create draft summaries."
+		hint = "Review the employee statements for {0}.".format(selected_month)
+		next_action = "Review Employee Summary"
+
+	workflow = [
+		{
+			"step": 1,
+			"label": "Fetch Finacle Data",
+			"status": "Completed" if account_data_count else "Pending",
+			"detail": "{0} account records".format(account_data_count) if account_data_count else "No data fetched yet",
+		},
+		{
+			"step": 2,
+			"label": "Calculate TA",
+			"status": "Completed" if summaries else ("Ready" if account_data_count else "Waiting"),
+			"detail": "{0} employee statements".format(total_employees) if summaries else "No statements created",
+		},
+		{
+			"step": 3,
+			"label": "Review Employee Statements",
+			"status": "Completed" if submitted_count else ("Ready" if summaries else "Waiting"),
+			"detail": "Review counts, amounts and status" if summaries else "Available after calculation",
+		},
+		{
+			"step": 4,
+			"label": "Submit TA",
+			"status": "Completed" if submitted_count else ("Ready" if draft_count else "Waiting"),
+			"detail": "{0} draft(s) pending".format(draft_count) if draft_count else ("{0} submitted".format(submitted_count) if submitted_count else "No drafts to submit"),
+		},
+		{
+			"step": 5,
+			"label": "Export TTUM",
+			"status": "Ready" if (submitted_count and payable_rows) else ("Waiting" if not submitted_count else "No Payable Records"),
+			"detail": "{0} payable record(s)".format(len(payable_rows)) if payable_rows else "Available after payable submissions",
+		},
+	]
 
 	manager_rows = []
 	for row in summaries:
@@ -143,6 +187,9 @@ def _get_manager_context(user, requested_month):
 				"employee_name": row.employee_name or row.employee_code or "—",
 				"role": row.role or "—",
 				"location": row.branch or row.district or row.region or "—",
+				"dd_ac": row.dd_ac or 0,
+				"rd_ac": row.rd_ac or 0,
+				"smbg_ac": row.smbg_ac or 0,
 				"total_ac": row.total_ac or 0,
 				"eligible_ac": row.eligible_ac or 0,
 				"demand_display": _money(row.demand_amount) if is_bde else "—",
@@ -155,8 +202,10 @@ def _get_manager_context(user, requested_month):
 					else "—"
 				),
 				"total_ta_display": _money(row.total_ta),
+				"total_ta_value": float(row.total_ta or 0),
 				"workflow_label": workflow_label,
 				"workflow_class": workflow_class,
+				"status": row.status or "",
 				"paid_date": _date_display(row.paid_date),
 			}
 		)
@@ -178,17 +227,22 @@ def _get_manager_context(user, requested_month):
 		"month": selected_month,
 		"month_label": month_end.strftime("%B %Y"),
 		"month_short_label": month_end.strftime("%b-%y"),
-		"snapshot_count": snapshot_count,
+		"account_data_count": account_data_count,
 		"draft_count": draft_count,
 		"submitted_count": submitted_count,
 		"payable_count": len(payable_rows),
+		"eligible_employees": eligible_employees,
+		"not_eligible_employees": not_eligible_employees,
+		"total_employees": total_employees,
 		"payable_amount": _money(payable_amount),
 		"paid_count": len(paid_rows),
 		"calculation_locked": bool(submitted_count),
-		"can_calculate": bool(snapshot_count) and not submitted_count,
+		"can_calculate": bool(account_data_count) and not submitted_count,
 		"can_submit": bool(draft_count),
 		"can_export": bool(payable_rows),
 		"hint": hint,
+		"next_action": next_action,
+		"workflow": workflow,
 		"rows": manager_rows,
 		"travel_report_url": travel_report_url,
 		"paid_report_url": paid_report_url,
@@ -201,7 +255,7 @@ def _get_employee_context(employee):
 
 	employee_role = normalize_role(employee.designation)
 	records = frappe.get_all(
-		"TA Employee Summary",
+		"TA Employee Statement",
 		filters={"employee": employee.name, "docstatus": 1},
 		fields=[
 			"ta_month",
@@ -267,6 +321,10 @@ def get_context(context):
 	)
 
 	context.no_cache = 1
+	context.full_width = 1
+	context.show_sidebar = False
+	context.no_breadcrumbs = True
+	context.parents = []
 	context.title = "Travel Allowance"
 	context.can_process = can_process
 	context.manager = (
