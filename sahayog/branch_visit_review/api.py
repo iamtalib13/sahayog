@@ -281,8 +281,8 @@ def get_branch_visit_review_permission_query(user=None, doctype=None):
 
 
 def has_branch_visit_review_permission(doc, ptype=None, user=None):
-    """Read access for Branch Visit Review records (see list logic above)."""
-    if ptype not in (None, "read"):
+    """Read/write access for Branch Visit Review records."""
+    if ptype not in (None, "read", "write", "submit", "cancel", "delete"):
         return None
 
     user = user or frappe.session.user
@@ -313,6 +313,12 @@ def has_branch_visit_review_permission(doc, ptype=None, user=None):
 
     if _get("visited_by") == employee.name:
         return True
+
+    # Edit-like actions: only creator, visited_by, Administrator/System Manager.
+    if ptype in ("write", "submit", "cancel", "delete"):
+        return False
+
+    # Read access: allow branch head and same admin-department users.
     if _branch_head_matches_employee(_get("branch_head"), employee.name):
         return True
     if (employee.department or "").strip() in (
