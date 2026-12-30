@@ -29,18 +29,12 @@ def validate_store_incharge(doc, method):
         frappe.throw("Store Incharge is mandatory.")
 
 
-def _resolve_account(account_number, fallback_name=None, company=None):
-    """Account by number, falling back to its (old) name."""
+def _resolve_account(account_number, company=None):
+    """Account by its account number only."""
     filters = {"account_number": account_number}
     if company:
         filters["company"] = company
-    name = frappe.db.get_value("Account", filters, "name")
-    if not name and fallback_name:
-        filters = {"account_name": fallback_name}
-        if company:
-            filters["company"] = company
-        name = frappe.db.get_value("Account", filters, "name")
-    return name
+    return frappe.db.get_value("Account", filters, "name")
 
 
 def set_stationery_gls(doc, method=None):
@@ -60,8 +54,13 @@ def set_stationery_gls(doc, method=None):
         wh_name = str(wh).split(" - ")[0].strip()
         if wh_name:
             gl = frappe.db.get_value("Sahayog Branch", wh_name, "input_gst_gl")
+            # Only accept the mapped GL if it is a Stationary-GL account
+            if gl:
+                account_name = frappe.db.get_value("Account", gl, "account_name") or ""
+                if "Stationary-GL" not in account_name:
+                    gl = None
             if not gl:
-                filters = {"name": ["like", f"{wh_name}0139003%"]}
+                filters = {"account_number": ["like", f"{wh_name}0139003%"]}
                 if company:
                     filters["company"] = company
                 gl = frappe.db.get_value("Account", filters, "name")
@@ -69,14 +68,12 @@ def set_stationery_gls(doc, method=None):
                 doc.custom_stationery_stock_gl = gl
 
     if not doc.get("custom_input_gst_mh_gl"):
-        gl = _resolve_account(
-            "100001390030001", "Stationary-GL-1000-MAIN BRANCH", company
-        )
+        gl = _resolve_account("100001390030001", company)
         if gl:
             doc.custom_input_gst_mh_gl = gl
 
     if not doc.get("custom_vendor_control_gl"):
-        gl = _resolve_account("100001390180383", "Vendor Control GL", company)
+        gl = _resolve_account("100001390180383", company)
         if gl:
             doc.custom_vendor_control_gl = gl
 

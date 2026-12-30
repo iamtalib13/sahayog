@@ -94,5 +94,6 @@ sahayog.patches.sync_training_title_master
 sahayog.patches.remove_dot_last_name_support_staff
 sahayog.patches.custom_fields.add_stock_office_field_in_stock_entry
 sahayog.patches.fix_old_lead_branch_names
+sahayog.patches.custom_fields.add_custom_field_for_purchase_receipt
 sahayog.patches.set_support_staff_division
 sahayog.patches.ensure_zonal_manager_report_roles
