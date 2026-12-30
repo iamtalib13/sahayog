@@ -17,12 +17,12 @@
   "district",
   "branch",
   "savings_account",
-  "ss_creation_form",
   "ss_new_opened",
   "total_account",
   "remark",
   "attachment",
   "referral_amount",
+  "bonus_amount",
   "credit_date"
  ],
  "fields": [
@@ -99,11 +99,6 @@
    "columns": 1
   },
   {
-   "fieldname": "ss_creation_form",
-   "fieldtype": "Data",
-   "label": "SS Creation Form"
-  },
-  {
    "default": "0",
    "fieldname": "ss_new_opened",
    "fieldtype": "Check",
@@ -142,8 +137,14 @@
   {
    "fieldname": "attachment",
    "fieldtype": "Attach",
-   "label": "Account from",
+   "label": "SS Creation Form",
    "reqd": 1
+  },
+  {
+   "fieldname": "bonus_amount",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Bonus Amount"
   }
  ],
  "grid_page_length": 50,
