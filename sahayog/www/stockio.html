@@ -13770,8 +13770,25 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
 
   .analytics-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    overflow-x: auto;
+  }
+
+  .analytics-cards .analytics-card {
+    padding: 14px;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .analytics-cards .card-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .analytics-cards .card-value {
+    font-size: 22px;
   }
 
   .analytics-card {
