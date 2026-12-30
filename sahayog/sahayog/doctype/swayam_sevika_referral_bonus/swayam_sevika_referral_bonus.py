@@ -113,9 +113,18 @@ def get_rm_details(rm_id=None):
 
 class SwayamSevikaReferralBonus(Document):
 	def validate(self):
+		self.set_maker_id()
 		self.enforce_locked_fields()
 		self.validate_form_status()
 		self.check_referral_bonus_input()
+
+	def set_maker_id(self):
+		"""For non-admin users, set maker_id to the session user's Employee."""
+		if frappe.session.user == "Administrator":
+			return
+		employee = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
+		if employee:
+			self.maker_id = employee
 
 	def validate_form_status(self):
 		"""Approved / Bonus Credited is allowed only when every child row
