@@ -9247,7 +9247,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
                     </div>
                   </div>
                   <div v-else class="card-grid" style="grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px;">
-                    <div v-for="item in [group.item]" :key="item.item_code" class="analytics-card" @click="openAssetAvailability(item)" style="padding: 16px; flex-direction: column; align-items: flex-start; cursor: pointer;">
+                    <div v-for="item in group.items" :key="item.item_code" class="analytics-card" @click="openAssetAvailability(item)" style="padding: 16px; flex-direction: column; align-items: flex-start; cursor: pointer;">
                       <div class="card-label" style="font-weight: 700; color: var(--text-main);">[[ item.item_name ]]</div>
                       <div class="card-value" style="font-size: 1.5rem;" :style="isAdmin && item.unmatched > 0 ? 'color: #ef4444;' : 'color: #369696;'">[[ item.count ]]</div>
                       <div class="card-label" style="font-size: 0.8rem;">
@@ -18574,7 +18574,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
       assetViewGroups() {
         const items = this.assetAvailability || [];
         if (this.assetGroupBy !== 'Item') {
-          return items.map((item) => ({ type: 'single', item }));
+          return items.length ? [{ type: 'singles', items }] : [];
         }
         const norm = (v) =>
           String(v || '')
@@ -18594,6 +18594,7 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         };
         const groups = [];
         const buckets = new Map();
+        const singles = [];
         for (const item of items) {
           const gIdx = groupOf(item);
           if (gIdx !== -1) {
@@ -18604,8 +18605,11 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
             }
             buckets.get(gIdx).items.push(item);
           } else {
-            groups.push({ type: 'single', item });
+            singles.push(item);
           }
+        }
+        if (singles.length) {
+          groups.push({ type: 'singles', items: singles });
         }
         return groups;
       },
