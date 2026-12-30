@@ -184,6 +184,7 @@ TA_QUERY = """
 SELECT
     cif_id,
     account_no,
+    acct_name,
     acct_opn_date,
     trn_date,
     sol_id,
@@ -199,6 +200,7 @@ FROM (
     SELECT
         g.cif_id AS cif_id,
         g.foracid AS account_no,
+        g.acct_name AS acct_name,
         g.acct_opn_date AS acct_opn_date,
         COALESCE(eab.eod_date, %(month_end)s::date) AS trn_date,
         s.sol_id AS sol_id,
@@ -326,6 +328,73 @@ def _finacle_connection():
 
 
 @frappe.whitelist()
+def export_ta_account_data(filters=None, file_format="Excel", order_by=None):
+	"""Export filtered TA Account Data rows with all fields of the doctype."""
+	if not can_process_ta() or not frappe.has_permission("TA Account Data", "export"):
+		frappe.throw(
+			_("Only TA Manager / MIS User / System Manager can export TA Account Data."),
+			frappe.PermissionError,
+		)
+
+	import json
+
+	if isinstance(filters, str):
+		filters = json.loads(filters or "[]")
+
+	skip_fieldtypes = {
+		"Section Break",
+		"Column Break",
+		"Tab Break",
+		"HTML",
+		"Button",
+		"Fold",
+		"Table",
+		"Table MultiSelect",
+	}
+	export_fields = [
+		df
+		for df in frappe.get_meta("TA Account Data").fields
+		if df.fieldname and df.fieldtype not in skip_fieldtypes
+	]
+	fieldnames = [df.fieldname for df in export_fields]
+
+	rows = frappe.get_list(
+		"TA Account Data",
+		filters=filters or [],
+		fields=fieldnames,
+		order_by=order_by or "ta_month desc, account_no asc",
+		limit_page_length=0,
+	)
+
+	data = [[df.label or df.fieldname for df in export_fields]]
+	for row in rows:
+		data.append([
+			"" if row.get(fieldname) is None else row.get(fieldname)
+			for fieldname in fieldnames
+		])
+
+	timestamp = now_datetime().strftime("%Y%m%d_%H%M%S")
+	filename = "TA_Account_Data_{0}".format(timestamp)
+
+	if str(file_format).strip().lower() == "csv":
+		from frappe.desk.utils import get_csv_bytes, provide_binary_file
+
+		csv_data = [[("" if v is None else str(v)) for v in row] for row in data]
+		content = get_csv_bytes(csv_data, {"delimiter": ",", "quoting": 2})
+		provide_binary_file(filename, "csv", content)
+		return
+
+	from frappe.utils.xlsxutils import make_xlsx
+
+	frappe.response["filename"] = "{0}.xlsx".format(filename)
+	frappe.response["filecontent"] = make_xlsx(data, "TA Account Data").getvalue()
+	frappe.response["type"] = "binary"
+	frappe.response["content_type"] = (
+		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+	)
+
+
+@frappe.whitelist()
 def fetch_ta_accounts(ta_month):
 	"""Fetch Finacle accounts for the month into TA Account Data.
 
@@ -376,6 +445,7 @@ def fetch_ta_accounts(ta_month):
 		"name",
 		"ta_month",
 		"account_no",
+		"acct_name",
 		"cif_id",
 		"acct_opn_date",
 		"trn_date",
@@ -390,7 +460,7 @@ def fetch_ta_accounts(ta_month):
 		"rm_id",
 		"auth_id",
 		"employee",
-		"is_eligible",
+		"employee_name",
 		"exclusion_reason",
 		"owner",
 		"creation",
@@ -415,6 +485,7 @@ def fetch_ta_accounts(ta_month):
 				"TA-{0}-{1}".format(ta_month, account_no),
 				ta_month,
 				account_no,
+				str(row.get("acct_name") or "").strip() or None,
 				str(row.get("cif_id") or "") or None,
 				row.get("acct_opn_date"),
 				row.get("trn_date") or month_end,
@@ -429,7 +500,7 @@ def fetch_ta_accounts(ta_month):
 				str(row.get("rm_id") or "") or None,
 				str(row.get("auth_id") or "") or None,
 				employee["name"] if employee else None,
-				0,
+				employee.get("employee_name") if employee else None,
 				None,
 				frappe.session.user,
 				now,
