@@ -384,12 +384,6 @@ function render_status_flow(frm) {
 	if (!field) return;
 
 	const is_admin_dept = ["Administration", "Admin"].includes(frm.doc.department);
-	if ((frm.doc.status || "Draft") === "Draft") {
-		frm.set_df_property("status_flow", "hidden", 1);
-		field.$wrapper.empty();
-		return;
-	}
-
 	frm.set_df_property("status_flow", "hidden", 0);
 	let html = "";
 
