@@ -350,5 +350,6 @@
    "title": "Accepted by CFO"
   }
  ],
- "title_field": "branch"
+ "title_field": "branch",
+ "default_print_format": "Branch Visit Review Print"
 }
