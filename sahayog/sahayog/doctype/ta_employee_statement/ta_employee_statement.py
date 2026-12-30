@@ -200,7 +200,8 @@ def calculate_ta(ta_month):
 			row.name,
 			{
 				"employee": employee_name,
-				"is_eligible": 1 if eligible else 0,
+				"employee_name": employee_doc.get("employee_name") if employee_doc else None,
+				"eligibility_status": "Eligible" if eligible else "Not Eligible",
 				"exclusion_reason": reason or None,
 			},
 			update_modified=False,
