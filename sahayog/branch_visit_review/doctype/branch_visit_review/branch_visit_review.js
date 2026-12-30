@@ -383,6 +383,12 @@ function render_status_flow(frm) {
 	const field = frm.fields_dict.status_flow;
 	if (!field) return;
 
+	if (frm.is_new()) {
+		frm.set_df_property("status_flow", "hidden", 1);
+		field.$wrapper.empty();
+		return;
+	}
+
 	const is_admin_dept = ["Administration", "Admin"].includes(frm.doc.department);
 	frm.set_df_property("status_flow", "hidden", 0);
 	let html = "";
