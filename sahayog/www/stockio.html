@@ -15878,7 +15878,10 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         cancelled: 0,
       },
       assetAvailability: [],
-      systemItemCodes: ['CPU','MONITOR','KEYBOARD','MOUSE','CCTV MONITOR','DVR','NVR','CCTV MOUSE'],
+      systemItemGroups: [
+        ['CPU', 'MONITOR', 'KEYBOARD', 'MOUSE'],
+        ['CCTV MONITOR', 'DVR', 'NVR', 'CCTV MOUSE'],
+      ],
       assetViewMode: 'cards',
       assetStatusFilter: 'Available',
       assetGroupBy: 'Item',
@@ -18569,18 +18572,41 @@ set full_width = 1 %} {% set no_footer = 1 %} {% block navbar %}{% endblock %}
         this.glAccountForm.account_name = `Stationary-${sol}${branchName ? "-" + branchName : ""}`;
       },
       assetViewGroups() {
+        const items = this.assetAvailability || [];
+        if (this.assetGroupBy !== 'Item') {
+          return items.map((item) => ({ type: 'single', item }));
+        }
+        const norm = (v) =>
+          String(v || '')
+            .toUpperCase()
+            .replace(/\s+/g, ' ')
+            .replace(/\s*[-+]\s*/g, ' ')
+            .trim();
+        const groupOf = (item) => {
+          const code = norm(item.item_code);
+          const name = norm(item.item_name);
+          for (let i = 0; i < this.systemItemGroups.length; i++) {
+            if (this.systemItemGroups[i].some((a) => norm(a) === code || norm(a) === name)) {
+              return i;
+            }
+          }
+          return -1;
+        };
         const groups = [];
-        let current = null;
-        for (const item of (this.assetAvailability || [])) {
-          if (this.systemItemCodes.indexOf(item.item_code) !== -1) {
-            if (!current) current = { type: 'group', items: [] };
-            current.items.push(item);
+        const buckets = new Map();
+        for (const item of items) {
+          const gIdx = groupOf(item);
+          if (gIdx !== -1) {
+            if (!buckets.has(gIdx)) {
+              const bucket = { type: 'group', items: [] };
+              buckets.set(gIdx, bucket);
+              groups.push(bucket);
+            }
+            buckets.get(gIdx).items.push(item);
           } else {
-            if (current) { groups.push(current); current = null; }
-            groups.push({ type: 'single', item: item });
+            groups.push({ type: 'single', item });
           }
         }
-        if (current) groups.push(current);
         return groups;
       },
       fmtShortLocations(item) {
