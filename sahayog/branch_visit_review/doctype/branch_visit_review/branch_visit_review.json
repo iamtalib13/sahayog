@@ -84,31 +84,36 @@
    "fieldname": "visit_date",
    "fieldtype": "Date",
    "in_list_view": 1,
-   "label": "Visit Date"
+   "label": "Visit Date",
+   "reqd": 1
   },
   {
    "fieldname": "visited_by",
    "fieldtype": "Link",
    "ignore_user_permissions": 1,
    "label": "Visited By",
-   "options": "Employee"
+   "options": "Employee",
+   "reqd": 1
   },
   {
    "fieldname": "branch_head",
    "fieldtype": "Data",
-   "label": "Branch Head"
+   "label": "Branch Head",
+   "reqd": 1
   },
   {
    "fieldname": "visit_duration",
    "fieldtype": "Select",
    "label": "Visit Duration",
-   "options": "\nFull Day\nHalf Day"
+   "options": "\nFull Day\nHalf Day",
+   "reqd": 1
   },
   {
    "fieldname": "template",
    "fieldtype": "Link",
    "label": "Checklist Template",
-   "options": "Branch Visit Template"
+   "options": "Branch Visit Template",
+   "reqd": 1
   },
   {
    "fieldname": "review_section",
@@ -257,7 +262,8 @@
    "fieldname": "branch_is",
    "fieldtype": "Select",
    "label": "Branch is",
-   "options": "Existing\nNew"
+   "options": "Existing\nNew",
+   "reqd": 1
   },
   {
    "fetch_from": "visited_by.department",
@@ -274,7 +280,8 @@
    "in_standard_filter": 1,
    "label": "Status",
    "options": "Draft\nPending from BM\nPending from CFO\nAccepted by CFO",
-   "read_only": 1
+   "read_only": 1,
+   "reqd": 1
   },
   {
    "fieldname": "status_flow",
