@@ -45,6 +45,12 @@ def execute(filters=None):
     if filters.get("leave_type"):
         emp_conditions += " AND lle.leave_type = %(leave_type)s"
 
+    from sahayog.api.attendance import _zone_scope_sols
+    _zone_sols = _zone_scope_sols(frappe.session.user)
+    _zone_param = (tuple(_zone_sols) or ("__none__",)) if _zone_sols is not None else ("__none__",)
+    if _zone_sols is not None:
+        emp_conditions += " AND e.sahayog_branch IN %(zone_sols)s"
+
     # Fetch leave ledger entries for the period
     data = frappe.db.sql(f"""
         SELECT
@@ -82,6 +88,7 @@ def execute(filters=None):
         "branch": filters.get("branch"),
         "department": filters.get("department"),
         "leave_type": filters.get("leave_type"),
+        "zone_sols": _zone_param,
     }, as_dict=True)
 
     if not data:

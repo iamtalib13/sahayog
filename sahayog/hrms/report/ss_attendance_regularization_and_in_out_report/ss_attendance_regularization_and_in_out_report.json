@@ -28,6 +28,9 @@
   },
   {
    "role": "System Manager"
+  },
+  {
+   "role": "Zonal Manager"
   }
  ],
  "timeout": 0

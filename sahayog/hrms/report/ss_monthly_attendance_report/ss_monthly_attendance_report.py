@@ -120,6 +120,11 @@ def execute(filters=None):
 
     # ---- Fetch Employees ----
     emp_conditions = "AND e.custom_is_support_staff = 1"
+    from sahayog.api.attendance import _zone_scope_sols
+    _zone_sols = _zone_scope_sols(frappe.session.user)
+    if _zone_sols is not None:
+        filters["zone_sols"] = tuple(_zone_sols) or ("__none__",)
+        emp_conditions += " AND e.sahayog_branch IN %(zone_sols)s"
     if filters.get("employee"):
         emp_conditions += " AND e.name = %(employee)s"
     if filters.get("branch"):

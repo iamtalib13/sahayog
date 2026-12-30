@@ -6,7 +6,7 @@
     <title>Team Attendance Manager</title>
     <meta name="csrf-token" content="{{ frappe.session.csrf_token }}" />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght=600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght=600;700;800&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -29,6 +29,17 @@
         margin: 0;
         padding: 0;
         box-sizing: border-box;
+      }
+      html,
+      body {
+        scrollbar-width: none; /* Firefox */
+        -ms-overflow-style: none; /* IE/Edge */
+      }
+      html::-webkit-scrollbar,
+      body::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
       }
       body {
         font-family: "DM Sans", sans-serif;
@@ -180,11 +191,22 @@
         border-color: var(--brand2);
       }
 
+      /* FILTERS + SEARCH TOOLBAR */
+      .directory-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px;
+        background: #fafbff;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
       /* SEARCH BAR ENHANCEMENT */
       .search-box-wrap {
-        padding: 8px 16px;
-        border-bottom: 1px solid var(--border);
-        background: #faf8ff;
+        flex: 1 1 220px;
+        min-width: 180px;
+        display: flex;
+        gap: 10px;
       }
       .search-input {
         width: 100%;
@@ -1139,8 +1161,9 @@
         flex-wrap: wrap;
         gap: 12px;
         justify-content: space-between;
-        align-items: flex-end;
-        margin-bottom: 16px;
+        align-items: center;
+        margin-top: -6px;
+        margin-bottom: 12px;
       }
       .hrdash-head h3 {
         font-family: "Syne", sans-serif;
@@ -1157,11 +1180,11 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        background: #fff;
-        border: 1px solid #f1f5f9;
-        border-radius: 12px;
-        padding: 8px 14px;
-        box-shadow: var(--shadow);
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
       }
       .hrdash-month input {
         border: 1.5px solid var(--border);
@@ -1444,6 +1467,331 @@
       }
       .hrdash-viewall:hover {
         background: #eef2ff;
+      }
+      /* Compact first HR dashboard row (Birthdays / Attendance donut / Trend) */
+      .hrdash-row-compact {
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .hrdash-row-compact .hrdash-card {
+        padding: 12px 14px;
+        border-radius: 12px;
+        min-height: 0;
+      }
+      .hrdash-row-compact .dash-sec-title {
+        margin-bottom: 8px !important;
+        font-size: 10.5px;
+      }
+      .hrdash-row-compact .hrdash-donut {
+        width: 104px;
+        height: 104px;
+        margin: 0 auto;
+      }
+      .hrdash-row-compact .hrdash-donut-hole {
+        inset: 19px;
+      }
+      .hrdash-row-compact .hrdash-donut-hole div:first-child {
+        font-size: 15px !important;
+      }
+      .hrdash-row-compact .hrdash-legend {
+        margin-top: 8px;
+        gap: 3px 10px;
+      }
+      .hrdash-row-compact .hrdash-legend-item {
+        font-size: 10px;
+      }
+      .hrdash-row-compact .hrdash-trendcard .hrdash-trend {
+        min-height: 88px;
+        height: 88px;
+        padding-top: 4px;
+        gap: 4px;
+      }
+      .hrdash-row-compact .hrdash-bar-col {
+        gap: 3px;
+      }
+      .hrdash-row-compact .hrdash-bar-lbl {
+        font-size: 9px;
+      }
+      .hrdash-row-compact .hrdash-card:first-child {
+        max-height: 170px;
+        overflow-y: auto;
+      }
+      .hrdash-row-compact .hrdash-bday-row {
+        padding: 5px 0;
+        gap: 8px;
+      }
+      .hrdash-row-compact .hrdash-bday-row .hrdash-avatar {
+        width: 28px;
+        height: 28px;
+        font-size: 11px;
+      }
+      .hrdash-row-compact .hrdash-pname {
+        font-size: 12px;
+      }
+      .hrdash-row-compact .hrdash-pmeta {
+        font-size: 10px;
+        line-height: 1.25;
+      }
+      .hrdash-row-compact .hrdash-bday-when {
+        font-size: 9px;
+        padding: 2px 7px;
+      }
+      .hrdash-row-compact .hrdash-empty {
+        font-size: 11px;
+        padding: 4px 0;
+      }
+      /* Compact leaderboard + branch share row */
+      .hrdash-leaderboard-row .hrdash-card:first-child {
+        max-height: 190px;
+        overflow-y: auto;
+      }
+      .hrdash-row-compact .hrdash-lb-row {
+        padding: 5px 0;
+        gap: 8px;
+      }
+      .hrdash-row-compact .hrdash-lb-rank {
+        width: 24px;
+        height: 24px;
+        font-size: 10px;
+      }
+      .hrdash-row-compact .hrdash-lb-rank.top {
+        font-size: 13px;
+      }
+      .hrdash-row-compact .hrdash-hbar-track {
+        height: 6px;
+      }
+      .hrdash-row-compact .hrdash-pc {
+        font-size: 11px;
+        padding: 2px 7px;
+      }
+      .hrdash-row-compact .hrdash-viewall {
+        margin-top: 6px;
+        padding: 5px;
+        font-size: 11px;
+        border-radius: 8px;
+      }
+
+      /* ── APPROVAL WORKSPACE (Leave Approvals / Regularization) ── */
+      .card.approval-card-mode {
+        background: transparent;
+        box-shadow: none;
+        border-radius: 0;
+        overflow: visible;
+      }
+      .emp-list.approvals-workspace {
+        padding: 12px 24px 22px;
+        background: transparent;
+      }
+      .approval-workspace-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 19px;
+        font-family: "Inter", "DM Sans", sans-serif;
+      }
+      .approval-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 12px;
+        width: 100%;
+      }
+      .approval-card {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        padding: 12px 13px;
+        background: #ffffff;
+        border: 1px solid #dee3ef;
+        box-shadow: 0 2px 7px rgba(31, 36, 79, 0.045);
+        border-radius: 11px;
+        min-width: 0;
+      }
+      .approval-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .approval-emp {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .approval-emp-name {
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 18px;
+        color: #212649;
+        overflow-wrap: anywhere;
+      }
+      .approval-emp-id {
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 14px;
+        color: #56617a;
+      }
+      .approval-type-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3px 7px;
+        border-radius: 6px;
+        background: #eeeffd;
+        color: #3e3d84;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 14px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .approval-info-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 7px 9px;
+        background: #f3f5fb;
+        border-radius: 8px;
+        min-height: 46px;
+      }
+      .approval-date-wrap {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+      }
+      .approval-cal-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: #e5e9fa;
+        color: #454b90;
+        flex-shrink: 0;
+      }
+      .approval-cal-icon svg {
+        width: 14px;
+        height: 14px;
+      }
+      .approval-field-label {
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 12px;
+        color: #56617a;
+      }
+      .approval-field-value {
+        margin-top: 0;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 16px;
+        color: #252b50;
+      }
+      .approval-duration {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .approval-reason-box {
+        padding: 7px 9px;
+        background: #f8f9fd;
+        border-radius: 8px;
+      }
+      .approval-reason-text {
+        margin-top: 2px;
+        font-size: 11px;
+        line-height: 15px;
+        color: #3f4a63;
+        overflow-wrap: anywhere;
+      }
+      .approval-decision-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: auto;
+      }
+      .approval-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        flex: 1 1 0;
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 7px;
+        font-family: "Inter", "DM Sans", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 15px;
+        cursor: pointer;
+        transition: 0.15s;
+      }
+      .approval-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+      .approval-btn-approve {
+        background: #176949;
+        border: 1px solid #176949;
+        color: #ffffff;
+      }
+      .approval-btn-approve:hover {
+        background: #12563b;
+      }
+      .approval-btn-reject {
+        background: #ffffff;
+        border: 1px solid #e7bbc4;
+        color: #9a3144;
+      }
+      .approval-btn-reject:hover {
+        background: #fdf2f4;
+      }
+      .approval-status-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .approval-status-approved {
+        background: #dcfce7;
+        color: #15803d;
+      }
+      .approval-status-rejected {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .approval-status-pending {
+        background: #fef3c7;
+        color: #b45309;
+      }
+      .approval-empty {
+        padding: 40px 20px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+        background: #ffffff;
+        border: 1px solid #dee3ef;
+        border-radius: 13px;
+      }
+      .approval-workspace-footer {
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 16px;
+        color: #58647d;
+      }
+      @media (max-width: 720px) {
+        .emp-list.approvals-workspace {
+          padding: 18px 14px 16px;
+        }
+        .approval-cards-grid {
+          grid-template-columns: 1fr;
+        }
       }
     </style>
   </head>
@@ -1839,54 +2187,55 @@
               </div>
             </div>
 
-            <!-- HR ADVANCED FILTER BAR -->
-            <div
-              id="hrAdvancedFilters"
-              style="
-                display: none;
-                padding: 10px 16px;
-                background: #fafbff;
-                border-bottom: 1px solid var(--border);
-                gap: 10px;
-                flex-wrap: wrap;
-              "
-            >
-              <select
-                id="f_branch"
-                class="ftab"
-                style="height: 34px; min-width: 140px"
-                onchange="applyAllFilters()"
+            <!-- FILTERS + SEARCH TOOLBAR -->
+            <div class="directory-toolbar" id="directoryToolbar">
+              <!-- HR ADVANCED FILTER BAR -->
+              <div
+                id="hrAdvancedFilters"
+                style="
+                  display: none;
+                  align-items: center;
+                  gap: 10px;
+                  flex-wrap: wrap;
+                "
               >
-                <option value="">All Branches</option>
-              </select>
-              <select
-                id="f_status"
-                class="ftab"
-                style="height: 34px; min-width: 140px"
-                onchange="applyAllFilters()"
-              >
-                <option value="">All Statuses</option>
-                <option value="Present">Present</option>
-                <option value="Absent">Absent</option>
-                <option value="Half Day">Half Day</option>
-                <option value="On Leave">On Leave</option>
-              </select>
-            </div>
+                <select
+                  id="f_branch"
+                  class="ftab"
+                  style="height: 34px; min-width: 140px"
+                  onchange="applyAllFilters()"
+                >
+                  <option value="">All Branches</option>
+                </select>
+                <select
+                  id="f_status"
+                  class="ftab"
+                  style="height: 34px; min-width: 140px"
+                  onchange="applyAllFilters()"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="Present">Present</option>
+                  <option value="Absent">Absent</option>
+                  <option value="Half Day">Half Day</option>
+                  <option value="On Leave">On Leave</option>
+                </select>
+              </div>
 
-            <!-- SEARCH ENHANCEMENT ELEMENT -->
-            <div
-              class="search-box-wrap"
-              id="searchBoxWrap"
-              style="display: flex; gap: 10px"
-            >
-              <input
-                type="text"
-                id="staffSearch"
-                class="search-input"
-                style="flex: 1"
-                placeholder="🔍 Search by name, employee ID (P1, P2...) or designation..."
-                onkeyup="handleSearch()"
-              />
+              <!-- SEARCH ENHANCEMENT ELEMENT -->
+              <div
+                class="search-box-wrap"
+                id="searchBoxWrap"
+                style="display: flex; gap: 10px"
+              >
+                <input
+                  type="text"
+                  id="staffSearch"
+                  class="search-input"
+                  style="flex: 1"
+                  placeholder="🔍 Search by name, employee ID (P1, P2...) or designation..."
+                  onkeyup="handleSearch()"
+                />
+              </div>
             </div>
 
             <!-- EMPLOYEE STATUS FILTER TABS (HR only: Active / Inactive / All) -->
@@ -1924,7 +2273,7 @@
             </div>
 
             <!-- HR DASHBOARD CONTENT (Hidden by default) -->
-            <div id="hrDashboardContent" style="display: none; padding: 16px">
+            <div id="hrDashboardContent" style="display: none; padding: 8px 16px 16px">
               <!-- HR metrics will be injected here via loadHRDashboard -->
             </div>
 
@@ -3087,45 +3436,61 @@
               "
             >
               <div
+                class="custom-scroll"
                 style="
                   background: #fff;
-                  padding: 28px;
-                  border-radius: 20px;
+                  border-radius: 22px;
                   width: 95%;
-                  max-width: 460px;
-                  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+                  max-width: 560px;
+                  max-height: 90vh;
+                  overflow-y: auto;
+                  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
                 "
               >
                 <div
                   style="
+                    background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%);
+                    padding: 20px 24px;
+                    border-radius: 22px 22px 0 0;
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
-                    margin-bottom: 20px;
-                    border-bottom: 2px solid #f1f5f9;
-                    padding-bottom: 14px;
                   "
                 >
-                  <h3
-                    style="
-                      font-family: &quot;Syne&quot;, sans-serif;
-                      font-weight: 800;
-                      color: var(--danger);
-                      margin: 0;
-                    "
-                  >
-                    Exit Employee
-                  </h3>
+                  <div>
+                    <h3
+                      style="
+                        font-family: &quot;Syne&quot;, sans-serif;
+                        color: #fff;
+                        margin: 0;
+                        font-size: 18px;
+                        font-weight: 700;
+                      "
+                    >
+                      🚪 Exit Employee
+                    </h3>
+                    <p
+                      style="
+                        color: rgba(255, 255, 255, 0.85);
+                        margin: 4px 0 0;
+                        font-size: 12px;
+                      "
+                    >
+                      Relieving details for HR processing
+                    </p>
+                  </div>
                   <button
                     onclick="closeExitEmployeeModal()"
                     style="
-                      background: #f1f5f9;
+                      background: rgba(255, 255, 255, 0.2);
                       border: none;
-                      width: 32px;
-                      height: 32px;
+                      width: 36px;
+                      height: 36px;
                       border-radius: 50%;
                       cursor: pointer;
-                      color: var(--muted);
+                      color: #fff;
+                      font-size: 16px;
+                      line-height: 1;
                     "
                   >
                     ✕
@@ -3133,6 +3498,7 @@
                 </div>
                 <form
                   id="exitEmployeeForm"
+                  style="padding: 20px 24px;"
                   onsubmit="
                     event.preventDefault();
                     submitExitEmployee();
@@ -3142,8 +3508,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3154,6 +3520,7 @@
                         type="text"
                         id="exit_emp_search_input"
                         class="member-select"
+                        style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                         placeholder="Type to search..."
                         autocomplete="off"
                         required
@@ -3185,8 +3552,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3196,6 +3563,7 @@
                       type="date"
                       id="exit_resignation_date"
                       class="member-select"
+                      style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                       required
                     />
                   </div>
@@ -3203,8 +3571,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3214,6 +3582,7 @@
                       type="date"
                       id="exit_relieving_date"
                       class="member-select"
+                      style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                       required
                     />
                   </div>
@@ -3221,8 +3590,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3231,6 +3600,7 @@
                     <select
                       id="exit_resignation_type"
                       class="member-select"
+                      style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                       required
                       onchange="onResignationTypeChange()"
                     >
@@ -3243,14 +3613,14 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
                       >Reason for Leaving *</label
                     >
-                    <select id="exit_reason" class="member-select" required>
+                    <select id="exit_reason" class="member-select" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;" required>
                       <option value="" disabled selected>
                         Select reason...
                       </option>
@@ -3260,8 +3630,8 @@
                     <label
                       style="
                         font-size: 12px;
-                        font-weight: 600;
-                        color: var(--muted);
+                        font-weight: 700;
+                        color: var(--text);
                         display: block;
                         margin-bottom: 4px;
                       "
@@ -3271,6 +3641,7 @@
                       type="file"
                       id="exit_attachment"
                       class="member-select"
+                      style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"
                       accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
                   </div>
@@ -3279,8 +3650,7 @@
                       display: flex;
                       gap: 10px;
                       justify-content: flex-end;
-                      border-top: 1px solid #f1f5f9;
-                      padding-top: 16px;
+                      margin-top: 4px;
                     "
                   >
                     <button
@@ -3295,7 +3665,7 @@
                       type="submit"
                       id="btnSubmitExit"
                       class="btn-out"
-                      style="padding: 9px 24px; font-weight: 700"
+                      style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); color: #fff; border: none; padding: 10px 24px; font-weight: 700; border-radius: 12px; cursor: pointer;"
                     >
                       Confirm Exit
                     </button>
@@ -3311,36 +3681,40 @@
                 display: none;
                 position: fixed;
                 inset: 0;
-                background: rgba(0, 0, 0, 0.5);
-                z-index: 1000;
+                background: rgba(0, 0, 0, 0.6);
+                z-index: 10000;
                 align-items: center;
                 justify-content: center;
+                backdrop-filter: blur(4px);
               "
             >
               <div
+                class="custom-scroll"
                 style="
                   background: #fff;
-                  padding: 20px;
-                  border-radius: var(--radius);
-                  width: 90%;
-                  max-width: 400px;
+                  border-radius: 22px;
+                  width: 95%;
+                  max-width: 560px;
+                  max-height: 90vh;
+                  overflow-y: auto;
+                  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
                 "
               >
-                <h3
-                  style="
-                    margin-bottom: 15px;
-                    font-family: &quot;Syne&quot;, sans-serif;
-                  "
-                >
-                  Apply Leave
-                </h3>
-                <div style="margin-bottom: 10px">
-                  <label>Employee *</label>
-                  <select id="leaveEmpSel" class="member-select"></select>
+                <div style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); padding: 20px 24px; border-radius: 22px 22px 0 0; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <h3 style="font-family: 'Syne', sans-serif; color: #fff; margin: 0; font-size: 18px; font-weight: 700;">📝 Apply Leave</h3>
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0; font-size: 12px;">Leave application for approval</p>
+                  </div>
+                  <button onclick="closeLeaveModal()" style="background: rgba(255,255,255,0.2); border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; color: #fff; font-size: 16px; line-height: 1;">✕</button>
                 </div>
-                <div style="margin-bottom: 10px">
-                  <label>Leave Type *</label>
-                  <select id="leaveTypeSel" class="member-select"></select>
+                <div style="padding: 20px 24px;">
+                <div style="margin-bottom: 14px">
+                  <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">Employee <span style="color:#dc2626;">*</span></label>
+                  <select id="leaveEmpSel" class="member-select" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"></select>
+                </div>
+                <div style="margin-bottom: 14px">
+                  <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">Leave Type <span style="color:#dc2626;">*</span></label>
+                  <select id="leaveTypeSel" class="member-select" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;"></select>
                 </div>
                 <div
                   style="
@@ -3351,7 +3725,7 @@
                   "
                 >
                   <div>
-                    <label>From Date</label>
+                    <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">From Date</label>
                     <div style="position: relative">
                       <input
                         type="text"
@@ -3360,7 +3734,7 @@
                         placeholder="dd/mm/yyyy"
                         readonly
                         onclick="openDatePicker('fromDate')"
-                        style="cursor: pointer; background: #fff"
+                        style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box; cursor: pointer; background: #fff;"
                       />
                       <input
                         type="date"
@@ -3372,7 +3746,7 @@
                     </div>
                   </div>
                   <div>
-                    <label>To Date</label>
+                    <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">To Date</label>
                     <div style="position: relative">
                       <input
                         type="text"
@@ -3381,7 +3755,7 @@
                         placeholder="dd/mm/yyyy"
                         readonly
                         onclick="openDatePicker('toDate')"
-                        style="cursor: pointer; background: #fff"
+                        style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box; cursor: pointer; background: #fff;"
                       />
                       <input
                         type="date"
@@ -3411,21 +3785,23 @@
                     >Half Day</label
                   >
                 </div>
-                <div style="margin-bottom: 15px">
-                  <label>Reason</label>
+                <div style="margin-bottom: 14px">
+                  <label style="font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: block;">Reason</label>
                   <textarea
                     id="leaveReason"
                     class="member-select"
                     rows="3"
+                    style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box; resize: vertical;"
                   ></textarea>
                 </div>
                 <div
-                  style="display: flex; gap: 10px; justify-content: flex-end"
+                  style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px;"
                 >
-                  <button class="btn-clear" onclick="closeLeaveModal()">
+                  <button class="btn-clear" onclick="closeLeaveModal()" style="padding: 9px 20px;">
                     Cancel
                   </button>
-                  <button class="btn-in" onclick="submitLeave()">Submit</button>
+                  <button class="btn-in" style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); color: #fff; border: none; padding: 10px 24px; font-weight: 700; border-radius: 12px; cursor: pointer;" onclick="submitLeave()">Submit</button>
+                </div>
                 </div>
               </div>
             </div>
@@ -3437,29 +3813,33 @@
                 display: none;
                 position: fixed;
                 inset: 0;
-                background: rgba(0, 0, 0, 0.5);
-                z-index: 1000;
+                background: rgba(0, 0, 0, 0.6);
+                z-index: 10000;
                 align-items: center;
                 justify-content: center;
+                backdrop-filter: blur(4px);
               "
             >
               <div
+                class="custom-scroll"
                 style="
                   background: #fff;
-                  padding: 20px;
-                  border-radius: var(--radius);
-                  width: 90%;
-                  max-width: 400px;
+                  border-radius: 22px;
+                  width: 95%;
+                  max-width: 560px;
+                  max-height: 90vh;
+                  overflow-y: auto;
+                  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
                 "
               >
-                <h3
-                  style="
-                    margin-bottom: 15px;
-                    font-family: &quot;Syne&quot;, sans-serif;
-                  "
-                >
-                  Attendance Regularization
-                </h3>
+                <div style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); padding: 20px 24px; border-radius: 22px 22px 0 0; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <h3 style="font-family: 'Syne', sans-serif; color: #fff; margin: 0; font-size: 18px; font-weight: 700;">🗓️ Attendance Regularization</h3>
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0; font-size: 12px;">Request attendance correction for approval</p>
+                  </div>
+                  <button onclick="closeCorrectionModal()" style="background: rgba(255,255,255,0.2); border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; color: #fff; font-size: 16px; line-height: 1;">✕</button>
+                </div>
+                <div style="padding: 20px 24px;">
                 <div
                   style="
                     margin-bottom: 12px;
@@ -3512,13 +3892,15 @@
                 <div style="margin-bottom: 12px">
                   <label
                     style="
-                      font-size: 11px;
-                      font-weight: 600;
-                      color: var(--muted);
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: var(--text);
+                      display: block;
+                      margin-bottom: 4px;
                     "
                     >Requested Status</label
                   >
-                  <select id="corrRequestedStatus" class="member-select">
+                  <select id="corrRequestedStatus" class="member-select" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box;">
                     <option value="Present">Present</option>
                     <option value="Absent">Absent</option>
                     <option value="Half Day">Half Day</option>
@@ -3529,9 +3911,11 @@
                 <div style="margin-bottom: 15px">
                   <label
                     style="
-                      font-size: 11px;
-                      font-weight: 600;
-                      color: var(--muted);
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: var(--text);
+                      display: block;
+                      margin-bottom: 4px;
                     "
                     >Reason for Regularization</label
                   >
@@ -3539,18 +3923,20 @@
                     id="corrReason"
                     class="member-select"
                     rows="3"
+                    style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; box-sizing: border-box; resize: vertical;"
                     placeholder="E.g. Forgot to mark attendance, marked wrong status by mistake..."
                   ></textarea>
                 </div>
                 <div
-                  style="display: flex; gap: 10px; justify-content: flex-end"
+                  style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px;"
                 >
-                  <button class="btn-clear" onclick="closeCorrectionModal()">
+                  <button class="btn-clear" onclick="closeCorrectionModal()" style="padding: 9px 20px;">
                     Cancel
                   </button>
-                  <button class="btn-in" onclick="submitCorrection()">
+                  <button class="btn-in" style="background: linear-gradient(135deg, var(--brand) 0%, #3b82f6 100%); color: #fff; border: none; padding: 10px 24px; font-weight: 700; border-radius: 12px; cursor: pointer;" onclick="submitCorrection()">
                     Submit Request
                   </button>
+                </div>
                 </div>
               </div>
             </div>
@@ -3992,6 +4378,17 @@
       function isManager() {
         return isBranchManager() || isSupervisorUser;
       }
+      // Permission-Manager zone access: sees/manages support staff of
+      // mapped zones with the same attendance/leave controls as managers.
+      let isZonalUser = false;
+      function isZoneManager() {
+        return isManager() || isZonalUser;
+      }
+      // HR can bulk-mark only when allowed by Sahayog HR Setting; managers
+      // (Branch Manager / supervisor / zone user) can always bulk-mark their team.
+      function canMarkAttendance() {
+        return isHR() ? allowHrToMarkAttendance : isZoneManager();
+      }
       function openDashboardDrawer() {
         document.getElementById("dashboardDrawer").classList.add("open");
         document.getElementById("drawerOverlay").classList.add("show");
@@ -4374,7 +4771,7 @@
             <div style="padding:20px 24px;">
               <div style="font-size:11px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 14px; margin-bottom:16px; color:#1e40af; display:flex; align-items:center; gap:8px;">
                 <span style="font-size:16px;">ℹ️</span>
-                <span>Department auto-fill hoga. Branch me aapki branch pehle se select hogi — chahein to dusri branch chun sakte hain. Employee code (P-series) HR approval ke baad generate hoga.</span>
+                <span>Department will auto-fill. Your branch is pre-selected — you can change it if needed. Employee code (P-series) will be generated after HR approval.</span>
               </div>
 
               <div style="display:flex; flex-direction:column; gap:14px;">
@@ -5238,7 +5635,7 @@
       }
 
       async function updatePendingBadges() {
-        if (!isHR() && !isManager()) return;
+        if (!isHR() && !isZoneManager()) return;
         const leaves = await callAPI("get_pending_leaves", {}, "leave");
         const corr = await callAPI(
           "get_pending_attendance_corrections",
@@ -5287,8 +5684,10 @@
               "payroll",
               "emp_creation",
             ]
-          : isManager()
-            ? ["attendance", "leave", "corrections"]
+          : isZoneManager()
+            ? isZonalUser
+              ? ["attendance", "leave", "corrections", "reports"]
+              : ["attendance", "leave", "corrections"]
             : ["attendance"];
         const fallback = isHR() ? "hr_dashboard" : "attendance";
         const tab = allowed.includes(saved) ? saved : fallback;
@@ -5299,7 +5698,7 @@
         if (
           (tab === "leave" || tab === "corrections") &&
           !isHR() &&
-          !isManager()
+          !isZoneManager()
         ) {
           showToast("You are not authorized to access this tab.");
           return;
@@ -5333,6 +5732,7 @@
         const bulkBar = document.getElementById("bulkBar");
         const searchWrap = document.getElementById("searchBoxWrap");
         const hrFilters = document.getElementById("hrAdvancedFilters");
+        const dirToolbar = document.getElementById("directoryToolbar");
         const hrDash = document.getElementById("hrDashboardContent");
         const empList = document.getElementById("empList");
         const statsRow = document.getElementById("statsRow");
@@ -5344,24 +5744,30 @@
 
         // Global Resets
         if (hrFilters) hrFilters.style.display = "none";
+        if (dirToolbar) dirToolbar.style.display = "none";
         if (hrDash) hrDash.style.display = "none";
         if (empList) empList.style.display = "block";
+        if (empList && tab !== "leave" && tab !== "corrections") {
+          empList.classList.remove("approvals-workspace");
+          const empCard = empList.closest(".card");
+          if (empCard) empCard.classList.remove("approval-card-mode");
+        }
         if (statsRow) statsRow.style.display = "none";
         if (subTabs) subTabs.style.display = "none";
         if (empStatusFilters) empStatusFilters.style.display = "none";
         if (dirCardHead) dirCardHead.style.display = "none";
 
         // Calendar Visibility Logic for HR
-        if (isHR() || isManager()) {
+        if (isHR() || isZoneManager()) {
           if (btnCreateEmployee)
             btnCreateEmployee.style.display =
-              tab === "attendance" && (isHR() || isManager())
+              tab === "attendance" && (isHR() || isZoneManager())
                 ? "inline-block"
                 : "none";
           const btnExitEmployee = document.getElementById("btnExitEmployee");
           if (btnExitEmployee)
             btnExitEmployee.style.display =
-              tab === "attendance" && isManager()
+              tab === "attendance" && isZoneManager()
                 ? "inline-block"
                 : "none";
           const btnImportEmployees =
@@ -5394,8 +5800,8 @@
           }
         }
 
-        // Branch Manager / reporting manager: Exit button visibility
-        if (isManager()) {
+        // Branch Manager / reporting manager / zonal manager: Exit button visibility
+        if (isZoneManager()) {
           const btnExitEmployee = document.getElementById("btnExitEmployee");
           if (btnExitEmployee)
             btnExitEmployee.style.display =
@@ -5411,21 +5817,21 @@
 
         if (tab === "attendance") {
           if (controls)
-            controls.style.display =
-              isHR() && !allowHrToMarkAttendance ? "none" : "flex";
+            controls.style.display = canMarkAttendance() ? "flex" : "none";
           if (statsRow)
             statsRow.style.display =
               isHR() && !allowHrToMarkAttendance ? "none" : "grid";
+          if (dirToolbar) dirToolbar.style.display = "flex";
           if (searchWrap) searchWrap.style.display = "flex";
           if (hrFilters && isHR()) hrFilters.style.display = "flex";
           if (dirCardHead) dirCardHead.style.display = "flex";
           const empStatusFilters = document.getElementById("empStatusFilters");
           if (empStatusFilters) {
             empStatusFilters.style.display =
-              isHR() || isManager() ? "flex" : "none";
+              isHR() || isZoneManager() ? "flex" : "none";
             // Reset to Active when switching to attendance tab
             if (
-              (isHR() || isManager()) &&
+              (isHR() || isZoneManager()) &&
               employeeStatusFilter !== "Active"
             ) {
               employeeStatusFilter = "Active";
@@ -5528,6 +5934,9 @@
 
       function renderCorrectionRequests() {
         const container = document.getElementById("empList");
+        container.classList.add("approvals-workspace");
+        const parentCard = container.closest(".card");
+        if (parentCard) parentCard.classList.add("approval-card-mode");
         let data = approvalData.corrections[currentSubTab] || [];
 
         // Apply Search & Month Filter for history
@@ -5551,46 +5960,84 @@
           }
         }
 
+        const isPending = currentSubTab === "pending";
+        const pendingCount = (approvalData.corrections.pending || []).length;
+        setPendingBadge("subTabPending", pendingCount);
+        const countText = `${data.length} ${isPending ? "pending " : ""}request${data.length === 1 ? "" : "s"}`;
+        const footerText = `Showing all ${countText}`;
+
         if (data.length === 0) {
-          container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted)">No ${currentSubTab} regularization requests found.</div>`;
+          container.innerHTML = `
+            <div class="approval-workspace-inner">
+              <div class="approval-empty">No ${currentSubTab} regularization requests found.</div>
+              <div class="approval-workspace-footer">${footerText}</div>
+            </div>`;
           return;
         }
 
-        container.innerHTML = data
+        const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const crossSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+        const calSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+
+        const cardsHtml = data
           .map((c) => {
             let actionsHtml = "";
-            if (c.status === "Pending" && !isBranchManager()) {
+            if (c.status === "Pending" && !isBranchManager() && !isZonalUser) {
               actionsHtml = `
-                <div class="emp-actions">
-                  <button class="btn-in" onclick="updateCorrectionStatus('${c.name}', 'Approved')">Approve</button>
-                  <button class="btn-out" onclick="updateCorrectionStatus('${c.name}', 'Rejected')">Reject</button>
+                <div class="approval-decision-row">
+                  <button class="approval-btn approval-btn-approve" onclick="updateCorrectionStatus('${c.name}', 'Approved')">${checkSvg}<span>Approve</span></button>
+                  <button class="approval-btn approval-btn-reject" onclick="updateCorrectionStatus('${c.name}', 'Rejected')">${crossSvg}<span>Reject</span></button>
                 </div>`;
             } else {
               const statusClass =
                 c.status === "Approved"
-                  ? "pill-present"
+                  ? "approval-status-approved"
                   : c.status === "Pending"
-                    ? "pill-pending"
-                    : "pill-absent";
-              actionsHtml = `<span class="status-pill ${statusClass}">${c.status}</span>`;
+                    ? "approval-status-pending"
+                    : "approval-status-rejected";
+              actionsHtml = `
+                <div class="approval-decision-row">
+                  <span class="approval-status-badge ${statusClass}">${c.status}</span>
+                </div>`;
             }
 
+            const attDate = formatApprovalDate(c.attendance_date);
             return `
-              <div class="emp-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
-                <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-                  <div class="emp-info">
-                    <div class="emp-name">${c.employee_name} (${c.employee})</div>
-                    <div class="emp-role">${new Date(c.attendance_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} | ${c.current_status} → <span style="color:var(--brand2); font-weight:700;">${c.requested_status}</span></div>
+              <div class="approval-card">
+                <div class="approval-card-top">
+                  <div class="approval-emp">
+                    <div class="approval-emp-name">${c.employee_name || ""}</div>
+                    <div class="approval-emp-id">${c.employee || ""}</div>
                   </div>
-                  ${actionsHtml}
+                  <span class="approval-type-badge">Regularization</span>
                 </div>
-                <div style="font-size: 11px; background: #f8fafc; padding: 6px 10px; border-radius: 6px; width: 100%; color: var(--muted);">
-                  <strong>Reason:</strong> ${c.reason}
+                <div class="approval-info-box">
+                  <div class="approval-date-wrap">
+                    <div class="approval-cal-icon">${calSvg}</div>
+                    <div>
+                      <div class="approval-field-label">Date</div>
+                      <div class="approval-field-value">${attDate}</div>
+                    </div>
+                  </div>
+                  <div class="approval-duration">
+                    <div class="approval-field-label">Change</div>
+                    <div class="approval-field-value">${c.current_status} → ${c.requested_status}</div>
+                  </div>
                 </div>
-              </div>
-            `;
+                <div class="approval-reason-box">
+                  <div class="approval-field-label">Reason</div>
+                  <div class="approval-reason-text">${c.reason || "—"}</div>
+                </div>
+                ${actionsHtml}
+              </div>`;
           })
           .join("");
+
+        container.innerHTML = `
+          <div class="approval-workspace-inner">
+            <div class="approval-cards-grid">${cardsHtml}</div>
+            <div class="approval-workspace-footer">${footerText}</div>
+          </div>`;
       }
 
       async function updateCorrectionStatus(id, action) {
@@ -5673,8 +6120,30 @@
         }
       }
 
+      function formatApprovalDate(dateStr) {
+        if (!dateStr) return "";
+        const dt = new Date(dateStr);
+        if (isNaN(dt.getTime())) return dateStr;
+        return dt.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      }
+
+      function approvalDurationDays(fromDate, toDate) {
+        const f = new Date(fromDate);
+        const t = new Date(toDate || fromDate);
+        if (isNaN(f.getTime()) || isNaN(t.getTime())) return 1;
+        const days = Math.round((t - f) / 86400000) + 1;
+        return days > 0 ? days : 1;
+      }
+
       function renderLeaveRequests() {
         const container = document.getElementById("empList");
+        container.classList.add("approvals-workspace");
+        const parentCard = container.closest(".card");
+        if (parentCard) parentCard.classList.add("approval-card-mode");
         let data = approvalData.leave[currentSubTab] || [];
 
         // Apply Search & Month Filter for history
@@ -5698,57 +6167,88 @@
           }
         }
 
+        const isPending = currentSubTab === "pending";
+        const pendingCount = (approvalData.leave.pending || []).length;
+        setPendingBadge("subTabPending", pendingCount);
+        const countText = `${data.length} ${isPending ? "pending " : ""}request${data.length === 1 ? "" : "s"}`;
+        const footerText = `Showing all ${countText}`;
+
         if (data.length === 0) {
-          container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted)">No ${currentSubTab} leave requests found.</div>`;
+          container.innerHTML = `
+            <div class="approval-workspace-inner">
+              <div class="approval-empty">No ${currentSubTab} leave requests found.</div>
+              <div class="approval-workspace-footer">${footerText}</div>
+            </div>`;
           return;
         }
 
-        container.innerHTML = data
+        const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const crossSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+        const calSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+
+        const cardsHtml = data
           .map((l) => {
-            const fromDate = new Date(l.from_date)
-              .toLocaleDateString("en-GB", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "2-digit",
-              })
-              .replace(/\//g, "-");
-            const toDate = new Date(l.to_date)
-              .toLocaleDateString("en-GB", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "2-digit",
-              })
-              .replace(/\//g, "-");
+            const fromLabel = formatApprovalDate(l.from_date);
+            const toLabel = formatApprovalDate(l.to_date);
+            const dateLabel =
+              l.from_date === l.to_date || !l.to_date
+                ? fromLabel
+                : `${fromLabel} → ${toLabel}`;
+            const days = approvalDurationDays(l.from_date, l.to_date);
+            const durationText = `${days} day${days === 1 ? "" : "s"}`;
 
             let actionsHtml = "";
-            if (l.status === "Open" && !isBranchManager()) {
+            if (l.status === "Open" && !isBranchManager() && !isZonalUser) {
               actionsHtml = `
-                <div class="emp-actions">
-                  <button class="btn-in" onclick="approveLeave('${l.name}')">Approve</button>
-                  <button class="btn-out" onclick="rejectLeave('${l.name}')">Reject</button>
+                <div class="approval-decision-row">
+                  <button class="approval-btn approval-btn-approve" onclick="approveLeave('${l.name}')">${checkSvg}<span>Approve</span></button>
+                  <button class="approval-btn approval-btn-reject" onclick="rejectLeave('${l.name}')">${crossSvg}<span>Reject</span></button>
                 </div>`;
             } else {
               const statusClass =
                 l.status === "Approved"
-                  ? "pill-present"
+                  ? "approval-status-approved"
                   : l.status === "Open"
-                    ? "pill-pending"
-                    : "pill-absent";
-              actionsHtml = `<span class="status-pill ${statusClass}">${l.status}</span>`;
+                    ? "approval-status-pending"
+                    : "approval-status-rejected";
+              actionsHtml = `
+                <div class="approval-decision-row">
+                  <span class="approval-status-badge ${statusClass}">${l.status}</span>
+                </div>`;
             }
 
             return `
-                <div class="emp-row">
-                  <div class="emp-info">
-                    <div class="emp-name">${l.employee_name || ""} (${l.employee})</div>
-                    <div class="emp-role">${l.leave_type}</div>
-                    <div style="font-size:11px;color:var(--muted)">${fromDate} → ${toDate}</div>
+              <div class="approval-card">
+                <div class="approval-card-top">
+                  <div class="approval-emp">
+                    <div class="approval-emp-name">${l.employee_name || ""}</div>
+                    <div class="approval-emp-id">${l.employee || ""}</div>
                   </div>
-                  ${actionsHtml}
+                  <span class="approval-type-badge">${l.leave_type || ""}</span>
                 </div>
-              `;
+                <div class="approval-info-box">
+                  <div class="approval-date-wrap">
+                    <div class="approval-cal-icon">${calSvg}</div>
+                    <div>
+                      <div class="approval-field-label">Leave date</div>
+                      <div class="approval-field-value">${dateLabel}</div>
+                    </div>
+                  </div>
+                  <div class="approval-duration">
+                    <div class="approval-field-label">Duration</div>
+                    <div class="approval-field-value">${durationText}</div>
+                  </div>
+                </div>
+                ${actionsHtml}
+              </div>`;
           })
           .join("");
+
+        container.innerHTML = `
+          <div class="approval-workspace-inner">
+            <div class="approval-cards-grid">${cardsHtml}</div>
+            <div class="approval-workspace-footer">${footerText}</div>
+          </div>`;
       }
 
       function renderLeaveHistory(history) {
@@ -5823,6 +6323,7 @@
         if (data && data.team) {
           userRoles = data.roles || [];
           isSupervisorUser = !!data.is_supervisor;
+          isZonalUser = !!data.is_zone_scoped;
           allowHrToMarkAttendance = !!data.allow_hr_to_mark_attendance;
           cycleLockEnd = data.cycle_lock_end || "";
           staff = data.team.map((s, idx) => ({
@@ -5943,13 +6444,13 @@
           }
           populateAllFilters();
           updatePendingBadges();
-        } else if (isManager()) {
+        } else if (isZoneManager()) {
           isFirstLoad = false;
           if (attendanceTab) attendanceTab.textContent = "👥 Staff Directory";
           if (btnApplyLeave) btnApplyLeave.style.display = "inline-block";
           if (btnCreateEmployee)
             btnCreateEmployee.style.display =
-              currentTab === "attendance" && isManager()
+              currentTab === "attendance" && isZoneManager()
                 ? "inline-block"
                 : "none";
           if (leaveTab) {
@@ -5962,10 +6463,13 @@
           }
           if (hrTab) hrTab.style.display = "none";
           if (hrFilters) hrFilters.style.display = "none";
+          const reportsTabBtn = document.getElementById("tabReports");
+          if (reportsTabBtn)
+            reportsTabBtn.style.display = isZonalUser ? "flex" : "none";
           const btnExitEmployee = document.getElementById("btnExitEmployee");
           if (btnExitEmployee)
             btnExitEmployee.style.display =
-              currentTab === "attendance" && isManager()
+              currentTab === "attendance" && isZoneManager()
                 ? "inline-block"
                 : "none";
           const empStatusFilters = document.getElementById("empStatusFilters");
@@ -6208,10 +6712,6 @@
             : p >= 75
               ? { c: "#b45309", bg: "#fef3c7" }
               : { c: "#b91c1c", bg: "#fee2e2" };
-        const monthLabel = new Date(data.month + "-01").toLocaleDateString(
-          "en-IN",
-          { month: "long", year: "numeric" },
-        );
 
         const birthdaysToday = data.birthdays_today || [];
         const birthdaysWeek = data.birthdays_week || [];
@@ -6324,10 +6824,8 @@
             <div class="hrdash-head">
                 <div>
                     <h3>HR Dashboard</h3>
-                    <p>Support staff overview &middot; ${monthLabel}</p>
                 </div>
                 <div class="hrdash-month">
-                    <span style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase;">Report:</span>
                     <input 
                         type="month" 
                         id="dashMonth" 
@@ -6373,7 +6871,7 @@
             </div>
 
             <!-- Birthdays, Attendance Donut & Trend -->
-            <div class="hrdash-row">
+            <div class="hrdash-row hrdash-row-compact">
                 <div class="hrdash-card">
                     <div class="dash-sec-title" style="margin-bottom:12px;">🎂 Coming up this week</div>
                     ${
@@ -6531,7 +7029,7 @@
             ${alertSection}
 
             <!-- 3. Branch-wise Performance: Leaderboard + Share donut -->
-            <div class="hrdash-row">
+            <div class="hrdash-row hrdash-row-compact hrdash-leaderboard-row">
                 <div class="hrdash-card">
                     <div class="dash-sec-title" style="margin-bottom:14px;">🏆 Branch Leaderboard (${isCurrent ? "Today" : "Monthly Avg."})</div>
                     ${
@@ -6684,6 +7182,9 @@
 
       function renderEmpList() {
         const list = document.getElementById("empList");
+        list.classList.remove("approvals-workspace");
+        const empCard = list.closest(".card");
+        if (empCard) empCard.classList.remove("approval-card-mode");
         list.innerHTML = "";
         let visibleIds = [];
 
@@ -6753,7 +7254,7 @@
               extraInfo += `<div style="font-size:10px;color:var(--muted);margin-top:1px;">Reason: ${reason}</div>`;
             if (isHR()) {
               actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
-            } else if (isManager()) {
+            } else if (isZoneManager()) {
               actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
             }
           } else {
@@ -6787,7 +7288,7 @@
                 actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
               }
             } else {
-              const canManage = isManager() || s.is_self;
+              const canManage = isZoneManager() || s.is_self;
               if (canManage) {
                 if (status === "On Leave" || status === "Half Day") {
                   actionsHtml = `<button class="btn-clear" style="font-size:11px; padding:5px 12px;" onclick="event.stopPropagation(); openEmployeeProfile('${s.name}')">👁 View</button>`;
@@ -6812,9 +7313,7 @@
           }
 
           const checkboxHtml =
-            !isLeft &&
-            ((isHR() && allowHrToMarkAttendance) ||
-              (!isHR() && isManager()))
+            !isLeft && canMarkAttendance()
               ? `<input type="checkbox" class="emp-cb" ${isChecked ? "checked" : ""} onclick="event.stopPropagation();toggleEmpSelect('${s.name}',this)">`
               : "";
 
@@ -7457,15 +7956,20 @@
         const attendanceControls =
           document.getElementById("attendanceControls");
         const searchBoxWrap = document.getElementById("searchBoxWrap");
-        const isMgr = isManager();
+        const dirToolbar = document.getElementById("directoryToolbar");
+        const isMgr = isZoneManager();
         const isHrUser = isHR();
 
         if (attendanceControls) {
-          attendanceControls.style.display =
-            isMgr || (isHrUser && allowHrToMarkAttendance) ? "flex" : "none";
+          attendanceControls.style.display = canMarkAttendance()
+            ? "flex"
+            : "none";
         }
         if (searchBoxWrap) {
           searchBoxWrap.style.display = isMgr || isHrUser ? "flex" : "none";
+        }
+        if (dirToolbar) {
+          dirToolbar.style.display = isMgr || isHrUser ? "flex" : "none";
         }
 
         if (currentUser) {
@@ -8224,12 +8728,13 @@
             icon: "🌿",
             adminOnly: false,
           },
-          {
-            name: "SS Salary Register",
-            desc: "Monthly gross salary register for active support staff",
-            icon: "💰",
-            adminOnly: false,
-          },
+          // NOTE: Salary Register hidden from portal reports (HR-only in Desk).
+          // {
+          //   name: "SS Salary Register",
+          //   desc: "Monthly gross salary register for active support staff",
+          //   icon: "💰",
+          //   adminOnly: false,
+          // },
           {
             name: "SS Attendance Regularization and In Out Report",
             desc: "Daily punch in/out times, attendance status & regularization request status",
@@ -8264,8 +8769,7 @@
 
         document.getElementById("hrDashboardContent").innerHTML = `
           <div style="padding:4px 0 20px;">
-            <h3 style="font-family:'Syne',sans-serif; color:var(--brand); margin-bottom:6px;">MIS Reports</h3>
-            <p style="font-size:12px; color:var(--muted); margin-bottom:20px;">Support Staff Reports — Click to open in Frappe Report view with filters & Excel download.</p>
+            <h3 style="font-family:'Syne',sans-serif; color:var(--brand); margin-bottom:16px;">MIS Reports</h3>
             <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:14px;">
               ${reports
                 .map(

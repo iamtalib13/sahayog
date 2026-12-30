@@ -10,7 +10,7 @@
  "idx": 0,
  "is_standard": "Yes",
  "letter_head": null,
- "modified": "2026-12-14 11:02:07.128840",
+ "modified": "2026-12-26 10:54:45.617958",
  "modified_by": "Administrator",
  "module": "Sahayog",
  "name": "Exit Employees",
@@ -28,6 +28,9 @@
   },
   {
    "role": "System Manager"
+  },
+  {
+   "role": "IT Support Manager"
   }
  ],
  "timeout": 0

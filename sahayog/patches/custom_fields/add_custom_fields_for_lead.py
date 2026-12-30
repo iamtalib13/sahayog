@@ -96,6 +96,14 @@ def execute():
                 "mandatory_depends_on": "eval:doc.custom_is_operation_lead == 1 && doc.status == 'Follow Up'",
             },
             {
+                "label": "Branch Follow Up Remark",
+                "fieldname": "custom_remark_branch_follow_up",
+                "fieldtype": "Small Text",
+                "insert_after": "custom_remark_follow_up",
+                "depends_on": "eval:doc.custom_is_operation_lead == 1 && doc.status == 'Branch Follow Up'",
+                "mandatory_depends_on": "eval:doc.custom_is_operation_lead == 1 && doc.status == 'Branch Follow Up'",
+            },
+            {
                 "label": "Converted Remark",
                 "fieldname": "custom_remark_converted",
                 "fieldtype": "Small Text",
@@ -179,7 +187,7 @@ def execute():
                 "label": "Calling Source",
                 "fieldname": "custom_calling_source",
                 "fieldtype": "Select",
-                "options": "\nWelcome\nTASC\nSales\nWebsite\nIncoming\nNMAB\nSS Calling",
+                "options": "\nWelcome\nTASC\nSales\nWebsite\nIncoming\nNMAB\nSS Calling\nWelcome Reference\nSelf Source",
                 "insert_after": "source",
             },
             {

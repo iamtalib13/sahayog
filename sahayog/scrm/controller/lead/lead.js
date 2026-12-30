@@ -559,6 +559,7 @@ function addRemarksHistoryButton(frm) {
     const remarks_data = [
       { status: "Lead", label: __("Lead Remark"), value: frm.doc.custom_remark_lead, color: "#2563eb", bg: "#eff6ff" },
       { status: "Follow Up", label: __("Follow Up Remark"), value: frm.doc.custom_remark_follow_up, color: "#d97706", bg: "#fffbeb" },
+      { status: "Branch Follow Up", label: __("Branch Follow Up Remark"), value: frm.doc.custom_remark_branch_follow_up, color: "#7c3aed", bg: "#f5f3ff" },
       { status: "Converted", label: __("Converted Remark"), value: frm.doc.custom_remark_converted, color: "#16a34a", bg: "#f0fdf4" },
       { status: "Not Interested", label: __("Not Interested Remark"), value: frm.doc.custom_remark_not_interested, color: "#dc2626", bg: "#fef2f2" },
     ];
@@ -649,6 +650,23 @@ function toggleCallingSource(frm) {
     (frappe.session.user === "Administrator");
 
   frm.toggle_display("custom_calling_source", is_operations);
+
+  // Show "Branch Follow Up" status only for Operations roles
+  const status_field = frm.fields_dict["status"];
+  if (status_field && status_field.df && status_field.df.options) {
+    const base_options = status_field.df.options.split("\n").filter((opt) => opt !== "Branch Follow Up");
+    if (is_operations) {
+      if (!base_options.includes("Branch Follow Up")) {
+        const follow_up_idx = base_options.indexOf("Follow Up");
+        if (follow_up_idx !== -1) {
+          base_options.splice(follow_up_idx + 1, 0, "Branch Follow Up");
+        } else {
+          base_options.push("Branch Follow Up");
+        }
+      }
+    }
+    frm.set_df_property("status", "options", base_options.join("\n"));
+  }
 }
 
 // Handle Lead Product Audit Status read-only/editability in child table

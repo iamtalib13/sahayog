@@ -37,6 +37,12 @@ def execute(filters=None):
 
     conditions = "WHERE e.custom_is_support_staff = 1"
 
+    from sahayog.api.attendance import _zone_scope_sols
+    _zone_sols = _zone_scope_sols(frappe.session.user)
+    if _zone_sols is not None:
+        filters["zone_sols"] = tuple(_zone_sols) or ("__none__",)
+        conditions += " AND e.sahayog_branch IN %(zone_sols)s"
+
     # Status filter (Left is shown as Resigned)
     if filters.get("status"):
         if filters.get("status") == "Resigned":
