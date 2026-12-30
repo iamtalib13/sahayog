@@ -41,6 +41,20 @@ COLUMN_WIDTHS = {
 }
 
 
+def warehouse_display(wh):
+	"""Return a readable warehouse name like `1000 - GONDIA HO`.
+	If the value is already a full name, return it unchanged."""
+	if not wh:
+		return ""
+	wh = str(wh).strip()
+	if " - " in wh:
+		return wh
+	branch = frappe.db.get_value("Sahayog Branch", wh, "branch")
+	if branch:
+		return f"{wh} - {branch}"
+	return wh
+
+
 def get_columns():
 	meta = frappe.get_meta("Stock Entry")
 	existing_columns = set(frappe.db.get_table_columns("Stock Entry"))
@@ -96,6 +110,13 @@ def execute(filters=None):
 		order_by="posting_date desc, creation desc",
 		limit_page_length=int(filters.get("limit") or 1000),
 	)
+
+	# Show the warehouse as "1000 - GONDIA HO" instead of just "1000"
+	for row in data:
+		if row.get("from_warehouse"):
+			row["from_warehouse"] = warehouse_display(row["from_warehouse"])
+		if row.get("to_warehouse"):
+			row["to_warehouse"] = warehouse_display(row["to_warehouse"])
 
 	return columns, data
 
