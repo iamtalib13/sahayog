@@ -327,12 +327,35 @@ def _finacle_connection():
 	return _apply_production_read_only(conn)
 
 
+def _get_employee_name_for_user(user=None):
+	user = user or frappe.session.user
+	return frappe.db.get_value("Employee", {"user_id": user}, "name")
+
+
+def get_permission_query_conditions(user=None):
+	user = user or frappe.session.user
+	if can_process_ta(user):
+		return ""
+	employee = _get_employee_name_for_user(user)
+	if not employee:
+		return "1 = 0"
+	return "(`tabTA Account Data`.`employee` = {0})".format(frappe.db.escape(employee))
+
+
+def has_permission(doc, ptype="read", user=None):
+	user = user or frappe.session.user
+	if can_process_ta(user):
+		return True
+	employee = _get_employee_name_for_user(user)
+	return bool(employee) and doc.get("employee") == employee
+
+
 @frappe.whitelist()
 def export_ta_account_data(filters=None, file_format="Excel", order_by=None):
 	"""Export filtered TA Account Data rows with all fields of the doctype."""
-	if not can_process_ta() or not frappe.has_permission("TA Account Data", "export"):
+	if not frappe.has_permission("TA Account Data", "export"):
 		frappe.throw(
-			_("Only TA Manager / MIS User / System Manager can export TA Account Data."),
+			_("You do not have permission to export TA Account Data."),
 			frappe.PermissionError,
 		)
 
