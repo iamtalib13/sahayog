@@ -142,7 +142,7 @@
   {
    "fieldname": "attachment",
    "fieldtype": "Attach",
-   "label": "Attachment"
+   "label": "Account from"
   }
  ],
  "grid_page_length": 50,
