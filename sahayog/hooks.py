@@ -250,6 +250,7 @@ permission_query_conditions = {
     "Branch Visit Report": "sahayog.agent_and_bdo.branch_visit_api.get_report_permission_query",
     "Swayam Sevika Referral Bonus": "sahayog.sahayog.doctype.swayam_sevika_referral_bonus.swayam_sevika_referral_bonus.get_permission_query_conditions",
     "TA Employee Statement": "sahayog.sahayog.doctype.ta_employee_statement.ta_employee_statement.get_permission_query_conditions",
+    "TA Account Data": "sahayog.sahayog.doctype.ta_account_data.ta_account_data.get_permission_query_conditions",
 }
 #
 # has_permission = {
@@ -271,6 +272,7 @@ has_permission = {
     "Branch Visit Report": "sahayog.agent_and_bdo.branch_visit_api.has_report_permission",
     "Swayam Sevika Referral Bonus": "sahayog.sahayog.doctype.swayam_sevika_referral_bonus.swayam_sevika_referral_bonus.has_permission",
     "TA Employee Statement": "sahayog.sahayog.doctype.ta_employee_statement.ta_employee_statement.has_permission",
+    "TA Account Data": "sahayog.sahayog.doctype.ta_account_data.ta_account_data.has_permission",
 }
 
 # DocType Class
