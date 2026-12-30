@@ -10,6 +10,15 @@ function can_edit_locked_fields() {
 	);
 }
 
+// Show Employee links as "Employee Name (EMP ID)" in this form.
+frappe.form.link_formatters["Employee"] = function (value, doc) {
+	const employee_name = doc && (doc.employee_name || doc.name);
+	if (employee_name && employee_name !== value) {
+		return employee_name + " (" + value + ")";
+	}
+	return value;
+};
+
 function fetch_rm_details(rm_id) {
 	return frappe.call({
 		method: "sahayog.sahayog.doctype.swayam_sevika_referral_bonus.swayam_sevika_referral_bonus.get_rm_details",
