@@ -64,6 +64,7 @@ class BranchVisitReview(Document):
 		self.format_numbered_fields()
 		# self.validate_visited_by_designation()
 		# self.validate_visit_details_edit()
+		self.validate_record_edit_permission()
 		self.validate_visitor_signoff()
 		self.validate_branch_head_signoff()
 		self.validate_admin_status_flow()
@@ -82,6 +83,7 @@ class BranchVisitReview(Document):
 	def before_update_after_submit(self):
 		# Submitted docs saved via Update bypass validate(); enforce the
 		# same edit locks here.
+		self.validate_record_edit_permission()
 		self.validate_department_edit_access()
 		self.validate_edit_allowed_for_status()
 
@@ -219,6 +221,24 @@ class BranchVisitReview(Document):
 	def _can_cfo_transition_status(self):
 		user = frappe.session.user
 		return user == "Administrator" or "CFO" in frappe.get_roles(user)
+
+	def validate_record_edit_permission(self):
+		"""Only record creator, visited_by user, or Administrator/System Manager can edit."""
+		if self.is_new():
+			return
+		user = frappe.session.user
+		if user == "Administrator" or "System Manager" in frappe.get_roles(user):
+			return
+		if self.flags.get("ignore_department_edit_access"):
+			return
+		if self.owner == user:
+			return
+		if self.is_visitor_user():
+			return
+		frappe.throw(
+			_("Only the record creator, Visited By, or Administrator can edit this Branch Visit Review."),
+			frappe.PermissionError,
+		)
 
 	def validate_edit_allowed_for_status(self):
 		"""Block editing once the doc is submitted and status has moved
