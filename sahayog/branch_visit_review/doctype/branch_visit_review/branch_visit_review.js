@@ -458,7 +458,7 @@ function render_status_flow(frm) {
 		? (frm.doc.visitor_name ? frm.doc.visitor_name + " (" + frm.doc.visited_by + ")" : frm.doc.visited_by)
 		: "";
 
-	html += render_meta_line([
+	let branch_meta_line = render_meta_line([
 		["Branch code", frm.doc.branch],
 		["Branch Name", frm.doc.branch_code],
 		["District", frm.doc.district],
@@ -466,6 +466,8 @@ function render_status_flow(frm) {
 		["Zone", frm.doc.zone],
 		["Branch is", frm.doc.branch_is],
 	]);
+	const print_btn = "<span class='bvr-print-btn' title='Print' style='flex:0 0 auto;margin-left:auto;cursor:pointer;color:#5e64ff;font-size:12px;font-weight:600;white-space:nowrap;'><i class='fa fa-print'></i> Print</span>";
+	html += branch_meta_line.slice(0, branch_meta_line.lastIndexOf("</div>")) + print_btn + "</div>";
 
 	let visit_details_line = render_meta_line([
 		["Visit Date", frm.doc.visit_date],
@@ -486,6 +488,10 @@ function render_status_flow(frm) {
 	html += visit_details_line;
 
 	field.$wrapper.html(html);
+
+	field.$wrapper.find(".bvr-print-btn").on("click", function () {
+		frm.print_doc();
+	});
 
 	field.$wrapper.find(".bvr-edit-visit-details").on("click", function () {
 		const is_hidden = frm.fields_dict.visit_details_section && frm.fields_dict.visit_details_section.df.hidden;
