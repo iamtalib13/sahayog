@@ -73,6 +73,16 @@ frappe.ui.form.on("Swayam Sevika Referral Bonus", {
 			frm.refresh_field("sub_field");
 		}
 
+		// Pre-select maker_id with the logged-in user's Employee for non-admin users.
+		if (frm.is_new() && !frm.doc.maker_id && frappe.session.user !== "Administrator") {
+			frappe.db.get_value("Employee", { user_id: frappe.session.user }, "name").then((r) => {
+				const employee = r && r.message && r.message.name;
+				if (employee) {
+					frm.set_value("maker_id", employee);
+				}
+			});
+		}
+
 		if (!can_edit_locked_fields()) {
 			frm.set_df_property("form_status", "read_only", 1);
 			const grid =
