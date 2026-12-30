@@ -7,6 +7,7 @@
  "field_order": [
   "ta_month",
   "account_no",
+  "acct_name",
   "cif_id",
   "acct_opn_date",
   "trn_date",
@@ -23,7 +24,8 @@
   "rm_id",
   "auth_id",
   "employee",
-  "is_eligible",
+  "employee_name",
+  "eligibility_status",
   "exclusion_reason"
  ],
  "fields": [
@@ -41,6 +43,13 @@
    "in_list_view": 1,
    "label": "Account No",
    "reqd": 1
+  },
+  {
+   "fieldname": "acct_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Customer Name",
+   "read_only": 1
   },
   {
    "fieldname": "cif_id",
@@ -139,10 +148,18 @@
    "options": "Employee"
   },
   {
-   "fieldname": "is_eligible",
-   "fieldtype": "Check",
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Employee Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "eligibility_status",
+   "fieldtype": "Select",
    "in_standard_filter": 1,
-   "label": "Is Eligible",
+   "label": "Eligibility Status",
+   "options": "\nEligible\nNot Eligible",
    "read_only": 1
   },
   {
