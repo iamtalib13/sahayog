@@ -12,12 +12,29 @@ function can_edit_locked_fields() {
 
 // Show Employee links as "Employee Name (EMP ID)" in this form.
 frappe.form.link_formatters["Employee"] = function (value, doc) {
-	const employee_name = doc && (doc.employee_name || doc.name);
+	const employee_name = doc && (doc.employee_name || doc.full_name || doc.name);
 	if (employee_name && employee_name !== value) {
 		return employee_name + " (" + value + ")";
 	}
 	return value;
 };
+
+function show_maker_employee_name(frm) {
+	if (!frm.doc.maker_id) return;
+	frappe.db.get_value("Employee", frm.doc.maker_id, "employee_name").then((r) => {
+		const employee_name = r && r.message && r.message.employee_name;
+		if (!employee_name) return;
+		const label = employee_name + " (" + frm.doc.maker_id + ")";
+		// Populate link title cache so the Link control displays the label.
+		frappe.boot = frappe.boot || {};
+		frappe.boot.link_title = frappe.boot.link_title || {};
+		frappe.boot.link_title["Employee::" + frm.doc.maker_id] = label;
+		if (frappe.utils && frappe.utils.update_link_title) {
+			frappe.utils.update_link_title("Employee", frm.doc.maker_id, label);
+		}
+		frm.refresh_field("maker_id");
+	});
+}
 
 function fetch_rm_details(rm_id) {
 	return frappe.call({
@@ -84,13 +101,21 @@ frappe.ui.form.on("Swayam Sevika Referral Bonus", {
 
 		// Pre-select maker_id with the logged-in user's Employee for non-admin users.
 		if (frm.is_new() && !frm.doc.maker_id && frappe.session.user !== "Administrator") {
-			frappe.db.get_value("Employee", { user_id: frappe.session.user }, "name").then((r) => {
+			frappe.db.get_value("Employee", { user_id: frappe.session.user }, ["name", "employee_name"]).then((r) => {
 				const employee = r && r.message && r.message.name;
+				const employee_name = r && r.message && r.message.employee_name;
 				if (employee) {
+					if (employee_name) {
+						frappe.boot = frappe.boot || {};
+						frappe.boot.link_title = frappe.boot.link_title || {};
+						frappe.boot.link_title["Employee::" + employee] = employee_name + " (" + employee + ")";
+					}
 					frm.set_value("maker_id", employee);
 				}
 			});
 		}
+
+		show_maker_employee_name(frm);
 
 		if (!can_edit_locked_fields()) {
 			frm.set_df_property("form_status", "read_only", 1);
