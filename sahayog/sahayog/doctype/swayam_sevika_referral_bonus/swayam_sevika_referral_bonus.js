@@ -10,6 +10,44 @@ function can_edit_locked_fields() {
 	);
 }
 
+function fetch_rm_details(rm_id) {
+	return frappe.call({
+		method: "sahayog.sahayog.doctype.swayam_sevika_referral_bonus.swayam_sevika_referral_bonus.get_rm_details",
+		args: { rm_id: rm_id },
+	});
+}
+
+frappe.ui.form.on("Swayam Sevika Referral Bonus Sub Field", {
+	rm_id(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		const rm_id = (row.rm_id || "").trim();
+		if (!rm_id) return;
+		fetch_rm_details(rm_id).then((r) => {
+			const d = (r && r.message) || {};
+			if (!d.rm_name) return;
+			frappe.model.set_value(cdt, cdn, "referrer_ss_name", d.rm_name || "");
+			frappe.model.set_value(cdt, cdn, "savings_account", d.savings_account || "");
+		});
+	},
+
+	new_ss_rm_id(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		const rm_id = (row.new_ss_rm_id || "").trim();
+		if (!rm_id) return;
+		fetch_rm_details(rm_id).then((r) => {
+			const d = (r && r.message) || {};
+			if (!d.rm_name) return;
+			frappe.model.set_value(cdt, cdn, "new_ss_name", d.rm_name || "");
+			frappe.model.set_value(cdt, cdn, "new_ss_creation_date", d.opening_date || "");
+			frappe.model.set_value(cdt, cdn, "zone", d.zone || "");
+			frappe.model.set_value(cdt, cdn, "region", d.region || "");
+			frappe.model.set_value(cdt, cdn, "district", d.district || "");
+			frappe.model.set_value(cdt, cdn, "branch", d.sol_id || "");
+			frappe.model.set_value(cdt, cdn, "ss_creation_form", d.savings_account || "");
+		});
+	},
+});
+
 frappe.ui.form.on("Swayam Sevika Referral Bonus", {
 	form_status(frm) {
 		if (!["Approved", "Bonus Credited"].includes(frm.doc.form_status)) return;
