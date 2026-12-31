@@ -10,6 +10,22 @@ def _own_employee(user):
 	return frappe.db.get_value("Employee", {"user_id": user}, "name")
 
 
+def _resolve_ta_month(filters):
+	year = str(filters.get("year") or "").strip()
+	month = str(filters.get("month") or "").strip()
+	if year and month:
+		try:
+			year_value = int(year)
+			month_value = int(month)
+		except (TypeError, ValueError):
+			return None
+		if year_value < 1 or not 1 <= month_value <= 12:
+			return None
+		return "{0:04d}-{1:02d}".format(year_value, month_value)
+	ta_month = str(filters.get("ta_month") or "").strip()
+	return ta_month or None
+
+
 def _not_eligible_reason(row, min_required, exclusion_map):
 	eligible = int(row.get("eligible_ac") or 0)
 	reason = "Only {0} eligible accounts (minimum {1} required)".format(
@@ -46,10 +62,11 @@ def execute(filters=None):
 		{"label": "Reason", "fieldname": "reason", "fieldtype": "Data", "width": 300},
 	]
 
-	if not filters.get("ta_month"):
+	ta_month = _resolve_ta_month(filters)
+	if not ta_month:
 		return columns, []
 
-	summary_filters = {"ta_month": filters["ta_month"]}
+	summary_filters = {"ta_month": ta_month}
 	for fieldname in ("zone", "region", "district", "branch", "role", "status", "employee"):
 		if filters.get(fieldname):
 			summary_filters[fieldname] = filters[fieldname]
@@ -110,7 +127,7 @@ def execute(filters=None):
 			ORDER BY employee, count DESC, exclusion_reason ASC
 			""",
 			{
-				"ta_month": filters["ta_month"],
+				"ta_month": ta_month,
 				"employees": tuple(set(not_eligible_employees)),
 			},
 			as_dict=True,
