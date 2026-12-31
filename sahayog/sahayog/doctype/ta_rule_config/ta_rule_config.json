@@ -1,0 +1,151 @@
+{
+ "actions": [],
+ "creation": "2026-12-28 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "per_account_rate",
+  "min_eligible_accounts",
+  "monthly_cap",
+  "bde_min_collection_pct",
+  "section_break_schemes",
+  "eligible_schemes_bdo",
+  "eligible_schemes_bde",
+  "section_break_role_overrides",
+  "force_bdo_employee_codes",
+  "section_break_ttum",
+  "debit_ac_suffix",
+  "unit_type",
+  "round_ta_amount"
+ ],
+ "fields": [
+  {
+   "default": "66.66",
+   "fieldname": "per_account_rate",
+   "fieldtype": "Currency",
+   "label": "Per Account Rate (INR)",
+   "reqd": 1
+  },
+  {
+   "default": "15",
+   "fieldname": "min_eligible_accounts",
+   "fieldtype": "Int",
+   "label": "Minimum Eligible Accounts",
+   "reqd": 1
+  },
+  {
+   "default": "4000",
+   "fieldname": "monthly_cap",
+   "fieldtype": "Currency",
+   "label": "Monthly Cap (INR)",
+   "reqd": 1
+  },
+  {
+   "default": "25",
+   "fieldname": "bde_min_collection_pct",
+   "fieldtype": "Percent",
+   "label": "BDE Minimum Collection %",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_schemes",
+   "fieldtype": "Section Break",
+   "label": "Eligible Scheme / GL Codes"
+  },
+  {
+   "default": "2005,2010,2011,2012,2013,2014,2015",
+   "description": "Comma-separated Finacle scheme / GL codes eligible for BDO (RD and SMBG).",
+   "fieldname": "eligible_schemes_bdo",
+   "fieldtype": "Data",
+   "label": "BDO Eligible Scheme / GL Codes",
+   "reqd": 1
+  },
+  {
+   "default": "2004",
+   "description": "Comma-separated Finacle scheme / GL codes eligible for BDE (DDS).",
+   "fieldname": "eligible_schemes_bde",
+   "fieldtype": "Data",
+   "label": "BDE Eligible Scheme / GL Codes",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_role_overrides",
+   "fieldtype": "Section Break",
+   "label": "Role Overrides"
+  },
+  {
+   "default": "",
+   "description": "Comma or newline separated Employee Codes to treat as BDO for TA (example: 93, 230, 123). Leave blank if not needed.",
+   "fieldname": "force_bdo_employee_codes",
+   "fieldtype": "Small Text",
+   "label": "Force BDO Employee Codes"
+  },
+  {
+   "fieldname": "section_break_ttum",
+   "fieldtype": "Section Break",
+   "label": "TTUM & Rounding"
+  },
+  {
+   "default": "01850190001",
+   "fieldname": "debit_ac_suffix",
+   "fieldtype": "Data",
+   "label": "Debit Account Suffix",
+   "reqd": 1
+  },
+  {
+   "default": "RRCDM",
+   "fieldname": "unit_type",
+   "fieldtype": "Data",
+   "label": "TTUM Unit Type",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "description": "Round final payable TA to nearest rupee (e.g. 1266.54 -> 1267).",
+   "fieldname": "round_ta_amount",
+   "fieldtype": "Check",
+   "label": "Round TA Amount to Nearest Rupee"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-28 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sahayog",
+ "name": "TA Rule Config",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "MIS User",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "TA Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

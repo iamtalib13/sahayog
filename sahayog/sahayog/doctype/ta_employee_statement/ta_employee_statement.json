@@ -1,0 +1,311 @@
+{
+ "actions": [],
+ "autoname": "format:TA-EMP-{ta_month}-{employee_code}",
+ "creation": "2026-12-26 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ta_month",
+  "month_label",
+  "employee",
+  "employee_code",
+  "employee_name",
+  "role",
+  "section_location",
+  "zone",
+  "region",
+  "district",
+  "branch",
+  "section_counts",
+  "dd_ac",
+  "rd_ac",
+  "smbg_ac",
+  "total_ac",
+  "eligible_ac",
+  "section_payment",
+  "demand_amount",
+  "collection_amount",
+  "collection_pct",
+  "total_ta",
+  "status",
+  "paid_date",
+  "credit_ac_no",
+  "debit_ac_no",
+  "cc_code",
+  "narration",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "ta_month",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "TA Month (YYYY-MM)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "month_label",
+   "fieldtype": "Data",
+   "label": "Month Label",
+   "read_only": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fieldname": "employee_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Emp Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "label": "Employee Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "role",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Role",
+   "options": "BDO\nBDE",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_location",
+   "fieldtype": "Section Break",
+   "label": "Employee Location"
+  },
+  {
+   "fieldname": "zone",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Zone",
+   "options": "Zone",
+   "read_only": 1
+  },
+  {
+   "fieldname": "region",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Region",
+   "options": "Region",
+   "read_only": 1
+  },
+  {
+   "fieldname": "district",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "District",
+   "read_only": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Branch",
+   "options": "Sahayog Branch",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_counts",
+   "fieldtype": "Section Break",
+   "label": "Account Counts"
+  },
+  {
+   "fieldname": "dd_ac",
+   "fieldtype": "Int",
+   "label": "DD AC",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rd_ac",
+   "fieldtype": "Int",
+   "label": "RD AC",
+   "read_only": 1
+  },
+  {
+   "fieldname": "smbg_ac",
+   "fieldtype": "Int",
+   "label": "SMBG AC",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_ac",
+   "fieldtype": "Int",
+   "label": "Total AC",
+   "read_only": 1
+  },
+  {
+   "fieldname": "eligible_ac",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Eligible TA Accounts",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_payment",
+   "fieldtype": "Section Break",
+   "label": "Payment"
+  },
+  {
+   "depends_on": "eval:doc.role=='BDE'",
+   "fieldname": "demand_amount",
+   "fieldtype": "Currency",
+   "label": "Demand Amount",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.role=='BDE'",
+   "fieldname": "collection_amount",
+   "fieldtype": "Currency",
+   "label": "Collection Amount",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.role=='BDE'",
+   "fieldname": "collection_pct",
+   "fieldtype": "Percent",
+   "label": "Collection %",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_ta",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total TA (INR)",
+   "read_only": 1
+  },
+  {
+   "default": "Not Eligible",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Not Eligible\nPayable\nPaid"
+  },
+  {
+   "fieldname": "paid_date",
+   "fieldtype": "Date",
+   "label": "Paid Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "credit_ac_no",
+   "fieldtype": "Data",
+   "label": "Credit Account No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "debit_ac_no",
+   "fieldtype": "Data",
+   "label": "Debit Account No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "narration",
+   "fieldtype": "Data",
+   "label": "Narration",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cc_code",
+   "fieldtype": "Data",
+   "label": "CC Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "TA Employee Statement",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-28 13:10:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sahayog",
+ "name": "TA Employee Statement",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "MIS User",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Employee",
+   "share": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "TA Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "is_submittable": 1
+}
