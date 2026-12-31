@@ -10,7 +10,11 @@
  "name": "user-unlock",
  "owner": "Administrator",
  "page_name": "user-unlock",
- "roles": [],
+ "roles": [
+  {
+   "role": "Finacle User Unlock"
+  }
+ ],
  "script": null,
  "standard": "Yes",
  "style": null,

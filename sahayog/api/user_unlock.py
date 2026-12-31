@@ -8,7 +8,7 @@ def check_user_access():
     user = frappe.get_doc("User", frappe.session.user)
     roles = [role.role.lower().strip() for role in user.get("roles")]
 
-    if "system manager" in roles:
+    if "system manager" in roles or "finacle user unlock" in roles:
         return {"allowed": True}
 
     employee = frappe.get_all(
