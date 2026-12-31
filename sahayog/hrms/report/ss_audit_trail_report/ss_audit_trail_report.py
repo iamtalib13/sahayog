@@ -2,7 +2,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, flt, getdate
+from frappe.utils import add_days, flt, format_datetime, getdate
 
 # Portal-relevant doctypes whose Version history feeds the audit trail.
 AUDIT_DOCTYPES = [
@@ -23,7 +23,10 @@ EVENT_LABELS = {
     "Employee Creation Request": "Creation Request",
 }
 
-_IGNORE_FIELDS = {"modified", "modified_by", "creation", "owner", "_liked_by", "_comments"}
+_IGNORE_FIELDS = {
+    "modified", "modified_by", "creation", "owner", "_liked_by", "_comments",
+    "docstatus", "working_hours", "amended_from",
+}
 
 
 def _manager_users():
@@ -88,32 +91,123 @@ def _actor_label(user, supervisor_employees, cache):
     return label
 
 
-def _summarize(data):
+def _changed_map(data):
     try:
         d = json.loads(data or "{}")
     except Exception:
-        return ""
-    parts = []
+        return {}, {}
+    changed = {}
     for item in d.get("changed") or []:
-        if not isinstance(item, (list, tuple)) or len(item) < 3:
-            continue
-        field, old, new = item[0], item[1], item[2]
+        if isinstance(item, (list, tuple)) and len(item) >= 3:
+            changed[item[0]] = (item[1], item[2])
+    added = d.get("added") if isinstance(d.get("added"), dict) else {}
+    return changed, added
+
+
+def _action_summary(version, doc_cache):
+    """Human-readable sentence for one Version row — what activity was
+    actually performed (not raw Draft -> Submitted diffs)."""
+    dt, docname = version.ref_doctype, version.docname
+    changed, added = _changed_map(version.data)
+
+    def docval(field):
+        key = (dt, docname)
+        if key not in doc_cache:
+            fields_by_dt = {
+                "Attendance": ["status", "leave_type", "attendance_date"],
+                "Employee Checkin": ["log_type", "time"],
+                "Attendance Correction": ["current_status", "requested_status", "status"],
+                "Leave Application": ["leave_type", "from_date", "to_date", "status"],
+                "Employee": ["employee_name", "status", "relieving_date"],
+                "Employee Creation Request": ["employee_name", "status", "branch"],
+            }
+            doc_cache[key] = frappe.db.get_value(
+                dt, docname, fields_by_dt.get(dt, ["name"]), as_dict=True
+            )
+        row = doc_cache[key]
+        return row.get(field) if row else None
+
+    def val(field):
+        # changed new value wins, then added (insert), then current doc value
+        if field in changed:
+            return changed[field][1]
+        if added.get(field) not in (None, ""):
+            return added[field]
+        return docval(field)
+
+    if dt == "Attendance":
+        if "status" in changed and changed["status"][0] not in (None, ""):
+            return f"Attendance status changed: {changed['status'][0]} → {changed['status'][1]}"
+        if changed.get("docstatus", (None, None))[1] == 2:
+            return "Attendance cancelled"
+        status = val("status")
+        if status:
+            text = f"Marked attendance: {status}"
+            if status == "On Leave" and val("leave_type"):
+                text += f" ({val('leave_type')})"
+            return text
+
+    elif dt == "Employee Checkin":
+        log_type = val("log_type")
+        if log_type:
+            text = "Checked IN" if str(log_type).upper() == "IN" else "Checked OUT"
+            if val("time"):
+                text += f" at {val('time')}"
+            return text
+
+    elif dt == "Attendance Correction":
+        cur = val("current_status") or "—"
+        req = val("requested_status") or "—"
+        trans = f" ({cur} → {req})" if cur != "—" and req != "—" else ""
+        if "status" in changed:
+            new = changed["status"][1]
+            if new == "Approved":
+                return f"Regularization approved{trans}"
+            if new == "Rejected":
+                return f"Regularization rejected{trans}"
+            if new == "Cancelled":
+                return "Regularization request cancelled"
+            return f"Regularization status changed: → {new}"
+        if added.get("current_status") or added.get("requested_status"):
+            return f"Regularization requested: {cur} → {req}"
+
+    elif dt == "Leave Application":
+        lt, frm, to = val("leave_type"), val("from_date"), val("to_date")
+        detail = f"{lt} ({frm} to {to})" if lt else ""
+        if "status" in changed:
+            new = changed["status"][1]
+            verb = {"Approved": "approved", "Rejected": "rejected", "Cancelled": "cancelled"}.get(new)
+            if verb:
+                return f"Leave {verb}" + (f": {detail}" if detail else "")
+            return f"Leave status changed: → {new}"
+        if added.get("leave_type") or added.get("status"):
+            return f"Leave applied: {detail}"
+
+    elif dt == "Employee":
+        if added.get("employee_name") or added.get("first_name"):
+            return "Employee created"
+        if changed.get("status", (None, None))[1] == "Left":
+            rel = changed.get("relieving_date", (None, val("relieving_date")))[1]
+            return "Employee exited" + (f" (relieving date: {rel})" if rel else "")
+        if changed.get("status", (None, None))[1] == "Active" and changed["status"][0] == "Left":
+            return "Employee reactivated"
+
+    elif dt == "Employee Creation Request":
+        if "status" in changed:
+            return f"Creation request {changed['status'][1]}"
+        name = val("employee_name")
+        if name:
+            return f"Creation request submitted for {name}"
+
+    # Generic fallback: meaningful field diffs only.
+    parts = []
+    for field, (old, new) in changed.items():
         if field in _IGNORE_FIELDS:
-            continue
-        if field == "docstatus":
-            def _ds(v):
-                return {0: "Draft", 1: "Submitted", 2: "Cancelled"}.get(v, str(v))
-            parts.append(f"Status: {_ds(old)} → {_ds(new)}")
             continue
         parts.append(
             f"{field}: {old if old not in (None, '') else '—'} → "
             f"{new if new not in (None, '') else '—'}"
         )
-    added = d.get("added") or {}
-    if isinstance(added, dict):
-        for f in ("status", "requested_status", "current_status", "leave_type", "log_type"):
-            if added.get(f) not in (None, ""):
-                parts.append(f"{f}: {added[f]}")
     return "; ".join(parts)[:500]
 
 
@@ -127,13 +221,13 @@ def execute(filters=None):
         frappe.throw(_("Not authorized to view audit trail"), frappe.PermissionError)
 
     columns = [
-        {"label": "Date & Time", "fieldname": "creation", "fieldtype": "Datetime", "width": 160},
+        {"label": "Date & Time", "fieldname": "creation", "fieldtype": "Data", "width": 175},
         {"label": "User ID", "fieldname": "user", "fieldtype": "Data", "width": 170},
         {"label": "User Name", "fieldname": "user_name", "fieldtype": "Data", "width": 170},
-        {"label": "Actor Type", "fieldname": "actor_type", "fieldtype": "Data", "width": 180},
-        {"label": "Event", "fieldname": "event_type", "fieldtype": "Data", "width": 150},
-        {"label": "Employee Concerned", "fieldname": "employee_concerned", "fieldtype": "Data", "width": 220},
-        {"label": "Change Summary", "fieldname": "summary", "fieldtype": "Data", "width": 520},
+        {"label": "Manager Role", "fieldname": "actor_type", "fieldtype": "Data", "width": 180},
+        {"label": "Activity", "fieldname": "event_type", "fieldtype": "Data", "width": 150},
+        {"label": "Employee", "fieldname": "employee_concerned", "fieldtype": "Data", "width": 220},
+        {"label": "Action Performed", "fieldname": "summary", "fieldtype": "Data", "width": 520},
     ]
 
     from_date = getdate(filters.get("from_date") or frappe.utils.get_first_day(frappe.utils.nowdate()))
@@ -189,13 +283,16 @@ def execute(filters=None):
 
     def event_label(version, summary):
         label = EVENT_LABELS.get(version.ref_doctype, version.ref_doctype)
-        if version.ref_doctype == "Employee" and "status:" in summary and "Left" in summary:
+        if version.ref_doctype == "Employee" and summary.startswith("Employee exited"):
             label = "Employee Exit"
         return label
 
     data = []
+    doc_cache = {}
     for v in versions:
-        summary = _summarize(v.data)
+        summary = _action_summary(v, doc_cache)
+        if not summary:
+            continue
         label = event_label(v, summary)
         if filters.get("event_type") and label != filters.get("event_type"):
             continue
@@ -209,7 +306,7 @@ def execute(filters=None):
             )
         data.append(
             {
-                "creation": v.creation,
+                "creation": format_datetime(v.creation, "dd-MMM-yyyy hh:mm a") if v.creation else "",
                 "user": user,
                 "user_name": user_name_cache[user],
                 "actor_type": _actor_label(user, supervisor_employees, actor_cache),
