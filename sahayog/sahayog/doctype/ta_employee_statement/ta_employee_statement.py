@@ -154,6 +154,7 @@ def calculate_ta(ta_month):
 	cost_code_map = get_cost_code_map()
 	seen_dedup = set()
 	summary = {}
+	account_updates = {}
 
 	for row in accounts:
 		employee_doc = resolve_employee(row.auth_id, employee_map)
@@ -210,17 +211,12 @@ def calculate_ta(ta_month):
 					seen_dedup.add(dedup_key)
 					eligible = True
 
-		frappe.db.set_value(
-			"TA Account Data",
-			row.name,
-			{
-				"employee": employee_name,
-				"employee_name": employee_doc.get("employee_name") if employee_doc else None,
-				"eligibility_status": "Eligible" if eligible else "Not Eligible",
-				"exclusion_reason": reason or None,
-			},
-			update_modified=False,
-		)
+		account_updates[row.name] = {
+			"employee": employee_name,
+			"employee_name": employee_doc.get("employee_name") if employee_doc else None,
+			"eligibility_status": "Eligible" if eligible else "Not Eligible",
+			"exclusion_reason": reason or None,
+		}
 
 		if employee_doc and role in _ALLOWED_CATEGORIES and opened_counts:
 			entry = summary.setdefault(
@@ -240,6 +236,14 @@ def calculate_ta(ta_month):
 				entry["collection_amount"] += float(row.month_end_balance or 0)
 			if eligible:
 				entry["eligible"] += 1
+
+	if account_updates:
+		frappe.db.bulk_update(
+			"TA Account Data",
+			account_updates,
+			chunk_size=500,
+			update_modified=False,
+		)
 
 	frappe.db.delete("TA Employee Statement", {"ta_month": ta_month})
 
