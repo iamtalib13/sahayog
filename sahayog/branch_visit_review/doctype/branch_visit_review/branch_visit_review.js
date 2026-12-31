@@ -2,30 +2,44 @@
 // For license information, please see license.txt
 
 function log_matching_branch_visit_template(frm) {
-	if (!frm.doc.branch_is || !frm.doc.department) return;
+	if (!frm.doc.department) return;
 
-	const filters = { department: frm.doc.department };
-	if (frm.doc.branch_is === "Existing") {
-		filters.for_new = 0;
-	} else if (frm.doc.branch_is === "New") {
-		filters.for_new = 1;
-	}
+	const buildFilters = (department) => {
+		const filters = { department: department };
+		if (frm.doc.branch_is === "Existing") {
+			filters.for_new = 0;
+		} else if (frm.doc.branch_is === "New") {
+			filters.for_new = 1;
+		}
+		return filters;
+	};
 
-	frappe.db.get_list("Branch Visit Template", {
-		fields: ["name", "for_new"],
-		filters,
-		limit_page_length: 1,
-	}).then((res) => {
-		const match = res && res[0];
-		if (match) {
-			frm.set_value("template", match.name);
-			if (frm.doc.template === match.name) {
+	const fetchTemplate = (filters) =>
+		frappe.db.get_list("Branch Visit Template", {
+			fields: ["name", "for_new"],
+			filters,
+			limit_page_length: 1,
+		});
+
+	fetchTemplate(buildFilters(frm.doc.department))
+		.then((res) => {
+			let match = res && res[0];
+			if (match) return match;
+			if (frm.doc.department !== "Administration") {
+				return fetchTemplate(buildFilters("Administration")).then((r) => r && r[0]);
+			}
+			return null;
+		})
+		.then((match) => {
+			if (match) {
+				frm.set_value("template", match.name);
+				if (frm.doc.template === match.name) {
+					render_checklist(frm, frm.doc.template);
+				}
+			} else if (frm.doc.template) {
 				render_checklist(frm, frm.doc.template);
 			}
-		} else if (frm.doc.template) {
-			render_checklist(frm, frm.doc.template);
-		}
-	});
+		});
 }
 
 function make_form_sidebar_collapsible(frm) {
@@ -207,16 +221,18 @@ frappe.ui.form.on("Branch Visit Review", {
 	visited_by(frm) {
 		// set_visit_details_access(frm);
 		set_visitor_signoff_access(frm);
-		log_matching_branch_visit_template(frm);
 		show_visited_by_as_name_and_id(frm);
 		if (frm.doc.visited_by) {
 			frappe.db.get_value("Employee", frm.doc.visited_by, "department").then((r) => {
-				if (r && r.message && r.message.department) {
-					frm.set_value("department", r.message.department);
+				const dept = (r && r.message && r.message.department) || "";
+				if (dept) {
+					frm.set_value("department", dept);
 				}
+				log_matching_branch_visit_template(frm);
 			});
 		} else {
 			frm.set_value("department", "");
+			frm.set_value("template", "");
 		}
 	},
 	branch_is(frm) {
