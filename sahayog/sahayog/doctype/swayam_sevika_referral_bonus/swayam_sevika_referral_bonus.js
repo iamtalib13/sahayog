@@ -69,7 +69,6 @@ frappe.ui.form.on("Swayam Sevika Referral Bonus Sub Field", {
 			frappe.model.set_value(cdt, cdn, "region", d.region || "");
 			frappe.model.set_value(cdt, cdn, "district", d.district || "");
 			frappe.model.set_value(cdt, cdn, "branch", d.sol_id || "");
-			frappe.model.set_value(cdt, cdn, "ss_creation_form", d.savings_account || "");
 		});
 	},
 });

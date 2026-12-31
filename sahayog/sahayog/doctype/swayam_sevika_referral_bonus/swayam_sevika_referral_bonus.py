@@ -214,7 +214,6 @@ class SwayamSevikaReferralBonus(Document):
 			"region": details.get("region"),
 			"district": details.get("district"),
 			"branch": details.get("sol_id"),
-			"ss_creation_form": details.get("savings_account"),
 		}
 		for fieldname, value in mapping.items():
 			if value and not row.get(fieldname):
