@@ -108,6 +108,15 @@ def calculate_ta(ta_month):
 		frappe.throw(_("Only TA Manager / MIS User / System Manager can calculate TA."))
 
 	_month_start, month_end = parse_ta_month(ta_month)
+	if frappe.db.exists(
+		"TA Employee Statement", {"ta_month": ta_month, "docstatus": 1}
+	):
+		frappe.throw(
+			_(
+				"Submitted TA statements exist for {0}. Cancel them before recalculating."
+			).format(ta_month)
+		)
+
 	rule = get_ta_rule_config()
 	allowed_schemes = {
 		"BDO": set(rule["eligible_schemes_bdo"]),
@@ -155,6 +164,11 @@ def calculate_ta(ta_month):
 
 		employee_name = employee_doc["name"] if employee_doc else None
 		role = normalize_role(employee_doc.get("designation")) if employee_doc else "Other"
+		employee_code = _numeric_code(
+			(employee_doc.get("employee_number") if employee_doc else None) or row.auth_id
+		)
+		if employee_code and employee_code in rule.get("force_bdo_employee_set", set()):
+			role = "BDO"
 		category = row.ta_category or "Other"
 		scheme_code = str(row.schm_code or "").strip()
 
@@ -226,15 +240,6 @@ def calculate_ta(ta_month):
 				entry["collection_amount"] += float(row.month_end_balance or 0)
 			if eligible:
 				entry["eligible"] += 1
-
-	if frappe.db.exists(
-		"TA Employee Statement", {"ta_month": ta_month, "docstatus": 1}
-	):
-		frappe.throw(
-			_(
-				"Submitted TA statements exist for {0}. Cancel them before recalculating."
-			).format(ta_month)
-		)
 
 	frappe.db.delete("TA Employee Statement", {"ta_month": ta_month})
 
