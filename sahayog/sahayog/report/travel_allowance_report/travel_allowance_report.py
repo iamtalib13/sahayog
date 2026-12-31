@@ -1,9 +1,201 @@
 # Copyright (c) 2026, Developer Team and contributors
 # For license information, please see license.txt
 
+import time
+
 import frappe
+from frappe import _
+from frappe.utils import cint, now_datetime
 
 from sahayog.sahayog.doctype.ta_rule_config.ta_rule_config import get_ta_rule_config
+
+TA_BACKGROUND_EXPORT_REPORT = "Travel Allowance Report"
+TA_BACKGROUND_EXPORT_STATUS_TTL = 3600
+
+
+def _export_status_key(export_id):
+	return "ta_report_export_status:{0}".format(export_id)
+
+
+def _set_export_status(export_id, user, payload):
+	frappe.cache.set_value(
+		_export_status_key(export_id),
+		payload,
+		user=user,
+		expires_in_sec=TA_BACKGROUND_EXPORT_STATUS_TTL,
+	)
+
+
+def _parse_json_arg(value, default):
+	if value is None:
+		return default
+	if isinstance(value, str):
+		return frappe.parse_json(value)
+	return value
+
+
+@frappe.whitelist()
+def start_background_export(
+	report_name,
+	file_format_type="Excel",
+	filters=None,
+	applied_filters=None,
+	visible_idx=None,
+	custom_columns=None,
+	include_indentation=0,
+	include_filters=0,
+	csv_delimiter=",",
+	csv_quoting=2,
+	row_count=0,
+):
+	if report_name != TA_BACKGROUND_EXPORT_REPORT:
+		frappe.throw(_("Background export is not available for this report."))
+
+	from frappe.desk.query_report import get_report_doc
+	from frappe.permissions import can_export
+
+	report_doc = get_report_doc(report_name)
+	can_export(report_doc.ref_doctype, raise_exception=True)
+
+	file_format_type = file_format_type or "Excel"
+	if file_format_type not in ("Excel", "CSV"):
+		frappe.throw(_("Unsupported export format: {0}").format(file_format_type))
+
+	filters = _parse_json_arg(filters, {})
+	applied_filters = _parse_json_arg(applied_filters, {})
+	visible_idx = _parse_json_arg(visible_idx, [])
+	custom_columns = _parse_json_arg(custom_columns, [])
+	if not isinstance(filters, dict):
+		filters = {}
+	if not isinstance(applied_filters, dict):
+		applied_filters = {}
+	if not isinstance(visible_idx, list):
+		visible_idx = []
+	if not isinstance(custom_columns, list):
+		custom_columns = []
+
+	from frappe.desk.utils import pop_csv_params
+
+	csv_params = pop_csv_params(
+		{
+			"csv_delimiter": csv_delimiter or ",",
+			"csv_quoting": 2 if csv_quoting in (None, "") else csv_quoting,
+		}
+	)
+
+	export_id = frappe.generate_hash(length=16)
+	requested_by = frappe.session.user
+	row_count = max(cint(row_count), 0)
+	_set_export_status(
+		export_id,
+		requested_by,
+		{"status": "queued", "row_count": row_count},
+	)
+
+	form_params = {
+		"report_name": report_name,
+		"file_format_type": file_format_type,
+		"custom_columns": custom_columns,
+		"include_indentation": cint(include_indentation),
+		"include_filters": cint(include_filters),
+		"visible_idx": visible_idx,
+		"filters": filters,
+		"applied_filters": applied_filters,
+	}
+
+	frappe.enqueue(
+		"sahayog.sahayog.report.travel_allowance_report.travel_allowance_report.generate_background_export_file",
+		queue="long",
+		export_id=export_id,
+		requested_by=requested_by,
+		report_name=report_name,
+		form_params=form_params,
+		csv_params=csv_params,
+		row_count=row_count,
+	)
+	return {"export_id": export_id, "status": "queued"}
+
+
+def generate_background_export_file(
+	export_id,
+	requested_by,
+	report_name,
+	form_params,
+	csv_params,
+	row_count,
+):
+	start_time = time.monotonic()
+	if requested_by and frappe.session.user != requested_by:
+		frappe.set_user(requested_by)
+	_set_export_status(export_id, requested_by, {"status": "running", "row_count": row_count})
+
+	try:
+		from frappe.desk.query_report import _export_query
+		from frappe.desk.utils import (
+			EXPORTED_REPORT_FOLDER_PATH,
+			create_exported_report_folder_if_not_exists,
+		)
+
+		title, file_extension, content = _export_query(
+			frappe._dict(form_params),
+			csv_params,
+			populate_response=False,
+		)
+		if not content:
+			raise frappe.ValidationError(_("No data available to export."))
+
+		create_exported_report_folder_if_not_exists()
+		timestamp = now_datetime().strftime("%Y%m%d-%H%M%S")
+		safe_title = (title or report_name).replace("/", "-").replace("\\", "-")
+		file_name = "{0} {1}.{2}".format(safe_title, timestamp, file_extension)
+		file_doc = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": file_name,
+				"attached_to_doctype": "Report",
+				"attached_to_name": report_name,
+				"content": content,
+				"is_private": 1,
+				"folder": EXPORTED_REPORT_FOLDER_PATH,
+			}
+		)
+		file_doc.save(ignore_permissions=True)
+		frappe.db.commit()
+		_set_export_status(
+			export_id,
+			requested_by,
+			{
+				"status": "success",
+				"row_count": row_count,
+				"file_name": file_doc.file_name,
+				"file_url": file_doc.unique_url,
+				"elapsed_seconds": round(time.monotonic() - start_time, 1),
+			},
+		)
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title="TA report background export failed", message=frappe.get_traceback())
+		_set_export_status(
+			export_id,
+			requested_by,
+			{
+				"status": "failed",
+				"row_count": row_count,
+				"message": _("Unable to generate the report file. Please try again."),
+			},
+		)
+
+
+@frappe.whitelist()
+def get_background_export_status(export_id):
+	if not export_id:
+		frappe.throw(_("Export id is required."))
+	status = frappe.cache.get_value(
+		_export_status_key(export_id),
+		user=frappe.session.user,
+		expires=True,
+	)
+	return status or {"status": "unknown"}
 
 
 def _own_employee(user):
