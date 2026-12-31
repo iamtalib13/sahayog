@@ -4,11 +4,47 @@
 import re
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 
 class TARuleConfig(Document):
-	pass
+	def validate(self):
+		self.validate_eligible_schemes()
+
+	def validate_eligible_schemes(self):
+		from sahayog.sahayog.doctype.ta_account_data.ta_account_data import (
+			ta_category_from_schm,
+		)
+
+		checks = (
+			("eligible_schemes_bdo", {"RD", "SMBG"}, "BDO"),
+			("eligible_schemes_bde", {"DD"}, "BDE"),
+		)
+		errors = []
+		for fieldname, allowed_categories, role in checks:
+			codes = parse_scheme_codes(self.get(fieldname))
+			if not codes:
+				errors.append(
+					_("{0} must contain at least one scheme code.").format(fieldname)
+				)
+				continue
+			for code in codes:
+				category = ta_category_from_schm(code)
+				if category == "Other":
+					errors.append(
+						_(
+							"Scheme code {0} in {1} is not mapped to a TA category."
+						).format(code, fieldname)
+					)
+				elif category not in allowed_categories:
+					errors.append(
+						_(
+							"Scheme code {0} maps to {1}, which is not allowed for {2}."
+						).format(code, category, role)
+					)
+		if errors:
+			frappe.throw("<br>".join(errors))
 
 
 DEFAULTS = {
