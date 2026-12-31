@@ -11,12 +11,12 @@
   "section_break_schemes",
   "eligible_schemes_bdo",
   "eligible_schemes_bde",
+  "section_break_role_overrides",
+  "force_bdo_employee_codes",
   "section_break_ttum",
   "debit_ac_suffix",
   "unit_type",
-  "round_ta_amount",
-  "section_break_finacle",
-  "use_finacle_migration"
+  "round_ta_amount"
  ],
  "fields": [
   {
@@ -69,6 +69,18 @@
    "reqd": 1
   },
   {
+   "fieldname": "section_break_role_overrides",
+   "fieldtype": "Section Break",
+   "label": "Role Overrides"
+  },
+  {
+   "default": "",
+   "description": "Comma or newline separated Employee Codes to treat as BDO for TA (example: 93, 230, 123). Leave blank if not needed.",
+   "fieldname": "force_bdo_employee_codes",
+   "fieldtype": "Small Text",
+   "label": "Force BDO Employee Codes"
+  },
+  {
    "fieldname": "section_break_ttum",
    "fieldtype": "Section Break",
    "label": "TTUM & Rounding"
@@ -93,18 +105,6 @@
    "fieldname": "round_ta_amount",
    "fieldtype": "Check",
    "label": "Round TA Amount to Nearest Rupee"
-  },
-  {
-   "fieldname": "section_break_finacle",
-   "fieldtype": "Section Break",
-   "label": "Finacle Connection"
-  },
-  {
-   "default": "1",
-   "description": "Checked: fetch TA data from Finacle Migration (read/write allowed). Unchecked: fetch from Finacle Production DR in strict read-only mode (edit, update, delete are blocked).",
-   "fieldname": "use_finacle_migration",
-   "fieldtype": "Check",
-   "label": "Use Finacle Migration (Unchecked = Production Read-Only)"
   }
  ],
  "index_web_pages_for_search": 1,
