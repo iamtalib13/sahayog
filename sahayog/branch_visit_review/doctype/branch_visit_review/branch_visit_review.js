@@ -2,9 +2,9 @@
 // For license information, please see license.txt
 
 function log_matching_branch_visit_template(frm) {
-	if (!frm.doc.branch_is) return;
+	if (!frm.doc.branch_is || !frm.doc.department) return;
 
-	const filters = { department: "Administration" };
+	const filters = { department: frm.doc.department };
 	if (frm.doc.branch_is === "Existing") {
 		filters.for_new = 0;
 	} else if (frm.doc.branch_is === "New") {
@@ -209,6 +209,15 @@ frappe.ui.form.on("Branch Visit Review", {
 		set_visitor_signoff_access(frm);
 		log_matching_branch_visit_template(frm);
 		show_visited_by_as_name_and_id(frm);
+		if (frm.doc.visited_by) {
+			frappe.db.get_value("Employee", frm.doc.visited_by, "department").then((r) => {
+				if (r && r.message && r.message.department) {
+					frm.set_value("department", r.message.department);
+				}
+			});
+		} else {
+			frm.set_value("department", "");
+		}
 	},
 	branch_is(frm) {
 		log_matching_branch_visit_template(frm);
@@ -218,6 +227,7 @@ frappe.ui.form.on("Branch Visit Review", {
 	},
 	department(frm) {
 		render_status_flow(frm);
+		log_matching_branch_visit_template(frm);
 		render_checklist(frm, frm.doc.template || "");
 	},
 	overall_assessment(frm) {
