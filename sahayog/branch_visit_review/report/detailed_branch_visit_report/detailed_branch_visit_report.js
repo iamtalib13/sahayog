@@ -41,6 +41,7 @@ frappe.query_reports["Detailed Branch Visit Report"] = {
 			fieldname: "department",
 			label: __("Department"),
 			fieldtype: "Data",
+			read_only: frappe.session.user !== "Administrator" && !(frappe.user_roles || []).includes("System Manager") ? 1 : 0,
 		},
 		{
 			fieldname: "status",
