@@ -61,6 +61,7 @@ class BranchVisitReview(Document):
 
 	def validate(self):
 		self.set_district_from_sol_id()
+		self.set_department_from_visited_by()
 		self.format_numbered_fields()
 		# self.validate_visited_by_designation()
 		# self.validate_visit_details_edit()
@@ -530,6 +531,10 @@ class BranchVisitReview(Document):
 			if clean:
 				cleaned.append(clean)
 		return "\n".join(f"{idx + 1}. {item}" for idx, item in enumerate(cleaned))
+
+	def set_department_from_visited_by(self):
+		if not self.department and self.visited_by:
+			self.department = frappe.db.get_value("Employee", self.visited_by, "department")
 
 	def set_district_from_sol_id(self):
 		if not self.district:
