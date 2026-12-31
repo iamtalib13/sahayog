@@ -2,7 +2,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, flt, getdate
+from frappe.utils import add_days, flt, format_datetime, getdate
 
 # Portal-relevant doctypes whose Version history feeds the audit trail.
 AUDIT_DOCTYPES = [
@@ -221,7 +221,7 @@ def execute(filters=None):
         frappe.throw(_("Not authorized to view audit trail"), frappe.PermissionError)
 
     columns = [
-        {"label": "Date & Time", "fieldname": "creation", "fieldtype": "Datetime", "width": 160},
+        {"label": "Date & Time", "fieldname": "creation", "fieldtype": "Data", "width": 175},
         {"label": "User ID", "fieldname": "user", "fieldtype": "Data", "width": 170},
         {"label": "User Name", "fieldname": "user_name", "fieldtype": "Data", "width": 170},
         {"label": "Manager Role", "fieldname": "actor_type", "fieldtype": "Data", "width": 180},
@@ -306,7 +306,7 @@ def execute(filters=None):
             )
         data.append(
             {
-                "creation": v.creation,
+                "creation": format_datetime(v.creation, "dd-MMM-yyyy hh:mm a") if v.creation else "",
                 "user": user,
                 "user_name": user_name_cache[user],
                 "actor_type": _actor_label(user, supervisor_employees, actor_cache),
