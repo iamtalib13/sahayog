@@ -22,7 +22,7 @@ def get_columns():
 			"width": 180,
 		},
 		{"label": _("Visit Date"), "fieldname": "visit_date", "fieldtype": "Date", "width": 100},
-		{"label": _("Status"), "fieldname": "status", "fieldtype": "Data", "width": 130},
+		# {"label": _("Status"), "fieldname": "status", "fieldtype": "Data", "width": 130},
 		{
 			"label": _("Branch"),
 			"fieldname": "branch",
@@ -91,7 +91,7 @@ def get_data(filters):
 		select
 			name,
 			visit_date,
-			status,
+			-- status,
 			branch,
 			branch_code,
 			district,
