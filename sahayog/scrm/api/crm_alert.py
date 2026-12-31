@@ -43,6 +43,7 @@ def get_eligible_employees():
             branch, sahayog_branch, reports_to, holiday_list
         FROM `tabEmployee`
         WHERE status = 'Active'
+          AND custom_division = 'RETAIL BRANCH BANKING'
           AND ({like_conditions})
           AND LOWER(designation) NOT LIKE '%%area manager%%'
           AND LOWER(designation) NOT LIKE '%%regional%%'
@@ -447,6 +448,7 @@ def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, re
             SELECT name, employee_name, designation, company_email, user_id, reports_to
             FROM `tabEmployee`
             WHERE status = 'Active'
+              AND custom_division = 'RETAIL BRANCH BANKING'
               AND ({ ' OR '.join(conditions) })
               AND designation LIKE '%%BRANCH MANAGER%%'
               AND LOWER(designation) NOT LIKE '%%asst%%'
@@ -467,6 +469,7 @@ def get_reporting_hierarchy_for_branch(sahayog_branch_code, branch_name=None, re
             SELECT name, employee_name, designation, company_email, user_id
             FROM `tabEmployee`
             WHERE status = 'Active'
+              AND custom_division = 'RETAIL BRANCH BANKING'
               AND ({ ' OR '.join(conditions) })
               AND ({like_cc})
               AND LOWER(designation) NOT LIKE '%%jll%%'
