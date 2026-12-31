@@ -2,7 +2,62 @@
 // For license information, please see license.txt
 
 frappe.query_reports["Detailed Branch Visit Report"] = {
-	"filters": [
-
-	]
+	filters: [
+		{
+			fieldname: "from_date",
+			label: __("From Date"),
+			fieldtype: "Date",
+		},
+		{
+			fieldname: "to_date",
+			label: __("To Date"),
+			fieldtype: "Date",
+		},
+		{
+			fieldname: "branch",
+			label: __("Branch"),
+			fieldtype: "Link",
+			options: "Sahayog Branch",
+		},
+		{
+			fieldname: "zone",
+			label: __("Zone"),
+			fieldtype: "Link",
+			options: "Zone",
+		},
+		{
+			fieldname: "region",
+			label: __("Region"),
+			fieldtype: "Link",
+			options: "Region",
+		},
+		{
+			fieldname: "district",
+			label: __("District"),
+			fieldtype: "Link",
+			options: "District",
+		},
+		{
+			fieldname: "department",
+			label: __("Department"),
+			fieldtype: "Data",
+		},
+		{
+			fieldname: "status",
+			label: __("Status"),
+			fieldtype: "Select",
+			options: "\nDraft\nPending from BM\nPending from CFO\nAccepted by CFO",
+		},
+		{
+			fieldname: "visited_by",
+			label: __("Visited By"),
+			fieldtype: "Link",
+			options: "Employee",
+		},
+		{
+			fieldname: "branch_head",
+			label: __("Branch Head"),
+			fieldtype: "Data",
+		},
+	],
 };
