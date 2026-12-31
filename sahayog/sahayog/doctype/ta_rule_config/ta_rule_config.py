@@ -21,13 +21,25 @@ DEFAULTS = {
 	"debit_ac_suffix": "01850190001",
 	"unit_type": "RRCDM",
 	"round_ta_amount": 1,
-	"use_finacle_migration": 1,
+	"force_bdo_employee_codes": "",
 }
 
 
 def parse_scheme_codes(value):
 	"""'2004, 2005' -> ['2004', '2005']."""
 	return [code for code in re.split(r"[\s,]+", str(value or "").strip()) if code]
+
+
+def parse_employee_codes(value):
+	"""'93, 230, 123' -> {'93', '230', '123'} (numeric-normalized)."""
+	codes = set()
+	for token in re.split(r"[\s,]+", str(value or "").strip()):
+		token = token.strip()
+		if not token:
+			continue
+		digits = re.sub(r"\D", "", token)
+		codes.add(str(int(digits)) if digits else token)
+	return codes
 
 
 def get_ta_rule_config():
@@ -49,9 +61,6 @@ def get_ta_rule_config():
 	config["debit_ac_suffix"] = str(config["debit_ac_suffix"]).strip()
 	config["unit_type"] = str(config["unit_type"]).strip()
 	config["round_ta_amount"] = 1 if int(config["round_ta_amount"] or 0) else 0
-	config["use_finacle_migration"] = (
-		1 if int(config["use_finacle_migration"] or 0) else 0
-	)
 
 	config["eligible_schemes_bdo"] = parse_scheme_codes(config["eligible_schemes_bdo"])
 	config["eligible_schemes_bde"] = parse_scheme_codes(config["eligible_schemes_bde"])
@@ -59,5 +68,12 @@ def get_ta_rule_config():
 		config["eligible_schemes_bdo"] = parse_scheme_codes(DEFAULTS["eligible_schemes_bdo"])
 	if not config["eligible_schemes_bde"]:
 		config["eligible_schemes_bde"] = parse_scheme_codes(DEFAULTS["eligible_schemes_bde"])
+
+	config["force_bdo_employee_codes"] = str(
+		config.get("force_bdo_employee_codes") or ""
+	).strip()
+	config["force_bdo_employee_set"] = parse_employee_codes(
+		config["force_bdo_employee_codes"]
+	)
 
 	return config
