@@ -5,7 +5,6 @@ import calendar
 import re
 from datetime import date
 
-import psycopg2
 from psycopg2.extras import RealDictCursor
 
 import frappe
@@ -13,6 +12,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
+from custom_report.db_connection import get_dr_connection
 from sahayog.sahayog.doctype.ta_rule_config.ta_rule_config import get_ta_rule_config
 
 TA_PROCESS_ROLES = ("System Manager", "MIS User", "TA Manager")
@@ -232,56 +232,9 @@ FROM (
 """
 
 
-def _finacle_use_migration():
-	rule = get_ta_rule_config()
-	return bool(rule.get("use_finacle_migration"))
-
-
-def _finacle_db_config_name():
-	"""Return the active Finacle Database Configuration (Migration or Production)."""
-	if not frappe.db.exists("DocType", "Database Configuration"):
-		return None
-
-	if _finacle_use_migration():
-		filters_list = [
-			{"database": "Finacle Migration"},
-			{"name": "Finacle Migration"},
-			{"database_name": "finmig"},
-			{"name": "finmig"},
-			{"database": "finmig"},
-			{"database": ["like", "%Migration%"]},
-			{"database_name": ["like", "%finmig%"]},
-		]
-	else:
-		filters_list = [
-			{"database": "Finacle Production DR"},
-			{"database": "Finacle Production"},
-			{"name": "Finacle Production DR"},
-			{"name": "Finacle Production"},
-			{"database_name": "finprd"},
-			{"name": "finprd"},
-			{"database": "finprd"},
-		]
-		creds = frappe.get_single("Finacle Settings")
-		filters = {}
-		if creds.database_name:
-			filters["database_name"] = creds.database_name
-		if creds.host:
-			filters["host"] = creds.host
-		if filters:
-			filters_list.append(filters)
-		filters_list.append({"database": ["like", "%Production%"]})
-		filters_list.append({"database_name": ["like", "%finprd%"]})
-
-	for filters in filters_list:
-		name = frappe.db.get_value("Database Configuration", filters, "name")
-		if name:
-			return name
-	return None
-
-
-def _apply_production_read_only(conn):
-	"""Force TA's Production Finacle connection into PostgreSQL read-only mode."""
+def _finacle_connection():
+	"""Return a read-only connection to Finacle DR via custom_report."""
+	conn = get_dr_connection()
 	try:
 		conn.set_session(readonly=True)
 	except Exception:
@@ -291,40 +244,6 @@ def _apply_production_read_only(conn):
 			pass
 		raise
 	return conn
-
-
-def _finacle_connection():
-	use_migration = _finacle_use_migration()
-	config_name = _finacle_db_config_name()
-	if config_name:
-		from banking_api.banking_api.doctype.database_configuration.database_configuration import (
-			get_db_connection,
-		)
-
-		conn = get_db_connection(name=config_name, timeout=15)
-		if not use_migration:
-			_apply_production_read_only(conn)
-		return conn
-
-	if use_migration:
-		frappe.throw(
-			_(
-				"Finacle Migration Database Configuration is not set or not found. "
-				"Please configure it in Database Configuration."
-			)
-		)
-
-	# Production fallback using Finacle Settings is always read-only.
-	creds = frappe.get_single("Finacle Settings")
-	conn = psycopg2.connect(
-		host=creds.host,
-		port=creds.port,
-		user=creds.user,
-		password=creds.get_password("password"),
-		database=creds.database_name,
-		connect_timeout=15,
-	)
-	return _apply_production_read_only(conn)
 
 
 def _get_employee_name_for_user(user=None):
@@ -421,12 +340,22 @@ def export_ta_account_data(filters=None, file_format="Excel", order_by=None):
 def fetch_ta_accounts(ta_month):
 	"""Fetch Finacle accounts for the month into TA Account Data.
 
-	Re-running for a month replaces that month's account data.
+	Re-running for a month replaces that month's account data and clears its
+	draft statements. Once statements are submitted, re-fetching is blocked
+	until they are cancelled.
 	"""
 	if not can_process_ta():
 		frappe.throw(_("Only TA Manager / MIS User / System Manager can fetch TA data."))
 
 	month_start, month_end = parse_ta_month(ta_month)
+	if frappe.db.exists(
+		"TA Employee Statement", {"ta_month": ta_month, "docstatus": 1}
+	):
+		frappe.throw(
+			_(
+				"Submitted TA statements exist for {0}. Cancel them before fetching again."
+			).format(ta_month)
+		)
 	rule = get_ta_rule_config()
 	dd_schemes = tuple(rule["eligible_schemes_bde"])
 	installment_schemes = tuple(rule["eligible_schemes_bdo"])
@@ -462,6 +391,9 @@ def fetch_ta_accounts(ta_month):
 	employee_map = get_employee_map()
 
 	now = now_datetime()
+	# Re-fetching replaces account data, so existing draft statements for the
+	# month are stale and must be recalculated after the fresh fetch.
+	frappe.db.delete("TA Employee Statement", {"ta_month": ta_month, "docstatus": 0})
 	frappe.db.delete("TA Account Data", {"ta_month": ta_month})
 
 	columns = [
