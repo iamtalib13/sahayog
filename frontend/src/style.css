@@ -64,7 +64,7 @@ body {
 @media (min-width: 768px) {
   html,
   body {
-    background-color: #f5f8f7;
+    background-color: #f6f6f6;
   }
 }
 
@@ -263,3 +263,335 @@ body {
 /* Selected date cell in calendar */
 .dark [data-panel] .bg-surface-gray-9,
 .dark [data-panel] .hover\:bg-surface-gray-9:hover { background-color: #e7ecec !important; color: #142020 !important; }
+
+@media (min-width: 768px) {
+/* ---------------------------------------------------------------------------
+   Desktop neutral design system (md+ screens). Mobile styles above are
+   intentionally left untouched; these tokens and primitives only feed desktop.
+   --------------------------------------------------------------------------- */
+:root,
+[data-theme='light'] {
+  --surface-blue-1: #fafafa;
+  --surface-blue-2: #f5f5f5;
+  --surface-blue-3: #ebebeb;
+  --surface-blue-4: #dcdcdc;
+  --surface-blue-5: #b8b8b8;
+  --surface-blue-6: #737373;
+  --surface-blue-7: #666666;
+  --surface-blue-8: #525252;
+  --surface-blue-9: #404040;
+  --surface-blue-10: #262626;
+
+  --ink-blue-1: #f5f5f5;
+  --ink-blue-2: #ebebeb;
+  --ink-blue-3: #dcdcdc;
+  --ink-blue-4: #b8b8b8;
+  --ink-blue-5: #666666;
+  --ink-blue-6: #525252;
+  --ink-blue-7: #404040;
+  --ink-blue-8: #333333;
+  --ink-blue-9: #262626;
+  --ink-blue-10: #1a1a1a;
+  --ink-blue-link: #404040;
+
+  --outline-blue-1: #e5e5e5;
+  --outline-blue-2: #dcdcdc;
+  --outline-blue-3: #d4d4d4;
+  --outline-blue-4: #c4c4c4;
+  --outline-blue-5: #b8b8b8;
+  --outline-blue-6: #8a8a8a;
+  --outline-blue-7: #737373;
+  --outline-blue-8: #666666;
+  --outline-blue-9: #525252;
+  --outline-blue-10: #404040;
+
+  --focus-outline-blue: #737373;
+}
+
+.dark,
+[data-theme='dark'] {
+  --surface-blue-1: #1c1c1c;
+  --surface-blue-2: #262626;
+  --surface-blue-3: #333333;
+  --surface-blue-4: #404040;
+  --surface-blue-5: #4a4a4a;
+  --surface-blue-6: #8a8a8a;
+  --surface-blue-7: #a3a3a3;
+  --surface-blue-8: #bdbdbd;
+  --surface-blue-9: #d4d4d4;
+  --surface-blue-10: #e5e5e5;
+
+  --ink-blue-1: #262626;
+  --ink-blue-2: #333333;
+  --ink-blue-3: #404040;
+  --ink-blue-4: #737373;
+  --ink-blue-5: #a3a3a3;
+  --ink-blue-6: #bdbdbd;
+  --ink-blue-7: #d4d4d4;
+  --ink-blue-8: #e0e0e0;
+  --ink-blue-9: #ededed;
+  --ink-blue-10: #f5f5f5;
+  --ink-blue-link: #d4d4d4;
+
+  --outline-blue-1: #333333;
+  --outline-blue-2: #404040;
+  --outline-blue-3: #4a4a4a;
+  --outline-blue-4: #666666;
+  --outline-blue-5: #737373;
+  --outline-blue-6: #a3a3a3;
+  --outline-blue-7: #bdbdbd;
+  --outline-blue-8: #d4d4d4;
+  --outline-blue-9: #e5e5e5;
+  --outline-blue-10: #f5f5f5;
+
+  --focus-outline-blue: #a3a3a3;
+}
+
+:root {
+  --tp-canvas: #f6f6f6;
+  --tp-surface: #ffffff;
+  --tp-surface-muted: #fafafa;
+  --tp-line: #e6e6e6;
+  --tp-line-strong: #d4d4d4;
+  --tp-ink: #171717;
+  --tp-ink-soft: #404040;
+  --tp-muted: #737373;
+  --tp-brand: #262626;
+  --tp-brand-dark: #171717;
+  --tp-brand-tint: #f2f2f2;
+  --tp-brand-tint-strong: #e6e6e6;
+  --tp-amber: #9a6700;
+  --tp-amber-tint: #fef4e2;
+  --tp-green: #1b7a4b;
+  --tp-green-tint: #e9f7ef;
+  --tp-red: #b42318;
+  --tp-red-tint: #fdecea;
+  --tp-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04),
+    0 10px 26px -16px rgba(0, 0, 0, 0.16);
+  --tp-radius: 16px;
+}
+
+.dark {
+  --tp-canvas: #121212;
+  --tp-surface: #1b1b1b;
+  --tp-surface-muted: #222222;
+  --tp-line: #333333;
+  --tp-line-strong: #444444;
+  --tp-ink: #f0f0f0;
+  --tp-ink-soft: #d0d0d0;
+  --tp-muted: #a3a3a3;
+  --tp-brand: #d4d4d4;
+  --tp-brand-dark: #bdbdbd;
+  --tp-brand-tint: #262626;
+  --tp-brand-tint-strong: #333333;
+  --tp-amber: #f0c46a;
+  --tp-amber-tint: #3a311f;
+  --tp-green: #7dd6a3;
+  --tp-green-tint: #1d3328;
+  --tp-red: #f08a84;
+  --tp-red-tint: #3a2323;
+}
+
+.ui-card {
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-line);
+  border-radius: var(--tp-radius);
+  box-shadow: var(--tp-shadow-card);
+}
+
+.ui-card-soft {
+  background: var(--tp-surface-muted);
+  border: 1px solid var(--tp-line);
+  border-radius: 14px;
+}
+
+.ui-input {
+  width: 100%;
+  height: 2.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--tp-line);
+  background: var(--tp-surface);
+  padding: 0 0.75rem;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--tp-ink);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ui-input::placeholder {
+  color: var(--tp-muted);
+  opacity: 0.85;
+}
+
+.ui-input:hover {
+  border-color: var(--tp-line-strong);
+}
+
+.ui-input:focus {
+  outline: none;
+  border-color: #a3a3a3;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+}
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 0.95rem;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background-color 150ms ease, border-color 150ms ease,
+    box-shadow 150ms ease, transform 120ms ease;
+  cursor: pointer;
+}
+
+.ui-btn-primary {
+  background: var(--tp-brand);
+  color: #fff;
+}
+
+.ui-btn-secondary {
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-line);
+  color: var(--tp-ink);
+}
+
+.ui-eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tp-muted);
+}
+
+/* Desktop scrollbars follow the neutral palette. */
+.dialog-scroll-container,
+.panel-scroll {
+  scrollbar-color: #c4c4c4 transparent;
+}
+.dialog-scroll-container::-webkit-scrollbar-thumb,
+.panel-scroll::-webkit-scrollbar-thumb {
+  background-color: #c4c4c4;
+}
+.dialog-scroll-container::-webkit-scrollbar-thumb:hover,
+.panel-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #737373;
+}
+
+/* Dark-mode coverage for desktop neutral surfaces/text/borders. Mobile markup
+   keeps its original palette and overrides above. */
+.dark .bg-\[\#F6F6F6\] { background-color: #121212 !important; }
+.dark .bg-\[\#FAFAFA\] { background-color: #222222 !important; }
+.dark .bg-\[\#FBFBFB\] { background-color: #1e1e1e !important; }
+.dark .bg-\[\#F7F7F7\] { background-color: #262626 !important; }
+.dark .bg-\[\#F5F5F5\] { background-color: #262626 !important; }
+.dark .bg-\[\#F3F3F3\] { background-color: #2a2a2a !important; }
+.dark .bg-\[\#F2F2F2\] { background-color: #262626 !important; }
+.dark .bg-\[\#EFEFEF\] { background-color: #2d2d2d !important; }
+.dark .bg-\[\#E6E6E6\] { background-color: #333333 !important; }
+.dark .bg-\[\#E0E0E0\] { background-color: #3a3a3a !important; }
+.dark .bg-\[\#E5E5E5\] { background-color: #333333 !important; }
+.dark .bg-\[\#F0F2F5\] { background-color: #2a2a2a !important; }
+.dark .bg-\[\#FFF6DD\] { background-color: #3a311f !important; }
+.dark .bg-\[\#FEF4E2\] { background-color: #3a311f !important; }
+.dark .bg-\[\#FEF9EF\] { background-color: #332c1d !important; }
+.dark .bg-\[\#FDECEA\] { background-color: #3a2323 !important; }
+.dark .bg-\[\#FDECEC\] { background-color: #3a2323 !important; }
+.dark .bg-\[\#E9F7EF\] { background-color: #1d3328 !important; }
+
+.dark .text-\[\#171717\] { color: #f0f0f0 !important; }
+.dark .text-\[\#262626\] { color: #e0e0e0 !important; }
+.dark .text-\[\#404040\] { color: #d0d0d0 !important; }
+.dark .text-\[\#666666\] { color: #b5b5b5 !important; }
+.dark .text-\[\#6B6B6B\] { color: #b5b5b5 !important; }
+.dark .text-\[\#737373\] { color: #a3a3a3 !important; }
+.dark .text-\[\#8A8A8A\] { color: #9a9a9a !important; }
+.dark .text-\[\#9A9A9A\] { color: #9a9a9a !important; }
+.dark .text-\[\#A3A3A3\] { color: #8f8f8f !important; }
+.dark .text-\[\#C4C4C4\] { color: #7a7a7a !important; }
+.dark .text-\[\#8FA0A0\] { color: #9a9a9a !important; }
+.dark .text-\[\#1B7A4B\] { color: #7dd6a3 !important; }
+.dark .text-\[\#186B42\] { color: #7dd6a3 !important; }
+.dark .text-\[\#9A6700\] { color: #f0c46a !important; }
+.dark .text-\[\#8A5C00\] { color: #f0c46a !important; }
+.dark .text-\[\#B42318\] { color: #f08a84 !important; }
+
+.dark .border-\[\#E6E6E6\],
+.dark .border-\[\#EFEFEF\],
+.dark .border-\[\#E5E5E5\],
+.dark .border-\[\#D4D4D4\],
+.dark .border-\[\#DCDCDC\],
+.dark .border-\[\#E0E0E0\],
+.dark .border-\[\#E8E8E8\],
+.dark .border-\[\#BDBDBD\],
+.dark .border-\[\#C4C4C4\],
+.dark .border-\[\#C4E6D2\],
+.dark .border-\[\#F1DBAF\],
+.dark .border-\[\#F3C7C3\],
+.dark .border-\[\#EBD7A6\],
+.dark .border-\[\#9FD3B5\],
+.dark .border-\[\#EDB9B4\],
+.dark .border-\[\#E8CF98\],
+.dark .border-\[\#F0DDB8\] {
+  border-color: #3a3a3a !important;
+}
+
+.dark .divide-\[\#E6E6E6\] > :not([hidden]) ~ :not([hidden]),
+.dark .divide-\[\#EFEFEF\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #333333 !important;
+}
+
+.dark .placeholder\:text-\[\#9A9A9A\]::placeholder { color: #9a9a9a !important; }
+.dark .placeholder\:text-\[\#8A8A8A\]::placeholder { color: #9a9a9a !important; }
+
+.dark .hover\:bg-\[\#FAFAFA\]:hover,
+.dark .hover\:bg-\[\#F7F7F7\]:hover,
+.dark .hover\:bg-\[\#F5F5F5\]:hover,
+.dark .hover\:bg-\[\#F3F3F3\]:hover,
+.dark .active\:bg-\[\#FAFAFA\]:active,
+.dark .active\:bg-\[\#F3F3F3\]:active,
+.dark .active\:bg-\[\#F2F2F2\]:active {
+  background-color: #2a2a2a !important;
+}
+
+.dark .bg-\[\#262626\],
+.dark .hover\:bg-\[\#171717\]:hover {
+  background-color: #454545 !important;
+}
+
+.dark .bg-\[\#171717\],
+.dark .bg-\[\#171717\] {
+  background-color: #f0f0f0 !important;
+  color: #141414 !important;
+}
+
+/* Neutral dark desktop shell + white surfaces (overrides the mobile-tinted
+   dark overrides above only at md+). */
+.dark,
+.dark body,
+.dark #app {
+  background-color: #121212;
+  color: #ededed;
+}
+.dark .bg-white { background-color: #1b1b1b !important; }
+.dark .bg-white\/90 { background-color: rgba(27, 27, 27, 0.9) !important; }
+.dark .bg-white\/95 { background-color: rgba(27, 27, 27, 0.95) !important; }
+
+.dark .text-\[\#1F1F1F\] { color: #ededed !important; }
+.dark .text-\[\#B8C4C4\] { color: #5a5a5a !important; }
+
+.dark .hover\:bg-\[\#1F1F1F\]:hover { background-color: #4f4f4f !important; }
+.dark .hover\:bg-\[\#F2F2F2\]:hover,
+.dark .hover\:bg-\[\#E8E8E8\]:hover { background-color: #2a2a2a !important; }
+.dark .hover\:bg-\[\#FAD9D9\]:hover { background-color: #4a2a2a !important; }
+.dark .hover\:bg-\[\#FDEFD6\]:hover { background-color: #4a3d22 !important; }
+.dark .hover\:bg-\[\#DCEFE6\]:hover { background-color: #1d3328 !important; }
+.dark .hover\:border-\[\#A3A3A3\]:hover,
+.dark .hover\:border-\[\#D4D4D4\]:hover { border-color: #5a5a5a !important; }
+.dark .border-\[\#262626\] { border-color: #f0f0f0 !important; }
+
+}
