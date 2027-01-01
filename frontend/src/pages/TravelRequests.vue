@@ -669,79 +669,56 @@ function previousPage() {
     </p>
   </div>
 
-  <!-- Desktop / Tablet: existing requests view (compact low-scroll spacing) -->
-  <div class="mx-auto hidden w-full max-w-[1220px] px-4 pb-6 pt-5 md:block sm:px-6 lg:px-8">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <div class="min-w-0">
-        <h1 class="text-[22px] font-semibold leading-7 text-[#1D2C2C]">
-          My travel requests
-        </h1>
-        <p class="mt-0.5 text-[12px] leading-4 text-[#6C7B7B]">
-          Manage and track all your travel requests in one place.
-        </p>
-      </div>
-
-      <Button
-        theme="blue"
-        variant="solid"
-        size="md"
-        icon-left="lucide-plus"
-        label="Create travel request"
-        route="/requests/new"
-      />
-    </div>
-
+  <!-- Desktop / Tablet: redesigned requests workspace -->
+  <div class="mx-auto hidden w-full max-w-[1280px] px-4 pb-10 pt-6 md:block sm:px-6 lg:px-8">
     <section
-      class="mt-5 rounded-[9px] border border-[#E5ECEA] bg-white shadow-[0_2px_5px_rgba(29,44,44,0.025)]"
+      class="overflow-hidden rounded-[16px] border border-[#E6E6E6] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.035)]"
     >
-      <div class="scrollbar-hide relative overflow-x-auto border-b border-[#E5ECEA]">
-        <div class="flex min-w-max items-center gap-7 px-[22px]">
+      <!-- Status tabs -->
+      <div class="scrollbar-hide overflow-x-auto border-b border-[#E6E6E6]">
+        <div class="flex min-w-max items-center gap-7 px-6">
           <button
             v-for="tab in REQUEST_TABS"
             :key="tab.key"
             type="button"
-            class="relative flex items-center gap-2 pb-3 pt-5 text-[12px] leading-[15px]"
+            class="relative flex items-center gap-2 pb-3.5 pt-4 text-[13px] leading-[17px] transition-colors"
             :class="
               activeTab === tab.key
-                ? 'font-semibold text-[#1D2C2C]'
-                : 'font-medium text-[#6C7B7B] hover:text-[#1D2C2C]'
+                ? 'font-semibold text-[#171717]'
+                : 'font-medium text-[#737373] hover:text-[#171717]'
             "
             @click="activeTab = tab.key"
           >
             {{ tab.label }}
             <span
-              class="inline-flex h-[23px] min-w-[27px] items-center justify-center rounded-[5px] px-1.5 text-[10px] font-medium leading-[12px]"
+              class="inline-flex h-[20px] min-w-[24px] items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold leading-none"
               :class="
                 activeTab === tab.key
-                  ? 'bg-surface-gray-2 text-ink-gray-8'
-                  : 'bg-[#EFF3F2] text-[#6C7B7B]'
+                  ? 'bg-[#F2F2F2] text-[#262626]'
+                  : 'bg-[#F3F3F3] text-[#737373]'
               "
             >
-              {{ String(tabCounts[tab.key] || 0).padStart(2, '0') }}
+              {{ tabCounts[tab.key] || 0 }}
             </span>
             <span
               v-if="activeTab === tab.key"
-              class="absolute inset-x-0 -bottom-px h-[3px] rounded-[1px] bg-ink-gray-8"
+              class="absolute inset-x-0 -bottom-px h-[3px] rounded-t-full bg-[#262626]"
             />
           </button>
         </div>
-        <div
-          class="pointer-events-none absolute right-0 top-0 h-full w-10 bg-gradient-to-l from-white to-transparent sm:hidden"
-        />
       </div>
-      <p class="px-[22px] pb-2 pt-1 text-[10px] leading-[12px] text-[#6C7B7B] sm:hidden">
-        Swipe horizontally to see all tabs.
-      </p>
 
-      <div class="flex flex-wrap items-center gap-3 px-[22px] py-5">
-        <div class="relative w-full sm:w-[422px]">
+      <!-- Search and filters -->
+      <div class="flex flex-wrap items-center gap-2.5 border-b border-[#E6E6E6] bg-[#FBFBFB] px-6 py-4">
+        <div class="relative w-full sm:w-[360px]">
           <svg
             viewBox="0 0 18 18"
-            class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#6C7B7B]"
+            class="pointer-events-none absolute left-3 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[#9A9A9A]"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.4"
+            stroke-width="1.5"
             stroke-linecap="round"
+            aria-hidden="true"
           >
             <circle cx="8" cy="8" r="5.2" />
             <path d="m12 12 3.4 3.4" />
@@ -750,11 +727,11 @@ function previousPage() {
             v-model="search"
             type="search"
             placeholder="Search by request ID, employee or route"
-            class="h-11 w-full rounded-[6px] border border-[#E5ECEA] bg-white pl-9 pr-3 text-[11px] leading-[13px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#D8E2E1] focus:outline-none sm:h-[38px]"
+            class="h-10 w-full rounded-[10px] border border-[#E6E6E6] bg-white pl-9 pr-3 text-[12px] leading-[16px] text-[#171717] placeholder:text-[#9A9A9A] transition focus:border-[#A3A3A3] focus:outline-none focus:ring-[3px] focus:ring-[#262626]/12"
           />
         </div>
 
-        <div class="w-full sm:w-auto sm:ml-auto">
+        <div class="w-[calc(50%-6px)] sm:ml-auto sm:w-[168px]">
           <AppSelect
             v-model="dateFilter"
             :options="dateFilterOptions"
@@ -762,7 +739,7 @@ function previousPage() {
           />
         </div>
 
-        <div class="w-full sm:w-auto">
+        <div class="w-[calc(50%-6px)] sm:w-[168px]">
           <AppSelect
             v-model="statusFilter"
             :options="statusFilterOptions"
@@ -779,22 +756,24 @@ function previousPage() {
       />
       <EmptyState
         v-else
+        redesigned
         title="No requests found"
         description="Try a different tab, search term or filter. New requests you create will appear here."
       />
 
       <div
         v-if="pageRows.length"
-        class="flex flex-wrap items-center gap-3 border-t border-[#E5ECEA] px-[22px] py-4"
+        class="flex flex-wrap items-center gap-3 border-t border-[#E6E6E6] bg-[#FBFBFB] px-6 py-3.5"
       >
-        <p class="text-[11px] leading-[13px] text-[#6C7B7B]">
-          Showing {{ rangeStart }}–{{ rangeEnd }} of {{ filtered.length }} requests
+        <p class="text-[11.5px] leading-[15px] text-[#737373]">
+          Showing <span class="font-semibold text-[#171717]">{{ rangeStart }}–{{ rangeEnd }}</span>
+          of {{ filtered.length }} requests
         </p>
 
-        <div class="ml-auto flex items-center gap-2">
+        <div class="ml-auto flex items-center gap-1.5">
           <button
             type="button"
-            class="h-10 rounded-[6px] border border-[#E5ECEA] bg-white px-3 text-[12px] font-medium text-[#1D2C2C] disabled:cursor-not-allowed disabled:opacity-50"
+            class="inline-flex h-9 items-center rounded-[9px] border border-[#E6E6E6] bg-white px-3 text-[10.5px] font-semibold text-[#171717] transition hover:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="page === 1"
             @click="previousPage"
           >
@@ -805,11 +784,11 @@ function previousPage() {
             v-for="number in pageNumbers"
             :key="number"
             type="button"
-            class="h-10 w-10 rounded-[6px] text-[12px]"
+            class="h-9 min-w-9 rounded-[9px] px-2 text-[11.5px] transition"
             :class="
               number === page
-                ? 'bg-[#EAF2F1] font-semibold text-[#3B7374]'
-                : 'border border-[#E5ECEA] bg-white font-medium text-[#1D2C2C] hover:bg-[#F5F8F7]'
+                ? 'bg-[#262626] font-semibold text-white'
+                : 'border border-[#E6E6E6] bg-white font-medium text-[#404040] hover:bg-[#FAFAFA]'
             "
             @click="page = number"
           >
@@ -818,7 +797,7 @@ function previousPage() {
 
           <button
             type="button"
-            class="h-10 rounded-[6px] border border-[#E5ECEA] bg-white px-3 text-[12px] font-medium text-[#1D2C2C] disabled:cursor-not-allowed disabled:opacity-50"
+            class="inline-flex h-9 items-center rounded-[9px] border border-[#E6E6E6] bg-white px-3 text-[10.5px] font-semibold text-[#171717] transition hover:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="page === pageCount"
             @click="nextPage"
           >
@@ -828,16 +807,36 @@ function previousPage() {
       </div>
     </section>
 
-    <div class="mt-6 rounded-[7px] bg-[#F2F7F6] px-[17px] py-3.5">
-      <p class="text-[12px] font-medium leading-[15px] text-[#1D2C2C]">
-        Need to update a request?
-      </p>
-      <p class="mt-1.5 text-[11px] leading-[13px] text-[#6C7B7B]">
-        You can edit drafts before submitting. For an approved trip, contact your
-        travel coordinator.
-      </p>
+    <div
+      class="mt-5 flex items-start gap-3 rounded-[14px] border border-[#E6E6E6] bg-[#F7F7F7] px-4 py-3.5"
+    >
+      <span
+        class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-white text-[#262626]"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          class="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="10" cy="10" r="7.2" />
+          <path d="M10 6.2v4.2M10 13.5v.2" />
+        </svg>
+      </span>
+      <div class="min-w-0">
+        <p class="text-[12px] font-semibold leading-[16px] text-[#171717]">
+          Need to update a request?
+        </p>
+        <p class="mt-0.5 text-[11px] leading-[16px] text-[#737373]">
+          You can edit drafts before submitting. For an approved trip, contact your
+          travel coordinator.
+        </p>
+      </div>
     </div>
-
   </div>
 
   <RequestDetailsModal v-model:open="detailsOpen" :request="selectedRequest" />
