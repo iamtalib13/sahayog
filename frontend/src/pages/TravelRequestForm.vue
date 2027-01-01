@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, Checkbox, toast } from 'frappe-ui'
+import { Checkbox, toast } from 'frappe-ui'
 import JourneyEditorSheet, { type JourneyDraft } from '../components/JourneyEditorSheet.vue'
 import AppDatePicker from '../components/AppDatePicker.vue'
 import AppSelect from '../components/AppSelect.vue'
+import TravelModeIcon from '../components/TravelModeIcon.vue'
 import { formatCurrency, formatDate, toTitleCase } from '../lib/format'
 import {
   createTravelRequest,
@@ -71,7 +72,7 @@ const isEdit = computed(() => !!editingName.value)
 const editable = ref(true)
 
 const compactInput =
-  'h-9 w-full rounded-[6px] border border-[#E5ECEA] bg-white px-2.5 text-[12px] leading-[15px] text-[#1D2C2C] placeholder:text-[#8A9797] focus:border-[#D8E2E1] focus:outline-none'
+  'h-10 w-full rounded-[10px] border border-[#E6E6E6] bg-white px-3 text-[13px] leading-[18px] text-[#171717] placeholder:text-[#9A9A9A] transition focus:border-[#A3A3A3] focus:outline-none focus:ring-[3px] focus:ring-[#262626]/12'
 
 const form = reactive({
   travel_type: 'Domestic',
@@ -650,226 +651,385 @@ function cancel() {
     />
   </div>
 
-  <!-- Desktop / Tablet: Compact Single-Screen Layout -->
-  <div class="mx-auto hidden w-full max-w-[1260px] px-4 pb-6 pt-5 md:block sm:px-6 lg:px-8">
-    <!-- Slim Desktop Title + Employee Meta Strip (zero wasted vertical space) -->
-    <div class="hidden items-center justify-between gap-4 border-b border-[#E5ECEA] pb-3 md:flex">
-      <h1 class="text-[20px] font-semibold leading-6 text-[#1D2C2C]">
-        {{ isEdit ? 'Edit Travel Request' : 'New Travel Request' }}
-      </h1>
-
-      <div class="flex flex-wrap items-center gap-2 text-[11px]">
-        <span class="rounded-md border border-[#E5ECEA] bg-white px-2.5 py-1 text-[#1D2C2C]">
-          <span class="text-[#6C7B7B]">Employee:</span>
-          <strong class="ml-1 font-medium">{{ employeeName || '—' }}</strong>
-          <span v-if="employeeId" class="ml-1 text-[#6C7B7B]">({{ employeeId }})</span>
-        </span>
-        <span class="rounded-md border border-[#E5ECEA] bg-white px-2.5 py-1 text-[#1D2C2C]">
-          <span class="text-[#6C7B7B]">Dept:</span>
-          <strong class="ml-1 font-medium">{{ department }}</strong>
-        </span>
+  <!-- Desktop / Tablet -->
+  <div class="mx-auto hidden w-full max-w-[1280px] px-4 pb-10 pt-6 md:block sm:px-6 lg:px-8">
+    <!-- Employee meta strip -->
+    <div class="mt-5 grid gap-2.5 sm:grid-cols-3">
+      <div
+        class="flex items-center gap-2.5 rounded-[12px] border border-[#E6E6E6] bg-white px-3.5 py-2.5"
+      >
         <span
-          class="rounded-md border px-2.5 py-1"
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F2F2F2] text-[#262626]"
+        >
+          <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="7" r="3" />
+            <path d="M4.2 16.2a5.8 5.8 0 0 1 11.6 0" />
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <p class="text-[9.5px] font-semibold uppercase leading-[12px] tracking-[0.07em] text-[#8A8A8A]">
+            Employee
+          </p>
+          <p class="mt-0.5 truncate text-[12px] font-semibold leading-[16px] text-[#171717]">
+            {{ employeeName || '—' }}
+            <span v-if="employeeId" class="font-normal text-[#737373]"> · {{ employeeId }}</span>
+          </p>
+        </div>
+      </div>
+
+      <div
+        class="flex items-center gap-2.5 rounded-[12px] border border-[#E6E6E6] bg-white px-3.5 py-2.5"
+      >
+        <span
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F2F2F2] text-[#262626]"
+        >
+          <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 6.5h13v9h-13zM7 6.5V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 13 5v1.5" />
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <p class="text-[9.5px] font-semibold uppercase leading-[12px] tracking-[0.07em] text-[#8A8A8A]">
+            Department
+          </p>
+          <p class="mt-0.5 truncate text-[12px] font-semibold leading-[16px] text-[#171717]">
+            {{ department }}
+          </p>
+        </div>
+      </div>
+
+      <div
+        class="flex items-center gap-2.5 rounded-[12px] border px-3.5 py-2.5"
+        :class="
+          managerMissing
+            ? 'border-[#F3C7C3] bg-[#FDECEA]'
+            : 'border-[#E6E6E6] bg-white'
+        "
+      >
+        <span
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px]"
           :class="
             managerMissing
-              ? 'border-[#F6D5D5] bg-[#FDECEC] text-[#B43930]'
-              : 'border-[#E5ECEA] bg-white text-[#1D2C2C]'
+              ? 'bg-white text-[#B42318]'
+              : 'bg-[#F2F2F2] text-[#262626]'
           "
         >
-          <span class="opacity-75">Approver:</span>
-          <strong class="ml-1 font-medium">{{ managerName || 'Not mapped' }}</strong>
+          <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 3 4 5.4v4.2c0 3.6 2.5 6.8 6 7.5 3.5-.7 6-3.9 6-7.5V5.4L10 3Z" />
+            <path d="m7.7 10 1.6 1.6 3-3.2" />
+          </svg>
         </span>
+        <div class="min-w-0">
+          <p
+            class="text-[9.5px] font-semibold uppercase leading-[12px] tracking-[0.07em]"
+            :class="managerMissing ? 'text-[#B42318]' : 'text-[#8A8A8A]'"
+          >
+            Approver
+          </p>
+          <p
+            class="mt-0.5 truncate text-[12px] font-semibold leading-[16px]"
+            :class="managerMissing ? 'text-[#B42318]' : 'text-[#171717]'"
+          >
+            {{ managerName || 'Not mapped' }}
+          </p>
+        </div>
       </div>
     </div>
 
-    <!-- Mobile Employee Info Banner -->
     <div
       v-if="employeeMissing || managerMissing"
-      class="mb-3 rounded-lg border border-[#F6D5D5] bg-[#FDECEC] px-3.5 py-2.5 text-xs text-[#B43930]"
+      class="mt-3 flex items-start gap-2.5 rounded-[12px] border border-[#F3C7C3] bg-[#FDECEA] px-3.5 py-2.5 text-[12px] leading-[17px] text-[#B42318]"
     >
-      {{
-        employeeMissing
-          ? 'No Employee record is linked to your user. Please contact HR.'
-          : 'No Reporting Manager ("Reports To") is mapped to your Employee profile. Ask HR to set it.'
-      }}
+      <svg viewBox="0 0 20 20" class="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <circle cx="10" cy="10" r="7.2" />
+        <path d="M10 6.2v4.2M10 13.5v.2" />
+      </svg>
+      <span>
+        {{
+          employeeMissing
+            ? 'No Employee record is linked to your user. Please contact HR.'
+            : 'No Reporting Manager ("Reports To") is mapped to your Employee profile. Ask HR to set it.'
+        }}
+      </span>
     </div>
 
-    <div class="mt-1 space-y-3.5 md:mt-4">
-      <!-- Compact Trip Metadata Card -->
-        <section class="rounded-lg bg-white p-4 md:border md:border-[#E5ECEA]">
-          <div class="grid gap-3 md:grid-cols-3">
+    <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_336px]">
+      <!-- Left column -->
+      <div class="min-w-0 space-y-5">
+        <!-- Trip details -->
+        <section class="rounded-[16px] border border-[#E6E6E6] bg-white p-5 shadow-[0_2px_8px_rgba(0,0,0,0.035)]">
+          <div class="flex items-center gap-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F2F2F2] text-[#262626]">
+              <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4.2" width="14" height="12.8" rx="2" />
+                <path d="M3 8.2h14M6.8 2.5v3.2M13.2 2.5v3.2" />
+              </svg>
+            </span>
             <div>
-              <label class="text-[11px] font-medium text-[#1D2C2C]">
+              <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#737373]">
+                Step 01
+              </p>
+              <h2 class="mt-0.5 text-[15px] font-semibold leading-[20px] text-[#171717]">
+                Trip details
+              </h2>
+            </div>
+          </div>
+
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="text-[11.5px] font-semibold text-[#404040]">
                 Purpose of travel *
               </label>
               <AppSelect
                 v-model="form.purpose_of_travel"
-                class="mt-1"
+                class="mt-1.5"
                 :options="purposeOptions"
                 placeholder="Select purpose"
               />
             </div>
 
             <div>
-              <label class="text-[11px] font-medium text-[#1D2C2C]">
+              <label class="text-[11.5px] font-semibold text-[#404040]">
                 Travel type *
               </label>
               <AppSelect
                 v-model="form.travel_type"
-                class="mt-1"
+                class="mt-1.5"
                 :options="TRAVEL_TYPES"
                 placeholder="Travel type"
               />
             </div>
 
-            <div>
-              <label class="text-[11px] font-medium text-[#1D2C2C]">
-                Trip remarks (optional)
+            <div class="sm:col-span-2">
+              <label class="text-[11.5px] font-semibold text-[#404040]">
+                Trip remarks
+                <span class="font-normal text-[#9A9A9A]">(optional)</span>
               </label>
               <input
                 v-model="form.description"
                 type="text"
                 placeholder="Meeting details or preferences"
                 :class="compactInput"
-                class="mt-1"
+                class="mt-1.5"
               />
             </div>
           </div>
         </section>
 
-        <!-- Multi-Leg Travel Itinerary Card -->
-        <section class="rounded-lg bg-white p-4 md:border md:border-[#E5ECEA]">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <h2 class="text-[14px] font-semibold text-[#1D2C2C]">
-                Travel itinerary
-              </h2>
-              <span class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-[10px] font-semibold text-ink-gray-7">
-                {{ legs.length }} {{ legs.length === 1 ? 'leg' : 'legs' }}
+        <!-- Travel itinerary -->
+        <section class="rounded-[16px] border border-[#E6E6E6] bg-white p-5 shadow-[0_2px_8px_rgba(0,0,0,0.035)]">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F2F2F2] text-[#262626]">
+                <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.2 2.8 9.6 10.4" />
+                  <path d="m17.2 2.8-4.8 14.4-2.8-6.4-6.4-2.8 14-5.2Z" />
+                </svg>
               </span>
+              <div>
+                <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#737373]">
+                  Step 02
+                </p>
+                <div class="mt-0.5 flex items-center gap-2">
+                  <h2 class="text-[15px] font-semibold leading-[20px] text-[#171717]">
+                    Travel itinerary
+                  </h2>
+                  <span class="rounded-full bg-[#F3F3F3] px-2 py-0.5 text-[10px] font-semibold text-[#666666]">
+                    {{ legs.length }} {{ legs.length === 1 ? 'leg' : 'legs' }}
+                  </span>
+                </div>
+              </div>
             </div>
 
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#D8E2E1] bg-surface-gray-2 px-2.5 text-[11px] font-semibold text-ink-gray-7 transition hover:bg-surface-gray-3 active:scale-95"
+              class="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-[#D4D4D4] bg-[#F7F7F7] px-3 text-[11.5px] font-semibold text-[#262626] transition hover:bg-[#F2F2F2] active:scale-[0.99]"
               @click="addLeg"
             >
-              <span>+ Add travel leg</span>
+              <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <path d="M10 4.5v11M4.5 10h11" />
+              </svg>
+              Add travel leg
             </button>
           </div>
 
           <div
             v-if="hasAirLeg"
-            class="mt-2.5 rounded-[6px] border border-[#F5DFB0] bg-[#FFF6DD] px-3 py-1.5 text-[11px] text-[#8D620C]"
+            class="mt-3.5 flex items-start gap-2.5 rounded-[12px] border border-[#EBD7A6] bg-[#FEF9EF] px-3.5 py-2.5 text-[11.5px] leading-[17px] text-[#8A5C00]"
           >
-            Air travel requires Economy class on the lowest fare. Exceptions require policy deviation (COO approval).
+            <svg viewBox="0 0 20 20" class="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2.8 4 5.2v4.3c0 3.7 2.5 6.9 6 7.7 3.5-.8 6-4 6-7.7V5.2L10 2.8Z" />
+              <path d="M10 7v3.2M10 13v.2" />
+            </svg>
+            <span>
+              Air travel requires Economy class on the lowest fare. Exceptions require a policy deviation (COO approval).
+            </span>
           </div>
 
-          <!-- Desktop Compact Single-Row Table per Leg -->
-          <div class="mt-3 hidden space-y-2 md:block">
-            <div
-              class="grid grid-cols-[24px_minmax(0,1.15fr)_minmax(0,1.15fr)_126px_126px_104px_92px_136px] items-center gap-2 px-[9px] text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6C7B7B]"
-            >
-              <span>#</span>
-              <span>Travel from *</span>
-              <span>Travel to *</span>
-              <span>Departure *</span>
-              <span>Arrival</span>
-              <span>Mode *</span>
-              <span>Est. cost</span>
-              <span class="text-right">Hotel / Actions</span>
-            </div>
-
+          <div v-if="legs.length" class="mt-4 space-y-3">
             <div
               v-for="(leg, index) in legs"
               :key="leg.id"
-              class="rounded-[7px] border border-[#E5ECEA] bg-[#F7FAF9] p-2"
+              class="rounded-[14px] border border-[#E6E6E6] bg-[#FBFBFB] p-4"
             >
-              <div
-                class="grid grid-cols-[24px_minmax(0,1.15fr)_minmax(0,1.15fr)_126px_126px_104px_92px_136px] items-center gap-2"
-              >
-                <span class="text-center text-[11px] font-semibold text-[#6C7B7B]">
-                  {{ index + 1 }}
-                </span>
-                <input
-                  v-model="leg.travel_from"
-                  type="text"
-                  placeholder="Gondia"
-                  :class="compactInput"
-                />
-                <input
-                  v-model="leg.travel_to"
-                  type="text"
-                  placeholder="Nagpur"
-                  :class="compactInput"
-                />
-                <AppDatePicker
-                  v-model="leg.departure_date"
-                />
-                <AppDatePicker
-                  v-model="leg.arrival_date"
-                  :min="leg.departure_date || undefined"
-                />
-                <AppSelect
-                  v-model="leg.mode_of_travel"
-                  :options="MODES_OF_TRAVEL"
-                  placeholder="Mode"
-                />
-                <input
-                  v-model="leg.estimated_cost"
-                  type="number"
-                  min="0"
-                  step="1"
-                  placeholder="0"
-                  :class="compactInput"
-                />
-                <div class="flex items-center justify-end gap-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#F2F2F2] text-[10.5px] font-semibold text-[#262626]">
+                    {{ index + 1 }}
+                  </span>
+                  <p class="text-[12px] font-semibold leading-[16px] text-[#171717]">
+                    {{ leg.travel_from || 'From' }}
+                    <span class="mx-1 text-[#A3A3A3]">→</span>
+                    {{ leg.travel_to || 'To' }}
+                  </p>
+                  <span v-if="leg.mode_of_travel" class="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#666666] ring-1 ring-inset ring-[#E6E6E6]">
+                    <TravelModeIcon :mode="leg.mode_of_travel" class="h-3 w-3" />
+                    {{ leg.mode_of_travel }}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
                   <button
                     type="button"
-                    class="inline-flex h-8 items-center gap-1 rounded-[6px] border px-2 text-[11px] font-medium transition"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[11px] font-semibold transition"
                     :class="
                       leg.lodging_required
-                        ? 'border-ink-gray-8 bg-surface-gray-2 text-ink-gray-8'
-                        : 'border-[#E5ECEA] bg-white text-[#6C7B7B] hover:text-[#1D2C2C]'
+                        ? 'border-[#9FD3B5] bg-[#E9F7EF] text-[#186B42]'
+                        : 'border-[#E6E6E6] bg-white text-[#737373] hover:border-[#D4D4D4] hover:text-[#171717]'
                     "
                     title="Toggle hotel / lodging details"
                     @click="leg.lodging_required = !leg.lodging_required"
                   >
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 15.5V8.5M3 12h14v3.5M17 12V9.5a2 2 0 0 0-2-2h-5V12" />
+                      <circle cx="6.5" cy="7.5" r="1.4" />
+                    </svg>
                     Hotel
                   </button>
                   <button
                     type="button"
-                    class="inline-flex h-8 items-center rounded-[6px] border px-2 text-[11px] font-medium transition"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[11px] font-semibold transition"
                     :class="
                       leg.showNotes || leg.other_details
-                        ? 'border-ink-gray-8 bg-surface-gray-2 text-ink-gray-8'
-                        : 'border-[#E5ECEA] bg-white text-[#6C7B7B] hover:text-[#1D2C2C]'
+                        ? 'border-[#D4D4D4] bg-[#F2F2F2] text-[#262626]'
+                        : 'border-[#E6E6E6] bg-white text-[#737373] hover:border-[#D4D4D4] hover:text-[#171717]'
                     "
                     title="Add leg notes"
                     @click="leg.showNotes = !leg.showNotes"
                   >
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4.5 4.5h11v8h-5.5L7 15.5v-3H4.5v-8Z" />
+                    </svg>
                     Note
                   </button>
                   <button
                     type="button"
                     :disabled="legs.length <= 1"
-                    class="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E5ECEA] bg-white text-[#6C7B7B] hover:border-[#F6D5D5] hover:bg-[#FDECEC] hover:text-[#B43930] disabled:cursor-not-allowed disabled:opacity-40"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E6E6E6] bg-white text-[#737373] transition hover:border-[#F3C7C3] hover:bg-[#FDECEA] hover:text-[#B42318] disabled:cursor-not-allowed disabled:opacity-40"
                     title="Remove leg"
+                    aria-label="Remove leg"
                     @click="removeLeg(index)"
                   >
-                    ×
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6" />
+                    </svg>
                   </button>
                 </div>
               </div>
 
-              <!-- Expandable Lodging & Notes Sub-row (collapsed by default -> zero scroll) -->
+              <div class="mt-3.5">
+                <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
+                  Mode of travel *
+                </label>
+                <div class="mt-1.5 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                  <button
+                    v-for="mode in MODES_OF_TRAVEL"
+                    :key="mode"
+                    type="button"
+                    class="flex h-[54px] flex-col items-center justify-center gap-1 rounded-[10px] border text-[10.5px] transition"
+                    :class="
+                      leg.mode_of_travel === mode
+                        ? 'border-[#262626] bg-[#F2F2F2] font-semibold text-[#171717]'
+                        : 'border-[#E6E6E6] bg-white font-medium text-[#737373] hover:border-[#D4D4D4] hover:text-[#171717]'
+                    "
+                    :aria-pressed="leg.mode_of_travel === mode"
+                    @click="leg.mode_of_travel = mode"
+                  >
+                    <TravelModeIcon :mode="mode" class="h-[18px] w-[18px]" />
+                    <span class="leading-none">{{ mode }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                  <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
+                    Travel from *
+                  </label>
+                  <input
+                    v-model="leg.travel_from"
+                    type="text"
+                    placeholder="Gondia"
+                    :class="compactInput"
+                    class="mt-1"
+                  />
+                </div>
+                <div>
+                  <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
+                    Travel to *
+                  </label>
+                  <input
+                    v-model="leg.travel_to"
+                    type="text"
+                    placeholder="Nagpur"
+                    :class="compactInput"
+                    class="mt-1"
+                  />
+                </div>
+                <div>
+                  <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
+                    Departure *
+                  </label>
+                  <AppDatePicker
+                    v-model="leg.departure_date"
+                    class="mt-1"
+                    placeholder="Select date"
+                  />
+                </div>
+                <div>
+                  <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
+                    Arrival
+                  </label>
+                  <AppDatePicker
+                    v-model="leg.arrival_date"
+                    class="mt-1"
+                    :min="leg.departure_date || undefined"
+                    placeholder="Select date"
+                  />
+                </div>
+                <div>
+                  <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
+                    Estimated cost
+                  </label>
+                  <input
+                    v-model="leg.estimated_cost"
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="0"
+                    :class="compactInput"
+                    class="mt-1"
+                  />
+                </div>
+              </div>
+
+              <!-- Expandable lodging & notes -->
               <div
                 v-if="leg.lodging_required || leg.showNotes"
-                class="mt-2 grid gap-2 border-t border-[#E5ECEA] pt-2 sm:grid-cols-4"
+                class="mt-3.5 grid gap-3 border-t border-[#E6E6E6] pt-3.5 sm:grid-cols-3"
               >
                 <template v-if="leg.lodging_required">
-                  <div>
-                    <label class="text-[10px] font-medium text-[#6C7B7B]">
+                  <div class="sm:col-span-3 lg:col-span-1">
+                    <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
                       Preferred area / hotel
                     </label>
                     <input
@@ -881,7 +1041,7 @@ function cancel() {
                     />
                   </div>
                   <div>
-                    <label class="text-[10px] font-medium text-[#6C7B7B]">
+                    <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
                       Check-in date
                     </label>
                     <AppDatePicker
@@ -891,7 +1051,7 @@ function cancel() {
                     />
                   </div>
                   <div>
-                    <label class="text-[10px] font-medium text-[#6C7B7B]">
+                    <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
                       Check-out date
                     </label>
                     <AppDatePicker
@@ -902,8 +1062,8 @@ function cancel() {
                     />
                   </div>
                 </template>
-                <div :class="leg.lodging_required ? '' : 'sm:col-span-4'">
-                  <label class="text-[10px] font-medium text-[#6C7B7B]">
+                <div :class="leg.lodging_required ? 'sm:col-span-3' : 'sm:col-span-3'">
+                  <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
                     Other details
                   </label>
                   <input
@@ -917,160 +1077,30 @@ function cancel() {
               </div>
             </div>
           </div>
-
-          <!-- Mobile Clean Stacked Leg Cards -->
-          <div class="mt-3 space-y-3 md:hidden">
-            <div
-              v-for="(leg, index) in legs"
-              :key="leg.id"
-              class="rounded-lg border border-gray-200 bg-gray-50/70 p-3"
-            >
-              <div class="mb-2.5 flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wide text-gray-700">
-                  Leg {{ index + 1 }}
-                </span>
-                <button
-                  v-if="legs.length > 1"
-                  type="button"
-                  class="text-xs font-medium text-red-600"
-                  @click="removeLeg(index)"
-                >
-                  Remove
-                </button>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label class="text-[11px] font-medium text-gray-700">From *</label>
-                  <input
-                    v-model="leg.travel_from"
-                    type="text"
-                    placeholder="Gondia"
-                    :class="compactInput"
-                    class="mt-1"
-                  />
-                </div>
-                <div>
-                  <label class="text-[11px] font-medium text-gray-700">To *</label>
-                  <input
-                    v-model="leg.travel_to"
-                    type="text"
-                    placeholder="Nagpur"
-                    :class="compactInput"
-                    class="mt-1"
-                  />
-                </div>
-                <div>
-                  <label class="text-[11px] font-medium text-gray-700">Departure *</label>
-                  <AppDatePicker
-                    v-model="leg.departure_date"
-                    class="mt-1"
-                    placeholder="Departure"
-                  />
-                </div>
-                <div>
-                  <label class="text-[11px] font-medium text-gray-700">Arrival</label>
-                  <AppDatePicker
-                    v-model="leg.arrival_date"
-                    class="mt-1"
-                    :min="leg.departure_date || undefined"
-                    placeholder="Arrival"
-                  />
-                </div>
-                <div>
-                  <label class="text-[11px] font-medium text-gray-700">Mode *</label>
-                  <AppSelect
-                    v-model="leg.mode_of_travel"
-                    class="mt-1"
-                    :options="MODES_OF_TRAVEL"
-                    placeholder="Select"
-                  />
-                </div>
-                <div>
-                  <label class="text-[11px] font-medium text-gray-700">Est. cost</label>
-                  <input
-                    v-model="leg.estimated_cost"
-                    type="number"
-                    min="0"
-                    placeholder="0"
-                    :class="compactInput"
-                    class="mt-1"
-                  />
-                </div>
-              </div>
-
-              <div class="mt-2.5 flex items-center gap-4">
-                <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700">
-                  <input
-                    v-model="leg.lodging_required"
-                    type="checkbox"
-                    class="h-4 w-4 rounded border-gray-300 text-ink-gray-7 focus:ring-ink-gray-4"
-                  />
-                  Hotel / Lodging required
-                </label>
-              </div>
-
-              <div v-if="leg.lodging_required" class="mt-2.5 grid grid-cols-2 gap-2.5">
-                <div class="col-span-2">
-                  <label class="text-[11px] font-medium text-gray-700">
-                    Preferred area / hotel
-                  </label>
-                  <input
-                    v-model="leg.preferred_area_for_lodging"
-                    type="text"
-                    placeholder="Near station / city center"
-                    :class="compactInput"
-                    class="mt-1"
-                  />
-                </div>
-                <div>
-                  <label class="text-[11px] font-medium text-gray-700">Check-in</label>
-                  <AppDatePicker
-                    v-model="leg.check_in_date"
-                    class="mt-1"
-                    placeholder="Check-in"
-                  />
-                </div>
-                <div>
-                  <label class="text-[11px] font-medium text-gray-700">Check-out</label>
-                  <AppDatePicker
-                    v-model="leg.check_out_date"
-                    class="mt-1"
-                    :min="leg.check_in_date || undefined"
-                    placeholder="Check-out"
-                  />
-                </div>
-              </div>
-
-              <div class="mt-2.5">
-                <label class="text-[11px] font-medium text-gray-700">Other details</label>
-                <input
-                  v-model="leg.other_details"
-                  type="text"
-                  placeholder="Optional timing or travel notes"
-                  :class="compactInput"
-                  class="mt-1"
-                />
-              </div>
-            </div>
-          </div>
         </section>
 
-        <!-- Compact 2-Column Options Row (Advance + Policy Deviation) -->
-        <div class="grid gap-3.5 md:grid-cols-2">
-          <section class="rounded-lg bg-white p-3.5 md:border md:border-[#E5ECEA]">
-            <label class="flex cursor-pointer items-center gap-2.5 text-[12px] font-medium text-[#1D2C2C]">
+        <!-- Advance & deviation -->
+        <div class="grid items-start gap-5 md:grid-cols-2">
+          <section class="rounded-[16px] border border-[#E6E6E6] bg-white p-5 shadow-[0_2px_8px_rgba(0,0,0,0.035)]">
+            <label class="flex cursor-pointer items-start gap-3">
               <input
                 v-model="form.advance_required"
                 type="checkbox"
-                class="h-4 w-4 rounded border-[#E5ECEA] text-ink-gray-7 focus:ring-ink-gray-4"
+                class="mt-0.5 h-[17px] w-[17px] shrink-0 rounded-[5px] border-[#D4D4D4] text-[#262626] accent-[#262626] focus:ring-[#262626]/25"
               />
-              Travel advance required
+              <span class="min-w-0">
+                <span class="block text-[13px] font-semibold leading-[18px] text-[#171717]">
+                  Travel advance required
+                </span>
+                <span class="mt-0.5 block text-[11px] leading-[15px] text-[#737373]">
+                  Request funds before the trip starts.
+                </span>
+              </span>
             </label>
 
-            <div v-if="form.advance_required" class="mt-3 grid gap-2.5 sm:grid-cols-2">
+            <div v-if="form.advance_required" class="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
-                <label class="text-[11px] font-medium text-[#1D2C2C]">
+                <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
                   Advance amount *
                 </label>
                 <input
@@ -1084,7 +1114,7 @@ function cancel() {
                 />
               </div>
               <div>
-                <label class="text-[11px] font-medium text-[#1D2C2C]">
+                <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
                   Justification *
                 </label>
                 <input
@@ -1098,18 +1128,25 @@ function cancel() {
             </div>
           </section>
 
-          <section class="rounded-lg bg-white p-3.5 md:border md:border-[#E5ECEA]">
-            <label class="flex cursor-pointer items-center gap-2.5 text-[12px] font-medium text-[#1D2C2C]">
+          <section class="rounded-[16px] border border-[#E6E6E6] bg-white p-5 shadow-[0_2px_8px_rgba(0,0,0,0.035)]">
+            <label class="flex cursor-pointer items-start gap-3">
               <input
                 v-model="form.deviation_requested"
                 type="checkbox"
-                class="h-4 w-4 rounded border-[#E5ECEA] text-ink-gray-7 focus:ring-ink-gray-4"
+                class="mt-0.5 h-[17px] w-[17px] shrink-0 rounded-[5px] border-[#D4D4D4] text-[#262626] accent-[#262626] focus:ring-[#262626]/25"
               />
-              Policy deviation requested
+              <span class="min-w-0">
+                <span class="block text-[13px] font-semibold leading-[18px] text-[#171717]">
+                  Policy deviation requested
+                </span>
+                <span class="mt-0.5 block text-[11px] leading-[15px] text-[#737373]">
+                  Requires additional approval from the policy approver.
+                </span>
+              </span>
             </label>
 
-            <div v-if="form.deviation_requested" class="mt-3">
-              <label class="text-[11px] font-medium text-[#1D2C2C]">
+            <div v-if="form.deviation_requested" class="mt-4">
+              <label class="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#737373]">
                 Deviation reason *
               </label>
               <input
@@ -1122,54 +1159,130 @@ function cancel() {
             </div>
           </section>
         </div>
+      </div>
 
-        <div
-          v-if="error"
-          class="rounded-[6px] border border-[#F6D5D5] bg-[#FDECEC] px-3.5 py-2.5 text-[12px] text-[#B43930]"
-        >
-          {{ error }}
-        </div>
-
-        <!-- Desktop Compact Action Bar -->
-        <div class="hidden items-center justify-between gap-4 rounded-lg border border-[#E5ECEA] bg-white px-4 py-3 md:flex">
-          <div class="flex flex-wrap items-center gap-3 text-[12px] text-[#6C7B7B]">
-            <span>
-              Total est. cost:
-              <strong class="ml-1 font-semibold text-[#1D2C2C]">
-                {{ formatCurrency(totalEstimatedCost) }}
-              </strong>
-            </span>
+      <!-- Right sticky summary rail -->
+      <aside class="space-y-4 lg:sticky lg:top-[88px]">
+        <section class="overflow-hidden rounded-[16px] border border-[#E6E6E6] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.035)]">
+          <div class="border-b border-[#E6E6E6] bg-[#FAFAFA] px-5 py-4">
+            <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#737373]">
+              Request summary
+            </p>
+            <p class="mt-1.5 text-[16px] font-semibold leading-[21px] tracking-[-0.01em] text-[#171717]">
+              {{ summaryTitle }}
+            </p>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#262626] ring-1 ring-inset ring-[#E0E0E0]">
+                {{ form.travel_type || 'Domestic' }} travel
+              </span>
+              <span class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#666666] ring-1 ring-inset ring-[#E6E6E6]">
+                {{ legs.length }} {{ legs.length === 1 ? 'leg' : 'legs' }}
+              </span>
+            </div>
           </div>
 
-          <div class="flex items-center gap-2.5">
+          <div class="px-5 py-4">
+            <dl class="space-y-2.5 text-[11.5px]">
+              <div class="flex items-start justify-between gap-3">
+                <dt class="shrink-0 text-[#737373]">Employee</dt>
+                <dd class="min-w-0 truncate text-right font-semibold text-[#171717]">
+                  {{ employeeName || '—' }}
+                </dd>
+              </div>
+              <div class="flex items-start justify-between gap-3">
+                <dt class="shrink-0 text-[#737373]">Department</dt>
+                <dd class="min-w-0 truncate text-right font-semibold text-[#171717]">
+                  {{ department }}
+                </dd>
+              </div>
+              <div class="flex items-start justify-between gap-3">
+                <dt class="shrink-0 text-[#737373]">Approver</dt>
+                <dd
+                  class="min-w-0 truncate text-right font-semibold"
+                  :class="managerMissing ? 'text-[#B42318]' : 'text-[#171717]'"
+                >
+                  {{ managerName || 'Not mapped' }}
+                </dd>
+              </div>
+              <div
+                v-if="form.purpose_of_travel"
+                class="flex items-start justify-between gap-3"
+              >
+                <dt class="shrink-0 text-[#737373]">Purpose</dt>
+                <dd class="min-w-0 truncate text-right font-semibold text-[#171717]">
+                  {{ form.purpose_of_travel }}
+                </dd>
+              </div>
+            </dl>
+
+            <div class="mt-4 flex items-center justify-between gap-3 rounded-[12px] border border-[#E0E0E0] bg-[#F7F7F7] px-3.5 py-3">
+              <div>
+                <p class="text-[9.5px] font-semibold uppercase leading-[12px] tracking-[0.07em] text-[#737373]">
+                  Total estimated cost
+                </p>
+                <p class="mt-1 text-[18px] font-semibold leading-[22px] text-[#171717]">
+                  {{ formatCurrency(totalEstimatedCost) }}
+                </p>
+              </div>
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white text-[#262626]">
+                <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 3v14M13.5 6.5H8.2a2 2 0 0 0 0 4h3.6a2 2 0 0 1 0 4H7" />
+                </svg>
+              </span>
+            </div>
+
+            <div class="mt-3.5 flex items-start gap-2.5 rounded-[12px] border border-[#E6E6E6] bg-white px-3 py-2.5">
+              <svg viewBox="0 0 20 20" class="mt-0.5 h-4 w-4 shrink-0 text-[#262626]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="7.2" />
+                <path d="M10 9v4M10 6.6v.2" />
+              </svg>
+              <p class="text-[10.5px] leading-[15px] text-[#737373]">
+                Review the travel policy before submitting. Drafts can be edited anytime.
+              </p>
+            </div>
+
+            <div
+              v-if="error"
+              class="mt-3.5 flex items-start gap-2.5 rounded-[12px] border border-[#F3C7C3] bg-[#FDECEA] px-3 py-2.5 text-[11px] leading-[16px] text-[#B42318]"
+            >
+              <svg viewBox="0 0 20 20" class="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="7.2" />
+                <path d="M10 6.2v4.2M10 13.5v.2" />
+              </svg>
+              <span>{{ error }}</span>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 border-t border-[#E6E6E6] px-5 py-4">
             <button
               type="button"
-              class="inline-flex h-8 items-center rounded-[6px] px-3 text-[12px] font-medium text-[#6C7B7B] hover:bg-white hover:text-[#1D2C2C]"
+              class="flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-[#262626] text-[12.5px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.6)] transition hover:bg-[#171717] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="saving || !editable"
+              @click="save(true)"
+            >
+              {{ saving && submitting ? 'Submitting…' : 'Submit request' }}
+              <svg v-if="!(saving && submitting)" viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 10h12M11 5l5 5-5 5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-[#E6E6E6] bg-white text-[12.5px] font-semibold text-[#171717] transition hover:border-[#D4D4D4] hover:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="saving || !editable"
+              @click="save(false)"
+            >
+              {{ saving && !submitting ? 'Saving…' : 'Save as draft' }}
+            </button>
+            <button
+              type="button"
+              class="flex h-9 w-full items-center justify-center rounded-[10px] text-[12px] font-semibold text-[#737373] transition hover:text-[#171717]"
               @click="cancel"
             >
               Cancel
             </button>
-            <Button
-              variant="outline"
-              size="md"
-              label="Save Draft"
-              :loading="saving && !submitting"
-              :disabled="saving || !editable"
-              @click="save(false)"
-            />
-            <Button
-              theme="blue"
-              variant="solid"
-              size="md"
-              label="Submit Request"
-              icon-right="lucide-arrow-right"
-              :loading="saving && submitting"
-              :disabled="saving || !editable"
-              @click="save(true)"
-            />
           </div>
-        </div>
+        </section>
+      </aside>
     </div>
-
   </div>
 </template>
