@@ -1,30 +1,64 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { toTitleCase } from '../lib/format'
+import { firstName, formatDateLong, toISODate, today } from '../lib/format'
 import { mobileRequestsFilterCount, mobileRequestsFilterOpen, mobileRequestsIsMyScope, mobileRequestsSearchOpen } from '../lib/requestsUi'
 import { mobileCalendarEmployeeActive, mobileCalendarEmployeeOpen, mobileCalendarStatusActive, mobileCalendarStatusOpen } from '../lib/calendarUi'
 import { theme, toggleTheme } from '../lib/theme'
-import { travelStore } from '../lib/travel'
+import { getAvailableTravelActions, PENDING_STATES, travelStore, upcomingRows } from '../lib/travel'
 
 defineEmits<{ toggleNav: [] }>()
 
 const route = useRoute()
 const router = useRouter()
 
-const employeeName = computed(() => {
-  if (travelStore.employee?.employee_name) {
-    return toTitleCase(travelStore.employee.employee_name)
-  }
-  return travelStore.user || ''
+
+const greeting = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'Good morning'
+  if (hour < 17) return 'Good afternoon'
+  return 'Good evening'
 })
 
-const employeeRole = computed(() => {
-  return (
-    travelStore.employee?.designation ||
-    travelStore.employee?.department ||
-    'Employee workspace'
-  )
+const longDate = formatDateLong(today())
+
+const greetingTitle = computed(() => {
+  const name = travelStore.employee?.employee_name
+    ? firstName(travelStore.employee.employee_name)
+    : ''
+  return name ? `${greeting.value}, ${name}` : greeting.value
+})
+
+const headerSummary = computed(() => {
+  const rows = travelStore.requests
+  const todayIso = toISODate(today())
+  const pendingCount = rows.filter((row) =>
+    PENDING_STATES.includes(row.workflow_state || ''),
+  ).length
+  const approvals = rows.filter(
+    (row) =>
+      PENDING_STATES.includes(row.workflow_state || '') &&
+      getAvailableTravelActions(
+        row,
+        travelStore.user,
+        travelStore.employee?.name || '',
+        travelStore.roles,
+      ).length > 0,
+  ).length
+  const upcoming = upcomingRows(rows, todayIso, 30).length
+  const parts: string[] = []
+  if (approvals) {
+    parts.push(
+      `${approvals} request${approvals === 1 ? '' : 's'} waiting for your review`,
+    )
+  }
+  if (pendingCount) parts.push(`${pendingCount} awaiting approval`)
+  if (upcoming) {
+    parts.push(`${upcoming} trip${upcoming === 1 ? '' : 's'} in the next 30 days`)
+  }
+  return parts.length
+    ? parts.join(' · ')
+    : 'Here is an overview of your travel requests and upcoming trips.'
 })
 
 const isFormRoute = computed(
@@ -34,6 +68,50 @@ const isFormRoute = computed(
 const isCalendarRoute = computed(() => route.path === '/calendar')
 const isRequestsRoute = computed(() => route.path === '/requests')
 const isHomeRoute = computed(() => route.path === '/')
+const isEditRoute = computed(() => route.path.endsWith('/edit'))
+
+const desktopHeader = computed(() => {
+  if (isCalendarRoute.value) {
+    return {
+      eyebrow: 'Calendar',
+      title: 'Travel calendar',
+      subtitle: 'See team trips across the month and open any request for details.',
+    }
+  }
+  if (isRequestsRoute.value) {
+    return {
+      eyebrow: 'Requests',
+      title: 'My travel requests',
+      subtitle: 'Create, review and track every business trip in one place.',
+    }
+  }
+  if (isFormRoute.value) {
+    return isEditRoute.value
+      ? {
+          eyebrow: 'Edit request',
+          title: 'Edit travel request',
+          subtitle: 'Update the details of your draft and resubmit for approval.',
+        }
+      : {
+          eyebrow: 'New request',
+          title: 'New travel request',
+          subtitle:
+            'Add your trip details, itinerary and any advance needs. Fields marked * are required.',
+        }
+  }
+  if (route.path === '/profile') {
+    return {
+      eyebrow: 'Profile',
+      title: 'My profile',
+      subtitle: 'Your employee details used for travel requests and approvals.',
+    }
+  }
+  return {
+    eyebrow: '',
+    title: '',
+    subtitle: '',
+  }
+})
 
 const mobileTitle = computed(() => {
   if (route.path === '/requests') return 'Requests'
@@ -256,14 +334,14 @@ function goBack() {
     </div>
   </header>
 
-  <!-- Desktop / Tablet header: existing workspace header -->
+  <!-- Desktop / Tablet header -->
   <header
-    class="sticky top-0 z-20 hidden h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[#E5ECEA] bg-white/95 px-3 backdrop-blur md:flex sm:px-6 lg:px-8"
+    class="sticky top-0 z-20 hidden min-h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[#E6E6E6] bg-white/90 px-4 py-2.5 backdrop-blur-md md:flex sm:px-6 lg:px-8"
   >
-    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+    <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
       <button
         type="button"
-        class="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-[#6C7B7B] hover:bg-[#F5F8F7] lg:hidden"
+        class="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[#6B6B6B] transition hover:bg-[#F7F7F7] hover:text-[#171717] lg:hidden"
         aria-label="Open navigation"
         @click="$emit('toggleNav')"
       >
@@ -279,70 +357,59 @@ function goBack() {
         </svg>
       </button>
 
-      <div class="min-w-0">
-        <p class="truncate text-[14px] font-semibold leading-[17px] text-[#1D2C2C]">
-          Travel management
+      <div v-if="isHomeRoute" class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#737373]">
+          <span>{{ longDate }}</span>
+          <span class="h-1 w-1 rounded-full bg-[#D4D4D4]" aria-hidden="true" />
+          <span class="text-[#262626]">Travel desk</span>
+        </div>
+        <h1 class="mt-1 truncate text-[21px] font-semibold leading-[26px] tracking-[-0.01em] text-[#171717]">
+          {{ greetingTitle }}
+        </h1>
+        <p class="mt-0.5 truncate text-[11.5px] leading-[15px] text-[#737373]">
+          {{ headerSummary }}
         </p>
-        <p class="truncate text-[12px] leading-[15px] text-[#6C7B7B]">
-          Employee workspace
+      </div>
+
+      <div v-else class="min-w-0">
+        <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#737373]">
+          Workspace <span class="mx-1 text-[#C4C4C4]">/</span>
+          <span class="text-[#262626]">{{ desktopHeader.eyebrow }}</span>
+        </p>
+        <h1 class="mt-1 truncate text-[21px] font-semibold leading-[26px] tracking-[-0.01em] text-[#171717]">
+          {{ desktopHeader.title }}
+        </h1>
+        <p class="mt-0.5 truncate text-[11.5px] leading-[15px] text-[#737373]">
+          {{ desktopHeader.subtitle }}
         </p>
       </div>
     </div>
 
-    <div class="flex items-center gap-1 sm:gap-3 lg:gap-4">
-      <span
-        class="hidden rounded-[4px] bg-[#EFF3F2] px-2 py-1 text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#6C7B7B] sm:inline-flex"
-      >
-        Internal
-      </span>
-
-      <button
-        type="button"
-        class="flex h-10 w-10 items-center justify-center rounded-md text-[#6C7B7B] hover:bg-[#F5F8F7] sm:h-8 sm:w-8"
-        aria-label="Notifications"
+    <div class="flex items-center gap-1.5 sm:gap-2.5">
+      <RouterLink
+        to="/requests/new"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#262626] text-white shadow-[0_2px_6px_rgba(0,0,0,0.25)] transition hover:bg-[#1F1F1F] active:scale-[0.97]"
+        aria-label="New travel request"
+        title="New travel request"
       >
         <svg
           viewBox="0 0 20 20"
           class="h-[18px] w-[18px]"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.7"
+          stroke-width="2"
           stroke-linecap="round"
-          stroke-linejoin="round"
+          aria-hidden="true"
         >
-          <path d="M10 2.5a5 5 0 0 0-5 5v3.2L3.6 13.4h12.8L15 10.7V7.5a5 5 0 0 0-5-5Z" />
-          <path d="M8 15.5a2 2 0 0 0 4 0" />
+          <path d="M10 4.5v11M4.5 10h11" />
         </svg>
-      </button>
+      </RouterLink>
 
-      <a
-        href="/app/user"
-        class="flex min-h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-md px-1 py-1 hover:bg-[#F5F8F7] sm:min-h-0 sm:min-w-0 sm:justify-start"
-      >
-        <span class="hidden min-w-0 text-right sm:block">
-          <span class="block max-w-[190px] truncate text-[12px] font-medium leading-[15px] text-[#1D2C2C]">
-            {{ employeeName }}
-          </span>
-          <span class="block max-w-[190px] truncate text-[10px] leading-[12px] text-[#6C7B7B]">
-            {{ employeeRole }}
-          </span>
-        </span>
-        <svg
-          viewBox="0 0 12 12"
-          class="h-3 w-3 shrink-0 text-[#6C7B7B]"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.4"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M3 4.5 6 7.5 9 4.5" />
-        </svg>
-      </a>
+      <span class="mx-0.5 hidden h-6 w-px bg-[#E6E6E6] sm:block" aria-hidden="true" />
 
       <button
         type="button"
-        class="flex h-10 w-10 items-center justify-center rounded-md text-[#6C7B7B] hover:bg-[#F5F8F7] sm:h-8 sm:w-8"
+        class="flex h-9 w-9 items-center justify-center rounded-[10px] text-[#6B6B6B] transition hover:bg-[#F7F7F7] hover:text-[#171717]"
         :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
         :title="theme === 'dark' ? 'Light mode' : 'Dark mode'"
         @click="toggleTheme"
@@ -370,13 +437,13 @@ function goBack() {
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 1 0 9.8 9.8Z" />
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
         </svg>
       </button>
 
       <a
         href="/app/sahayog-home"
-        class="flex h-10 w-10 items-center justify-center rounded-md text-[#6C7B7B] hover:bg-[#F5F8F7] sm:h-8 sm:w-8"
+        class="flex h-9 w-9 items-center justify-center rounded-[10px] text-[#6B6B6B] transition hover:bg-[#F7F7F7] hover:text-[#171717]"
         aria-label="Home"
         title="Home"
       >
