@@ -38,7 +38,7 @@ const selectedLabel = computed(() => {
 })
 
 const compactTriggerClass =
-  'relative flex h-9 w-full items-center gap-2 rounded-[6px] border border-[#E5ECEA] bg-white px-2.5 pr-7 text-left text-[12px] leading-[15px] text-[#1D2C2C] transition-colors duration-150 hover:border-[#C7D2D0] focus:border-[#D8E2E1] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1] disabled:cursor-not-allowed disabled:opacity-50'
+  'relative flex h-10 w-full items-center gap-2 rounded-[10px] border border-[#E6E6E6] bg-white px-3 pr-8 text-left text-[13px] leading-[18px] text-[#171717] transition-colors duration-150 hover:border-[#D4D4D4] focus:border-[#A3A3A3] focus:outline-none focus:ring-[3px] focus:ring-[#262626]/12 disabled:cursor-not-allowed disabled:opacity-50'
 
 const mobileTriggerClass =
   'relative flex h-10 w-full items-center gap-2 rounded-lg border border-[#E5ECEA] bg-white px-3 pr-9 text-left text-sm font-medium text-[#1D2C2C] focus:outline-none focus:ring-1 focus:ring-[#D8E2E1]'
@@ -79,13 +79,21 @@ const attrs = useAttrs()
           >{{ selectedLabel }}</span>
           <span
             v-else
-            class="app-select-placeholder text-[#8A9797]"
+            class="app-select-placeholder"
+            :class="triggerVariant === 'mobile' ? 'text-[#8A9797]' : 'text-[#9A9A9A]'"
           >{{ placeholder || 'Select option' }}</span>
         </span>
         <span
+          v-if="triggerVariant === 'mobile'"
           class="app-select-chevron pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#6C7B7B]"
         >
           ⌄
+        </span>
+        <span
+          v-else
+          class="app-select-chevron pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#737373]"
+        >
+          <svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
         </span>
       </button>
     </template>
