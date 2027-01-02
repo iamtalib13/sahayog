@@ -156,6 +156,10 @@
         background: #ede9fe;
         color: #6d28d9;
       }
+      .badge-manager {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
       .badge-trainer {
         background: var(--green-soft);
         color: #15803d;
@@ -3574,10 +3578,12 @@
         border-width: 1.5px;
       }
       #addModal #new-trainer.fx-input {
-        background: var(--surface-2);
-        cursor: default;
         padding: 12px 14px;
         font-size: 13.5px;
+      }
+      #addModal #new-trainer.fx-input[readonly] {
+        background: var(--surface-2);
+        cursor: default;
       }
       .fx-row2.tt-row > .fx-field:first-child .fx-select {
         font-size: 12.5px;
@@ -5728,24 +5734,18 @@
         }
       }
 
-      /* Trainers directory: 3x3 grid fits the viewport — no scrolling needed.
-         Cards shrink to share the available height; pagination stays visible. */
+      /* Trainers directory: 3x3 grid fills the viewport when space allows.
+         Cards never shrink below their content; at 100% zoom / shorter
+         screens the view scrolls instead of clipping card content. */
       #trainersView {
-        overflow: hidden;
+        overflow-y: auto;
+        overflow-x: hidden;
         min-height: 0;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-      }
-      #trainersView::-webkit-scrollbar {
-        width: 0;
-        height: 0;
-        display: none;
       }
       #trainersView #trnGrid {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow: hidden;
-        grid-template-rows: repeat(3, minmax(0, 1fr));
+        flex: 1 0 auto;
+        overflow: visible;
+        grid-template-rows: repeat(3, minmax(min-content, 1fr));
       }
       #trainersView .trn-card {
         min-height: 0;
@@ -7360,9 +7360,11 @@
                       <input
                         class="fx-input"
                         id="new-trainer"
+                        list="new-trainer-list"
                         readonly
                         placeholder="Not assigned"
                       />
+                      <datalist id="new-trainer-list"></datalist>
                     </div>
                   </div>
                   <div class="fx-card">
@@ -7967,6 +7969,15 @@
             showBudget: true,
             showMis: true,
           },
+          ld_manager: {
+            label: "L&D Manager",
+            badge: "badge-manager",
+            sub: "",
+            canAdd: true,
+            canEdit: true,
+            showBudget: true,
+            showMis: false,
+          },
           trainer: {
             label: "Trainer",
             badge: "badge-trainer",
@@ -7999,6 +8010,7 @@
         /* ---------- State ---------- */
         var state = {
           role: "ld_admin",
+          managerTeam: [],
           viewMode: "month",
           viewDate: null,
           selectedDate: null,
@@ -8133,7 +8145,7 @@
            need every swayamsevika's attendance marked. Returns "" or a reason. */
         function checksLockedReason(ev) {
           var endD = evLastDate(ev);
-          if (state.role !== "ld_admin" && endD && todayIso() < endD) {
+          if (!isAdminLike() && endD && todayIso() < endD) {
             return (
               "Training status can be marked only on or after Training End Date (" +
               fmtDMY(endD) +
@@ -8254,7 +8266,7 @@
          */
         function validateBeforeComplete(ev, budgetInputId, expenseInputId) {
           /* Budget + expense required (for roles that can edit budget) */
-          var canBudget = state.role === "ld_admin" || isOwnTraining(ev);
+          var canBudget = isAdminLike() || isOwnTraining(ev);
           if (canBudget) {
             var bEl = budgetInputId ? document.getElementById(budgetInputId) : null;
             var aEl = expenseInputId ? document.getElementById(expenseInputId) : null;
@@ -8532,6 +8544,9 @@
         function role() {
           return ROLES[state.role];
         }
+        function isAdminLike() {
+          return state.role === "ld_admin" || state.role === "ld_manager";
+        }
         /* Portal build stamp — bump on every release so testers can confirm
            which version they run (kills cached-JS confusion). */
         var LD_BUILD = "2026-12-08a";
@@ -8552,15 +8567,15 @@
           /* Dashboard tab: only L&D Admin */
           var navDash = document.getElementById("nav-dashboard");
           if (navDash) navDash.style.display = "";
-          /* Trainers tab: only L&D Admin */
+          /* Trainers tab: L&D Admin + L&D Manager (scoped server-side) */
           var navTrainers = document.getElementById("nav-trainers");
-          if (navTrainers) navTrainers.style.display = state.role === "ld_admin" ? "" : "none";
+          if (navTrainers) navTrainers.style.display = isAdminLike() ? "" : "none";
           /* Branch Visit Reports: trainers & L&D only. Branch managers and
              leadership use the Desk list (permission-scoped). */
           var navBV = document.getElementById("nav-branch-visit");
           if (navBV)
             navBV.style.display =
-              state.role === "ld_admin" || state.role === "trainer" ? "" : "none";
+              isAdminLike() || state.role === "trainer" ? "" : "none";
           /* Team Training tab: reportees + L&D role (L&D Viewer for leaders).
              Pure verifiers (viewer/general + team) see ONLY this tab. */
           var navTeam = document.getElementById("nav-team");
@@ -8910,7 +8925,7 @@
         ];
         function lockGeoFilters() {
           var s = state.accessScope;
-          var locked = state.role !== "ld_admin" && !!(s && s.restricted);
+          var locked = !isAdminLike() && !!(s && s.restricted);
           GEO_FILTER_IDS.forEach(function (id) {
             var el = document.getElementById(id);
             if (!el) return;
@@ -10165,7 +10180,7 @@
             var drwBfilled = ev.budget_amount != null && ev.budget_amount !== "";
             var drwAfilled = ev.actual_expense != null && ev.actual_expense !== "";
             var drwBlocked = isDone;
-            if ((editable || isDone) && (state.role === "ld_admin" || isOwnTraining(ev))) {
+            if ((editable || isDone) && (isAdminLike() || isOwnTraining(ev))) {
               var drwReady = completionScore(ev) === 5;
               body +=
                 '<div class="drawer-section"><div class="drawer-section-title">Budget &amp; Expenses</div>' +
@@ -11019,7 +11034,7 @@
 
           if (!isDoneSave) {
             /* Trainer date guard: cannot save completion checks before end date */
-            if (state.role !== "ld_admin") {
+            if (!isAdminLike()) {
               var hasNewChecksD = CHECK_FIELDS.some(function (f) {
                 return (ev[f.key] || 0) && !(base.checks[f.key] || 0);
               });
@@ -11080,7 +11095,7 @@
             }
           }
 
-          var canBudget = state.role === "ld_admin" || isOwnTraining(ev);
+          var canBudget = isAdminLike() || isOwnTraining(ev);
           var budgetTasks = [];
           if (canBudget && !isDoneSave) {
             var b = document.getElementById("drw-budget-amount");
@@ -11399,9 +11414,26 @@
           }
           /* new-cc field removed from form — additional_cc managed via Mail Recipients dialog */
           updateSchedulePreview();
-          // Auto-fill trainer from session user's linked Employee
+          // Trainer: L&D Manager picks a reportee; others auto-fill self.
           var trainerInput = document.getElementById("new-trainer");
-          if (trainerInput) {
+          var trainerList = document.getElementById("new-trainer-list");
+          if (state.role === "ld_manager") {
+            var team = state.managerTeam || [];
+            if (trainerList) {
+              trainerList.innerHTML = team
+                .map(function (m) {
+                  return '<option value="' + esc(m.name || "") + '"></option>';
+                })
+                .join("");
+            }
+            if (trainerInput) {
+              trainerInput.readOnly = false;
+              trainerInput.placeholder = "Select reportee trainer";
+              trainerInput.value = team.length ? (team[0].name || "") : "";
+            }
+          } else if (trainerInput) {
+            trainerInput.readOnly = true;
+            trainerInput.placeholder = "Not assigned";
             trainerInput.value = state.currentEmployeeName || "";
           }
           if (typeof populateTrainingTitles === "function") {
@@ -11797,7 +11829,7 @@
           f("new-attended-count", ev.number_of_participants_attended != null ? ev.number_of_participants_attended : "");
           // L&D Admin can reschedule any training.
           // Trainers can reschedule their own trainings (owner or trainer match).
-          var canResched = state.role === "ld_admin" || (state.role === "trainer" && isOwnTraining(ev));
+          var canResched = isAdminLike() || (state.role === "trainer" && isOwnTraining(ev));
           var ownDone = isOwnCompletedTraining(ev);
           // Completed trainings are read-only (budget exception handled separately).
           var isDone = completionScore(ev) === 5;
@@ -11857,6 +11889,11 @@
           }
           if (typeof renderGeoRows === "function") renderGeoRows();
           f("new-trainer", ev.trainer || ev.trainer_name || "");
+          var trainerEditEl = document.getElementById("new-trainer");
+          if (trainerEditEl) {
+            trainerEditEl.readOnly = true;
+            trainerEditEl.placeholder = "Not assigned";
+          }
           f("new-location", ev.training_location || "");
           var adhoc = document.getElementById("new-adhoc");
           adhoc.checked = !!ev.is_adhoc;
@@ -12140,7 +12177,7 @@
             var budgetHtml;
             var bFilled = ev.budget_amount != null && ev.budget_amount !== "";
             var aFilled = ev.actual_expense != null && ev.actual_expense !== "";
-            if (state.role === "ld_admin" || isOwnTraining(ev)) {
+            if (isAdminLike() || isOwnTraining(ev)) {
               var doneLock = score === 5;
               var eeReady = score === 5;
               budgetHtml =
@@ -12237,7 +12274,7 @@
             return;
           }
           // Trainer date guard: completion checks cannot be staged/saved before end date.
-          if (state.role !== "ld_admin") {
+          if (!isAdminLike()) {
             var hasNewChecks = CHECK_FIELDS.some(function (f) {
               return (ev[f.key] || 0) && !(state.editBase && state.editBase.checks[f.key]);
             });
@@ -12502,7 +12539,7 @@
               };
             }
           }
-          var canBudgetEdit = state.role === "ld_admin" || isOwnTraining(ev);
+          var canBudgetEdit = isAdminLike() || isOwnTraining(ev);
           var budgetTasks = [];
           if (canBudgetEdit && !isDoneSave) {
             var b = document.getElementById("edit-budget-amount");
@@ -12780,6 +12817,17 @@
           if (!trainerReq) {
             showToast("Trainer is required");
             return;
+          }
+          if (state.role === "ld_manager") {
+            var teamKeys = [];
+            (state.managerTeam || []).forEach(function (m) {
+              if (m.name) teamKeys.push(m.name);
+              if (m.id) teamKeys.push(m.id);
+            });
+            if (teamKeys.indexOf(trainerReq) === -1) {
+              showToast("Select a trainer who reports to you");
+              return;
+            }
           }
           if (!fromRaw.trim()) {
             showToast("From Date is required");
@@ -17286,7 +17334,7 @@
         function dbLoadTrainerOptions() {
           var sel = document.getElementById("db-trainer-filter");
           var searchInput = document.getElementById("db-trainer-search");
-          var isAdmin = (state.role === "ld_admin");
+          var isAdmin = isAdminLike();
           api("get_trainers_list", { page_size: 200 }).then(function(res){
             var trainers = (res && res.trainers) ? res.trainers : [];
             // non-admin: only self
@@ -18282,7 +18330,7 @@
                   : fmtSlash(ev.from_date || ev.date);
               var pillBg = meta.soft;
               var pillClr = meta.color;
-              var canDelete = state.role === "ld_admin";
+              var canDelete = isAdminLike();
               var editBtn = canEdit
                 ? '<button class="tr-icon-btn" data-menu-edit="' +
                   esc(ev.name) +
@@ -19577,6 +19625,7 @@
         api("get_user_role_info")
           .then(function (info) {
             if (info.is_ld_admin) state.role = "ld_admin";
+            else if (info.is_ld_manager) state.role = "ld_manager";
             else if (info.is_ld_trainer) state.role = "trainer";
             else if (info.is_ld_viewer) state.role = "viewer";
             else state.role = "general";
@@ -19587,6 +19636,7 @@
                 ? info.employee.employee_name
                 : null;
             state.sessionUser = info.user || null;
+            state.managerTeam = Array.isArray(info.manager_team) ? info.manager_team : [];
             state.hasTeam = !!info.has_team;
             state.teamCount = info.team_count || 0;
             state.canSeeTeam = !!info.can_see_team;
@@ -19601,10 +19651,10 @@
             else if (savedTab === "trainings") switchTab("trainings");
             else if (savedTab === "reports") switchTab("reports");
             else if (savedTab === "team" && state.canSeeTeam) switchTab("team");
-            else if (savedTab === "trainers" && state.role === "ld_admin") switchTab("trainers");
+            else if (savedTab === "trainers" && isAdminLike()) switchTab("trainers");
             else if (
               savedTab === "branchvisit" &&
-              (state.role === "ld_admin" || state.role === "trainer")
+              (isAdminLike() || state.role === "trainer")
             )
               switchTab("branchvisit");
             return loadGeo();

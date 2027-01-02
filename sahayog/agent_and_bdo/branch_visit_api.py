@@ -27,9 +27,11 @@ DOC = "Branch Visit Report"
 ADMIN_ROLES = {"Administrator", "System Manager", "L&D Admin"}
 VIEWER_ROLES = {"L&D Viewer"}
 TRAINER_ROLES = {"Trainer", "Trainer Head"}
-EDITOR_ROLES = ADMIN_ROLES | TRAINER_ROLES
+MANAGER_ROLES = {"L&D Manager"}
+EDITOR_ROLES = ADMIN_ROLES | TRAINER_ROLES | MANAGER_ROLES
 ALL_VIEW_ROLES = EDITOR_ROLES | VIEWER_ROLES
-# Full visibility (every report) — L&D team only. Trainers are scoped.
+# Full visibility (every report) — L&D team only. Trainers and L&D Managers
+# are scoped (managers to their reportees at all hierarchy levels).
 FULL_VISIBILITY_ROLES = ADMIN_ROLES | VIEWER_ROLES
 
 LEADERSHIP_DESIGNATIONS = {
@@ -84,9 +86,91 @@ def _require_user():
 		frappe.throw(_("Please login to access Branch Visit Reports."), frappe.PermissionError)
 
 
+def _reportee_tree_ids(user=None):
+	"""All reportees under the user's employee (all levels, any status), cycle-safe."""
+	user = user or frappe.session.user
+	emp = _my_employee(user)
+	if not emp:
+		return []
+	root = emp.get("name")
+	if not root:
+		return []
+	rows = frappe.db.get_all(
+		"Employee", fields=["name", "reports_to"], limit_page_length=0
+	)
+	children = {}
+	for r in rows:
+		if r.reports_to:
+			children.setdefault(r.reports_to, []).append(r.name)
+	seen = {root}
+	out = []
+	stack = list(children.get(root, []))
+	while stack:
+		eid = stack.pop()
+		if eid in seen:
+			continue
+		seen.add(eid)
+		out.append(eid)
+		stack.extend(children.get(eid, []))
+	return out
+
+
+def _manager_team_scope(user=None):
+	"""Cached ids / names / user_ids of an L&D Manager's reportees."""
+	user = user or frappe.session.user
+	cache_key = "_bv_manager_team_scope_" + str(user)
+	if hasattr(frappe.local, cache_key):
+		return getattr(frappe.local, cache_key)
+	ids = _reportee_tree_ids(user)
+	names = []
+	user_ids = []
+	if ids:
+		rows = frappe.db.get_all(
+			"Employee",
+			filters={"name": ["in", ids]},
+			fields=["name", "employee_name", "user_id"],
+			limit_page_length=0,
+		)
+		for r in rows:
+			if r.employee_name and r.employee_name not in names:
+				names.append(r.employee_name)
+			if r.user_id and r.user_id not in user_ids:
+				user_ids.append(r.user_id)
+	scope = {
+		"ids": list(ids),
+		"names": names,
+		"user_ids": user_ids,
+		"keys": list(dict.fromkeys(list(ids) + names)),
+	}
+	setattr(frappe.local, cache_key, scope)
+	return scope
+
+
+def _manager_can_view_report(user, trainer, trainer_name=None, owner=None):
+	"""L&D Manager visibility: own reports + reportee-created/trainer reports."""
+	if owner and owner == user:
+		return True
+	scope = _manager_team_scope(user)
+	keys = set(scope.get("keys") or [])
+	user_ids = set(scope.get("user_ids") or [])
+	if not keys and not user_ids:
+		return False
+	return bool(
+		(owner and owner in user_ids)
+		or (trainer and trainer in keys)
+		or (trainer_name and trainer_name in keys)
+	)
+
+
 def _can_edit_doc(doc, roles, user):
 	if user == "Administrator" or roles & ADMIN_ROLES:
 		return True
+	if roles & MANAGER_ROLES:
+		if doc.owner == user:
+			return True
+		return _manager_can_view_report(
+			user, doc.get("trainer"), doc.get("trainer_name"), doc.get("owner")
+		)
 	if doc.status == "Submitted":
 		return False
 	if doc.owner == user:
@@ -760,6 +844,19 @@ def get_report_permission_query(user=None, doctype=None):
 	t = "`tabBranch Visit Report`"
 	conds = [f"{t}.owner = {frappe.db.escape(user)}"]
 
+	if roles & MANAGER_ROLES:
+		scope = _manager_team_scope(user)
+		keys = scope.get("keys") or []
+		user_ids = scope.get("user_ids") or []
+		if keys:
+			escaped = ", ".join(frappe.db.escape(k) for k in keys)
+			conds.append(f"{t}.trainer in ({escaped})")
+			conds.append(f"{t}.trainer_name in ({escaped})")
+		if user_ids:
+			escaped_users = ", ".join(frappe.db.escape(u) for u in user_ids)
+			conds.append(f"{t}.owner in ({escaped_users})")
+		return "(" + " or ".join(conds) + ")"
+
 	emp = _my_employee(user)
 	if emp:
 		conds.append(f"{t}.trainer = {frappe.db.escape(emp['name'])}")
@@ -793,6 +890,11 @@ def has_report_permission(doc, ptype=None, user=None):
 
 	def _get(fieldname):
 		return doc.get(fieldname) if hasattr(doc, "get") else getattr(doc, fieldname, None)
+
+	if roles & MANAGER_ROLES:
+		return _manager_can_view_report(
+			user, _get("trainer"), _get("trainer_name"), _get("owner")
+		)
 
 	if _get("owner") == user:
 		return True

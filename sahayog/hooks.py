@@ -522,7 +522,7 @@ scheduler_events = {
         # and auto-approve pending attendance corrections
         "0 0 * * *": [
             "sahayog.tasks.sync_district_state",
-            "sahayog.tasks.auto_approve_attendance_corrections"
+            "sahayog.tasks.auto_approve_attendance_corrections",
             "sahayog.api.auto_agent_creation.sync_all_agents_overall"
         ],
         "*/5 * * * *": ["sahayog.tasks.reset_auto_prepared_reports"],
