@@ -98,7 +98,7 @@
   {
    "fieldname": "branch_head",
    "fieldtype": "Link",
-   "label": "Branch Head",
+   "label": "Branch Manager",
    "reqd": 1,
    "options": "Employee",
    "ignore_user_permissions": 1
