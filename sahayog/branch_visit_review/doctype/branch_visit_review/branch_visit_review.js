@@ -684,7 +684,7 @@ function open_action_item_quick_form(frm, idx, item) {
 	let default_tat = frappe.datetime.add_days(base_default, 15);
 
 	let fields = [
-		{ fieldname: "action_item", label: __("Action Item"), fieldtype: "Small Text", reqd: 1 },
+		{ fieldname: "action_item", label: __("Ticket"), fieldtype: "Small Text", reqd: 1 },
 		{ fieldname: "responsible", fieldtype: "Data", hidden: 1 },
 		{
 			fieldname: "responsible_display",
@@ -719,7 +719,7 @@ function open_action_item_quick_form(frm, idx, item) {
 	}
 
 	let dialog = new frappe.ui.Dialog({
-		title: __(is_add ? "Add Action Item" : "Edit Action Item"),
+		title: __(is_add ? "Add Ticket" : "Edit Ticket"),
 		fields: fields,
 	});
 
@@ -762,7 +762,7 @@ function open_action_item_quick_form(frm, idx, item) {
 		};
 
 		if (!row_values.action_item) {
-			frappe.msgprint(__("Action Item is required"));
+			frappe.msgprint(__("Ticket is required"));
 			return;
 		}
 
@@ -921,7 +921,7 @@ function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 	let modal_html = "";
 	modal_html += "<div class='bvr-modal-overlay'>";
 	modal_html += "<div class='bvr-modal'>";
-	modal_html += "<div class='bvr-modal-header'><h5>" + (is_add && !force_edit_title ? "Add Action Item" : "Edit Action Item");
+	modal_html += "<div class='bvr-modal-header'><h5>" + (is_add && !force_edit_title ? "Add Ticket" : "Edit Ticket");
 	if (item.sahayog_ticket) {
 		let tlink = frappe.utils.get_form_link
 			? frappe.utils.get_form_link("Sahayog Ticket", item.sahayog_ticket)
@@ -930,7 +930,7 @@ function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 	}
 	modal_html += "</h5><button class='bvr-modal-close' title='Close' type='button'>&times;</button></div>";
 	modal_html += "<div class='bvr-modal-body'>";
-	modal_html += "<div class='bvr-modal-field'><label>Action Item <span class='bvr-req'>*</span></label><input type='text' class='form-control bvr-modal-input' data-field='action_item' placeholder='Enter action item' value=\"" + bvr_escape(item.action_item) + "\"></div>";
+	modal_html += "<div class='bvr-modal-field'><label>Ticket <span class='bvr-req'>*</span></label><input type='text' class='form-control bvr-modal-input' data-field='action_item' placeholder='Enter ticket' value=\"" + bvr_escape(item.action_item) + "\"></div>";
 	modal_html += "<div class='bvr-modal-grid' style='grid-template-columns: repeat(4, 1fr);'>";
 	modal_html += "<div class='bvr-modal-field'><label>Responsible</label><div class='employee-search-wrapper bvr-modal-emp' data-value='" + bvr_escape(item.responsible) + "'><input type='text' class='form-control bvr-modal-input employee-search-input' placeholder='Search employee' autocomplete='off' value=''><div class='employee-dropdown' style='display:none;'></div></div></div>";
 	modal_html += "<div class='bvr-modal-field'><label>Priority</label><select class='form-control bvr-modal-input' data-field='priority'>" + select_options(["High", "Medium", "Low"], item.priority || "Medium") + "</select></div>";
@@ -1061,7 +1061,7 @@ function open_action_item_dialog(frm, idx, item, force_edit_title = false) {
 	$overlay.find(".bvr-modal-btn-save").on("click", function () {
 		let action_item = ($overlay.find("[data-field='action_item']").val() || "").trim();
 		if (!action_item) {
-			frappe.msgprint(__("Action Item is required"));
+			frappe.msgprint(__("Ticket is required"));
 			$overlay.find("[data-field='action_item']").focus();
 			return;
 		}
@@ -1355,7 +1355,7 @@ function render_checklist(frm, template) {
 				return d;
 			};
 
-			let action_head = "<table class='action-items-table'><thead><tr><th style='width:40px;'>No.</th><th>Action Item</th><th>Responsible</th><th style='width:100px;'>Priority</th>";
+			let action_head = "<table class='action-items-table'><thead><tr><th style='width:40px;'>No.</th><th>Ticket</th><th>Responsible</th><th style='width:100px;'>Priority</th>";
 			if (is_admin_template) {
 				action_head += "<th style='width:130px;'>TAT Date</th>";
 			} else {
@@ -1406,7 +1406,7 @@ function render_checklist(frm, template) {
 			action_html += "<td style='text-align:center;'></td>";
 			action_html += "</tr>";
 			action_html += "</tbody></table>";
-			action_html += "<button class='bvr-btn-add bvr-btn-action add-action-row'>+ Add Action Item</button>";
+			action_html += "<button class='bvr-btn-add bvr-btn-action add-action-row'>+ Add Ticket</button>";
 
 			// Render saved key_strengths as existing rows (only non-empty lines)
 			let ks_lines = (frm.doc.key_strengths || "").split("\n").filter(function (l) { return l.trim(); });
@@ -1477,7 +1477,7 @@ function render_checklist(frm, template) {
 				tabs_html += "<li><a class='tab-branch' style='cursor:pointer;'>Branch Checklist</a></li>";
 			}
 			if (!is_admin_dept) {
-				tabs_html += "<li class='" + li_active.action + "'><a class='tab-action' style='cursor:pointer;'>Action Items</a></li>";
+				tabs_html += "<li class='" + li_active.action + "'><a class='tab-action' style='cursor:pointer;'>Tickets</a></li>";
 				tabs_html += "<li class='" + li_active.leadership + "'><a class='tab-leadership' style='cursor:pointer;'>Leadership Assessment</a></li>";
 			}
 			tabs_html += "</ul>" + (is_admin_dept ? "" : overall_html) + "</div>";
