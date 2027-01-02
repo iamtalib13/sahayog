@@ -518,7 +518,7 @@ function render_status_flow(frm) {
 		["Visited By", visited_by_display],
 		["Department", frm.doc.department],
 		["Status", frm.doc.status],
-		["Branch Head", frm.doc.branch_head],
+		["Branch Manager", frm.doc.branch_head],
 		["Visit Duration", frm.doc.visit_duration],
 		["Checklist Template", frm.doc.template],
 	]);
