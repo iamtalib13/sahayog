@@ -150,7 +150,7 @@ class BranchVisitReview(Document):
 		if not self.visitor_signoff:
 			frappe.throw(_("Visitor Sign-Off is required before submitting this review."))
 		if not self.branch_head_signoff:
-			frappe.throw(_("Branch Head Sign-Off is required before submitting this review."))
+			frappe.throw(_("Branch Manager Sign-Off is required before submitting this review."))
 
 	def validate_responses(self):
 		if not self.responses:
@@ -202,7 +202,7 @@ class BranchVisitReview(Document):
 			if not self.visitor_signoff:
 				frappe.throw(_("Visitor Sign-Off is required before moving this review to Pending from CFO."))
 			if not self.branch_head_signoff:
-				frappe.throw(_("Branch Head Sign-Off is required before moving this review to Pending from CFO."))
+				frappe.throw(_("Branch Manager Sign-Off is required before moving this review to Pending from CFO."))
 			return
 
 		if prev_status == "Pending from CFO" and status == "Accepted by CFO":
@@ -587,7 +587,7 @@ class BranchVisitReview(Document):
 			"branch_head_signoff",
 			"branch_head_signed_at",
 			self.is_branch_head_user,
-			"Only the branch manager of this branch or Administrator can check Branch Head Sign-Off.",
+			"Only the branch manager of this branch or Administrator can check Branch Manager Sign-Off.",
 		)
 
 	def _validate_signoff(self, flag_field, time_field, is_allowed, message):
