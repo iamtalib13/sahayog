@@ -1175,12 +1175,7 @@ function render_checklist(frm, template) {
 					function build_checklist_section(items_subset, is_branch_tab) {
 						let html = "";
 						if (!items_subset || items_subset.length === 0) return html;
-						let grouped = {};
-						items_subset.forEach(function (row) {
-							let cat = row.category || "Uncategorized";
-							if (!grouped[cat]) grouped[cat] = [];
-							grouped[cat].push(row);
-						});
+						let grouped = { "Checklist": items_subset.slice() };
 						let sr = 1;
 						Object.keys(grouped).forEach(function (cat) {
 							let safe_cat = cat.replace(/[^a-zA-Z0-9]/g, "_");
@@ -1286,16 +1281,8 @@ function render_checklist(frm, template) {
 			if (all_items.length > 0) {
 				all_items.forEach(function (row, i) { row._idx = i; });
 
-				let visitor_items = [];
+				let visitor_items = all_items.slice();
 				let branch_items = [];
-				all_items.forEach(function (row) {
-					let f = (row.for || "").toString().trim().toLowerCase();
-					if (show_branch_tab_flag && f.indexOf("branch") !== -1) {
-						branch_items.push(row);
-					} else {
-						visitor_items.push(row);
-					}
-				});
 
 				checklist_html = build_checklist_section(visitor_items, false);
 				branch_checklist_html = build_checklist_section(branch_items, true);
