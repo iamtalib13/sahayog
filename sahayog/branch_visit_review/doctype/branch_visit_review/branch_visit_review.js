@@ -1106,6 +1106,8 @@ function bvr_checklist_department_name(department) {
 }
 
 function render_checklist(frm, template) {
+	const $cw = frm.fields_dict.checklist && frm.fields_dict.checklist.$wrapper;
+	if ($cw) $cw.html('<p class="text-muted" style="padding:16px;">Loading checklist...</p>');
 	frappe.call({
 		method: "sahayog.branch_visit_review.api.get_employee_list",
 		callback: async function (emp_r) {
