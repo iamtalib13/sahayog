@@ -97,9 +97,11 @@
   },
   {
    "fieldname": "branch_head",
-   "fieldtype": "Data",
-   "label": "Branch Head",
-   "reqd": 1
+   "fieldtype": "Link",
+   "label": "Branch Manager",
+   "reqd": 1,
+   "options": "Employee",
+   "ignore_user_permissions": 1
   },
   {
    "fieldname": "visit_duration",
@@ -197,7 +199,7 @@
    "default": "0",
    "fieldname": "branch_head_signoff",
    "fieldtype": "Check",
-   "label": "Branch Head Sign-Off"
+   "label": "Branch Manager Sign-Off"
   },
   {
    "fieldname": "branch_head_signed_at",

@@ -44,7 +44,7 @@ def get_columns():
 		},
 		{"label": _("Visitor Name"), "fieldname": "visitor_name", "fieldtype": "Data", "width": 150},
 		{"label": _("Department"), "fieldname": "department", "fieldtype": "Data", "width": 130},
-		{"label": _("Branch Head"), "fieldname": "branch_head", "fieldtype": "Data", "width": 160},
+		{"label": _("Branch Manager"), "fieldname": "branch_head", "fieldtype": "Data", "width": 160},
 		{"label": _("Visit Duration"), "fieldname": "visit_duration", "fieldtype": "Data", "width": 110},
 		{
 			"label": _("Template"),

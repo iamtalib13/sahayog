@@ -150,7 +150,7 @@ class BranchVisitReview(Document):
 		if not self.visitor_signoff:
 			frappe.throw(_("Visitor Sign-Off is required before submitting this review."))
 		if not self.branch_head_signoff:
-			frappe.throw(_("Branch Head Sign-Off is required before submitting this review."))
+			frappe.throw(_("Branch Manager Sign-Off is required before submitting this review."))
 
 	def validate_responses(self):
 		if not self.responses:
@@ -202,7 +202,7 @@ class BranchVisitReview(Document):
 			if not self.visitor_signoff:
 				frappe.throw(_("Visitor Sign-Off is required before moving this review to Pending from CFO."))
 			if not self.branch_head_signoff:
-				frappe.throw(_("Branch Head Sign-Off is required before moving this review to Pending from CFO."))
+				frappe.throw(_("Branch Manager Sign-Off is required before moving this review to Pending from CFO."))
 			return
 
 		if prev_status == "Pending from CFO" and status == "Accepted by CFO":
@@ -235,6 +235,8 @@ class BranchVisitReview(Document):
 		if self.owner == user:
 			return
 		if self.is_visitor_user():
+			return
+		if self.is_branch_head_user() and self._only_bm_input_changed():
 			return
 		frappe.throw(
 			_("Only the record creator, Visited By, or Administrator can edit this Branch Visit Review."),
@@ -412,7 +414,7 @@ class BranchVisitReview(Document):
 
 		non_bm_response_fields = (
 			"category", "parameter_name", "response", "observation",
-			"rating_score", "attachment", "qty", "condition",
+			"rating_score", "attachment", "qty", "condition", "admin_input",
 		)
 		for row in (self.get("responses") or []):
 			previous_row = previous_by_name.get(getattr(row, "name", None))
@@ -420,8 +422,8 @@ class BranchVisitReview(Document):
 				if any(not self._values_equal(previous_row.get(field), row.get(field)) for field in non_bm_response_fields):
 					return False
 			else:
-				# Added row: only BM input fields may carry values.
-				if any(row.get(field) for field in ("response", "observation", "rating_score", "attachment", "qty")):
+				# Added row: only BM Remark may carry values.
+				if any(row.get(field) for field in ("response", "observation", "rating_score", "attachment", "qty", "admin_input")):
 					return False
 
 		return True
@@ -585,7 +587,7 @@ class BranchVisitReview(Document):
 			"branch_head_signoff",
 			"branch_head_signed_at",
 			self.is_branch_head_user,
-			"Only the branch manager of this branch or Administrator can check Branch Head Sign-Off.",
+			"Only the branch manager of this branch or Administrator can check Branch Manager Sign-Off.",
 		)
 
 	def _validate_signoff(self, flag_field, time_field, is_allowed, message):
@@ -605,6 +607,12 @@ class BranchVisitReview(Document):
 		return can_sign_visitor(self.visited_by)
 
 	def is_branch_head_user(self) -> bool:
+		user = frappe.session.user
+		if user == "Administrator":
+			return True
+		emp = frappe.db.get_value("Employee", {"user_id": user}, "name")
+		if emp and self.branch_head and emp == self.branch_head:
+			return True
 		return can_sign_branch_head(self.branch)
 
 	def on_update(self):

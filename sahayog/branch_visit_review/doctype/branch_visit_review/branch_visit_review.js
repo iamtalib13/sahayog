@@ -100,7 +100,14 @@ frappe.ui.form.on("Branch Visit Review", {
 	refresh(frm) {
 		make_form_sidebar_collapsible(frm);
 		const is_admin = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
-		if (frm.is_new() && !frm.doc.visited_by && !is_admin) {
+		frm.set_query("visited_by", function () {
+			return { filters: { status: "Active" } };
+		});
+		frm.set_query("branch_head", function () {
+			return { filters: { status: "Active" } };
+		});
+		frm.set_df_property("branch_head", "read_only", frm.doc.branch_head ? 1 : 0);
+		if (frm.is_new() && !is_admin) {
 			frappe.db.get_value("Employee", { user_id: frappe.session.user }, "name").then((r) => {
 				if (r && r.message && r.message.name) {
 					frm.set_value("visited_by", r.message.name);
@@ -191,7 +198,11 @@ frappe.ui.form.on("Branch Visit Review", {
 								callback: function (res) {
 									if (res.message && res.message.length > 0) {
 										console.log("Branch Manager:", res.message);
-										frm.set_value("branch_head", res.message[0].employee_name + "(" + res.message[0].name + ")");
+										frm.set_value("branch_head", res.message[0].name);
+										frm.set_df_property("branch_head", "read_only", 1);
+									} else {
+										frm.set_value("branch_head", "");
+										frm.set_df_property("branch_head", "read_only", 0);
 									}
 								},
 							});
@@ -507,7 +518,7 @@ function render_status_flow(frm) {
 		["Visited By", visited_by_display],
 		["Department", frm.doc.department],
 		["Status", frm.doc.status],
-		["Branch Head", frm.doc.branch_head],
+		["Branch Manager", frm.doc.branch_head],
 		["Visit Duration", frm.doc.visit_duration],
 		["Checklist Template", frm.doc.template],
 	]);
@@ -1106,6 +1117,8 @@ function bvr_checklist_department_name(department) {
 }
 
 function render_checklist(frm, template) {
+	const $cw = frm.fields_dict.checklist && frm.fields_dict.checklist.$wrapper;
+	if ($cw) $cw.html('<p class="text-muted" style="padding:16px;">Loading checklist...</p>');
 	frappe.call({
 		method: "sahayog.branch_visit_review.api.get_employee_list",
 		callback: async function (emp_r) {
@@ -1163,7 +1176,7 @@ function render_checklist(frm, template) {
 								})
 							: null;
 						if (!linked) {
-							return "<span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span>";
+							return "<span class='raise-ticket' title='Raise ticket' style='cursor:pointer;color:#5e64ff;font-size:12px;white-space:nowrap;'>&#9998; Raise Ticket</span>";
 						}
 						let tlink = frappe.utils.get_form_link
 							? frappe.utils.get_form_link("Sahayog Ticket", linked.sahayog_ticket)
@@ -1175,12 +1188,7 @@ function render_checklist(frm, template) {
 					function build_checklist_section(items_subset, is_branch_tab) {
 						let html = "";
 						if (!items_subset || items_subset.length === 0) return html;
-						let grouped = {};
-						items_subset.forEach(function (row) {
-							let cat = row.category || "Uncategorized";
-							if (!grouped[cat]) grouped[cat] = [];
-							grouped[cat].push(row);
-						});
+						let grouped = { "Checklist": items_subset.slice() };
 						let sr = 1;
 						Object.keys(grouped).forEach(function (cat) {
 							let safe_cat = cat.replace(/[^a-zA-Z0-9]/g, "_");
@@ -1286,16 +1294,8 @@ function render_checklist(frm, template) {
 			if (all_items.length > 0) {
 				all_items.forEach(function (row, i) { row._idx = i; });
 
-				let visitor_items = [];
+				let visitor_items = all_items.slice();
 				let branch_items = [];
-				all_items.forEach(function (row) {
-					let f = (row.for || "").toString().trim().toLowerCase();
-					if (show_branch_tab_flag && f.indexOf("branch") !== -1) {
-						branch_items.push(row);
-					} else {
-						visitor_items.push(row);
-					}
-				});
 
 				checklist_html = build_checklist_section(visitor_items, false);
 				branch_checklist_html = build_checklist_section(branch_items, true);
