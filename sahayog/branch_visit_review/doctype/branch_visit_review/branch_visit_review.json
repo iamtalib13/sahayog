@@ -132,13 +132,13 @@
   {
    "fieldname": "action_section",
    "fieldtype": "Section Break",
-   "label": "Action Items"
+   "label": "Tickets"
   },
   {
    "allow_on_submit": 1,
    "fieldname": "action_items",
    "fieldtype": "Table",
-   "label": "Action Items",
+   "label": "Tickets",
    "options": "Branch Visit Action Item"
   },
   {
