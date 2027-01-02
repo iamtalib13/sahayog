@@ -97,9 +97,11 @@
   },
   {
    "fieldname": "branch_head",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "label": "Branch Head",
-   "reqd": 1
+   "reqd": 1,
+   "options": "Employee",
+   "ignore_user_permissions": 1
   },
   {
    "fieldname": "visit_duration",
