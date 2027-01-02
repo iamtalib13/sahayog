@@ -103,6 +103,10 @@ frappe.ui.form.on("Branch Visit Review", {
 		frm.set_query("visited_by", function () {
 			return { filters: { status: "Active" } };
 		});
+		frm.set_query("branch_head", function () {
+			return { filters: { status: "Active" } };
+		});
+		frm.set_df_property("branch_head", "read_only", frm.doc.branch_head ? 1 : 0);
 		if (frm.is_new() && !is_admin) {
 			frappe.db.get_value("Employee", { user_id: frappe.session.user }, "name").then((r) => {
 				if (r && r.message && r.message.name) {
@@ -194,7 +198,11 @@ frappe.ui.form.on("Branch Visit Review", {
 								callback: function (res) {
 									if (res.message && res.message.length > 0) {
 										console.log("Branch Manager:", res.message);
-										frm.set_value("branch_head", res.message[0].employee_name + "(" + res.message[0].name + ")");
+										frm.set_value("branch_head", res.message[0].name);
+										frm.set_df_property("branch_head", "read_only", 1);
+									} else {
+										frm.set_value("branch_head", "");
+										frm.set_df_property("branch_head", "read_only", 0);
 									}
 								},
 							});
