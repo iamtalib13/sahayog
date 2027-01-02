@@ -24,6 +24,7 @@ from sahayog.agent_and_bdo.ld_holidays import (
 
 ADMIN_ROLES = {"L&D Admin", "System Manager", "Administrator"}
 TRAINER_ROLES = {"Trainer", "Trainer Head"}
+MANAGER_ROLES = {"L&D Manager"}
 
 # Event payload fields expected by the calendar frontend
 CALENDAR_FIELDS = [
@@ -135,14 +136,146 @@ def _is_trainer():
     return bool(TRAINER_ROLES & set(frappe.get_roles(frappe.session.user)))
 
 
+def _is_manager():
+    # Frappe's Administrator/admin roles inherit all roles; never let manager
+    # scoping override admin behavior.
+    return not _is_admin() and bool(
+        MANAGER_ROLES & set(frappe.get_roles(frappe.session.user))
+    )
+
+
+def _reportee_tree_ids(root_employee_id):
+    """All reportees under root (all levels, any status), cycle-safe.
+
+    The root employee itself is excluded from the result.
+    """
+    if not root_employee_id:
+        return []
+    rows = frappe.db.get_all(
+        "Employee",
+        fields=["name", "reports_to"],
+        limit_page_length=0,
+    )
+    children = {}
+    for r in rows:
+        if r.reports_to:
+            children.setdefault(r.reports_to, []).append(r.name)
+    seen = {root_employee_id}
+    out = []
+    stack = list(children.get(root_employee_id, []))
+    while stack:
+        emp_id = stack.pop()
+        if emp_id in seen:
+            continue
+        seen.add(emp_id)
+        out.append(emp_id)
+        stack.extend(children.get(emp_id, []))
+    return out
+
+
+def _my_manager_team_ids():
+    """Recursive reportees (Employee ids) for L&D Manager (cached per request)."""
+    cache_key = "_ld_manager_team_ids_" + str(frappe.session.user)
+    if hasattr(frappe.local, cache_key):
+        return getattr(frappe.local, cache_key)
+    me = _my_employee_id()
+    ids = _reportee_tree_ids(me) if me else []
+    setattr(frappe.local, cache_key, ids)
+    return ids
+
+
+def _my_manager_team_scope():
+    """Ids / names / user_ids of all reportees for L&D Manager scoping."""
+    cache_key = "_ld_manager_team_scope_" + str(frappe.session.user)
+    if hasattr(frappe.local, cache_key):
+        return getattr(frappe.local, cache_key)
+    ids = _my_manager_team_ids()
+    names = []
+    user_ids = []
+    if ids:
+        rows = frappe.db.get_all(
+            "Employee",
+            filters={"name": ["in", ids]},
+            fields=["name", "employee_name", "user_id"],
+            limit_page_length=0,
+        )
+        for r in rows:
+            if r.employee_name and r.employee_name not in names:
+                names.append(r.employee_name)
+            if r.user_id and r.user_id not in user_ids:
+                user_ids.append(r.user_id)
+    keys = list(dict.fromkeys(list(ids) + names))
+    scope = {
+        "ids": list(ids),
+        "names": names,
+        "user_ids": user_ids,
+        "keys": keys,
+    }
+    setattr(frappe.local, cache_key, scope)
+    return scope
+
+
+def _manager_can_access_training(info):
+    """True when the training belongs to an L&D Manager's reportees.
+
+    Matches the trainer (employee id or name) or the creator (reportee user).
+    Fails closed when the manager has no reportees.
+    """
+    scope = _my_manager_team_scope()
+    keys = set(scope.get("keys") or [])
+    user_ids = set(scope.get("user_ids") or [])
+    if not keys and not user_ids:
+        return False
+    trainer = info.get("trainer") if hasattr(info, "get") else getattr(info, "trainer", None)
+    owner = info.get("owner") if hasattr(info, "get") else getattr(info, "owner", None)
+    return bool(
+        (trainer and trainer in keys)
+        or (owner and owner in user_ids)
+    )
+
+
+def _manager_or_filters():
+    """frappe.db.get_all OR-filters scoped to the manager's reportees."""
+    scope = _my_manager_team_scope()
+    parts = []
+    if scope.get("keys"):
+        parts.append(["trainer", "in", scope["keys"]])
+    if scope.get("user_ids"):
+        parts.append(["owner", "in", scope["user_ids"]])
+    if not parts:
+        # Fail closed: a manager with no reportees must never see all data.
+        parts.append(["name", "=", "__ld_manager_no_reportees__"])
+    return parts
+
+
+def _manager_trainer_allowed(trainer_keys):
+    keys = set(_my_manager_team_scope().get("keys") or [])
+    return bool(keys & set(trainer_keys or []))
+
+
+def _assert_manager_trainer(trainer):
+    value = (trainer or "").strip()
+    if not value:
+        frappe.throw(_("Select a trainer from your team."))
+    if value not in set(_my_manager_team_scope().get("keys") or []):
+        frappe.throw(
+            _("You can assign trainings only to trainers who report to you."),
+            frappe.PermissionError,
+        )
+
+
 def _my_trainer_name():
     """Employee name linked to the current user (trainer identity for scoping)."""
     return frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "employee_name")
 
 
 def _owner_scope():
-    """Non-admin trainers only see own trainings: created by them OR assigned to them."""
-    if _is_admin() or not _is_trainer():
+    """Scope visibility: admins all; L&D Managers their reportees; trainers own."""
+    if _is_admin():
+        return {}
+    if _is_manager():
+        return _manager_or_filters()
+    if not _is_trainer():
         return {}
     scope = {"owner": frappe.session.user}
     trainer_name = _my_trainer_name()
@@ -157,6 +290,19 @@ def _owner_scope_sql(params, prefix="scope"):
     Returns a condition string ("" for admins). Non-admin non-trainers are
     rejected by callers before reaching here.
     """
+    if _is_admin():
+        return ""
+    if _is_manager():
+        scope = _my_manager_team_scope()
+        parts = []
+        if scope.get("keys"):
+            params[prefix + "_mgr_trainer"] = scope["keys"]
+            parts.append(f"t.trainer IN %({prefix}_mgr_trainer)s")
+        if scope.get("user_ids"):
+            params[prefix + "_mgr_owner"] = scope["user_ids"]
+            parts.append(f"t.owner IN %({prefix}_mgr_owner)s")
+        # Fail closed if the manager has no reportees.
+        return "(" + " OR ".join(parts) + ")" if parts else "1=0"
     scope = _owner_scope()
     if not scope:
         return ""
@@ -184,7 +330,7 @@ def _pref_geo_scope():
     assigned trainings via ``_owner_scope()``; Admins see everything.
     """
     import re as _re
-    if _is_admin() or _is_trainer():
+    if _is_admin() or _is_trainer() or _is_manager():
         return None
     pref_name = frappe.db.get_value("Report Preference", {"user": frappe.session.user}, "name")
     if not pref_name and frappe.db.exists("Report Preference", frappe.session.user):
@@ -405,21 +551,41 @@ def get_user_role_info():
         ["name", "employee_name", "custom_zone", "custom_region", "custom_district", "sahayog_branch"],
         as_dict=True,
     )
-    team_ids = _my_team_ids()
+    is_admin = _is_admin()
+    is_manager = _is_manager()
+    if is_manager and not is_admin:
+        team_ids = _my_manager_team_ids()
+    else:
+        team_ids = _my_team_ids()
     user_roles = set(roles)
+    manager_team = []
+    if is_manager and not is_admin and team_ids:
+        manager_team = frappe.db.get_all(
+            "Employee",
+            filters={"name": ["in", team_ids]},
+            fields=["name", "employee_name"],
+            order_by="employee_name asc",
+            limit_page_length=0,
+        )
+        manager_team = [
+            {"id": e.name, "name": e.employee_name or e.name}
+            for e in manager_team
+        ]
     return {
         "user": frappe.session.user,
-        "is_ld_admin": _is_admin(),
+        "is_ld_admin": is_admin,
+        "is_ld_manager": is_manager,
         "is_ld_trainer": _is_trainer(),
         "is_ld_viewer": "L&D Viewer" in roles,
         "employee": employee or {},
         "roles": roles,
+        "manager_team": manager_team,
         "has_team": bool(team_ids),
         "team_count": len(team_ids),
         # Team Training tab: reportees + an L&D role (so no other team's
         # data is ever visible; grant via the existing L&D Viewer role).
         "can_see_team": bool(team_ids) and bool(
-            user_roles & (ADMIN_ROLES | TRAINER_ROLES | {"L&D Viewer"})
+            user_roles & (ADMIN_ROLES | TRAINER_ROLES | MANAGER_ROLES | {"L&D Viewer"})
         ),
     }
 
@@ -507,16 +673,19 @@ def _my_team_ids():
 
 
 def _require_team_access():
-    """Team Training APIs: reportees + an L&D role (Viewer/Admin/Trainer).
+    """Team Training APIs: reportees + an L&D role (Viewer/Admin/Trainer/Manager).
 
     Role grants eligibility, reportees scope the data — other teams' data
     is never visible. Grant access via the existing L&D Viewer role.
     """
-    team_ids = _my_team_ids()
+    if _is_manager():
+        team_ids = _my_manager_team_ids()
+    else:
+        team_ids = _my_team_ids()
     if not team_ids:
         frappe.throw(_("Team training view is available only for team leaders."))
     user_roles = set(frappe.get_roles(frappe.session.user))
-    if not (user_roles & (ADMIN_ROLES | TRAINER_ROLES | {"L&D Viewer"})):
+    if not (user_roles & (ADMIN_ROLES | TRAINER_ROLES | MANAGER_ROLES | {"L&D Viewer"})):
         frappe.throw(_("You don't have permission to view team trainings. Ask your admin for the L&D Viewer role."))
     return team_ids
 
@@ -848,13 +1017,17 @@ def get_training_list(
 @frappe.whitelist()
 def get_training_details(name):
     """Single training record (drawer view)."""
-    if not _is_admin() and _is_trainer():
+    if not _is_admin():
         info = frappe.db.get_value("Training", name, ["owner", "trainer"], as_dict=True) or {}
-        is_own = info.owner == frappe.session.user or (
-            info.trainer and info.trainer == _my_trainer_name()
-        )
-        if not is_own:
-            frappe.throw(_("You don't have permission to view this training."))
+        if _is_manager():
+            if not _manager_can_access_training(info):
+                frappe.throw(_("You don't have permission to view this training."))
+        elif _is_trainer():
+            is_own = info.owner == frappe.session.user or (
+                info.trainer and info.trainer == _my_trainer_name()
+            )
+            if not is_own:
+                frappe.throw(_("You don't have permission to view this training."))
     doc = frappe.get_doc("Training", name)
     r = doc.as_dict()
     r["date"] = str(doc.from_date or "")[:10]
@@ -1059,6 +1232,10 @@ def create_training(**kwargs):
     if not doc.to_date and doc.from_date:
         doc.to_date = doc.from_date
 
+    # L&D Managers can only schedule trainings for their own reportees.
+    if _is_manager() and not _is_admin():
+        _assert_manager_trainer(doc.get("trainer"))
+
     seen_branches = set()
     for geo in geographies:
         branch_val = None
@@ -1151,7 +1328,7 @@ def update_training_status(training_name, field, value):
     _ensure_can_update(doc)
 
     if field in COMPLETION_FIELDS and int(bool(value)):
-        if not _is_admin():
+        if not (_is_admin() or _is_manager()):
             _sched = parse_scheduled_dates(doc.get("scheduled_dates"))
             end_date = (
                 max(_sched)
@@ -1741,8 +1918,8 @@ def get_mis_report(
     exactly one row), sliced with LIMIT/OFFSET. ``page_size=0`` (or ``None``
     combined with ``page_size<=0``) returns the full dataset for CSV export.
     """
-    if not (_is_admin() or _is_trainer()):
-        frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
+    if not (_is_admin() or _is_trainer() or _is_manager()):
+        frappe.throw(_("Only L&D Admin, L&D Manager and Trainers can generate this report."))
 
     start, end = _report_window(month, from_date, to_date)
 
@@ -2004,8 +2181,8 @@ def get_adherence_report(
     to_date=None,
 ):
     """Training-level adherence & costing rows for a month or custom range."""
-    if not (_is_admin() or _is_trainer()):
-        frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
+    if not (_is_admin() or _is_trainer() or _is_manager()):
+        frappe.throw(_("Only L&D Admin, L&D Manager and Trainers can generate this report."))
     start, end = _report_window(month, from_date, to_date)
 
     conds = [
@@ -2225,8 +2402,8 @@ def get_trainer_performance_report(
     handled and total program hours. Admins see all trainers; trainers see
     only their own row (same owner-scope policy as other reports).
     """
-    if not (_is_admin() or _is_trainer()):
-        frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
+    if not (_is_admin() or _is_trainer() or _is_manager()):
+        frappe.throw(_("Only L&D Admin, L&D Manager and Trainers can generate this report."))
     start, end = _report_window(month, from_date, to_date)
 
     conds = [
@@ -2463,8 +2640,8 @@ def get_employee_training_report(
     Rows are paged at the SQL level (INNER JOIN on participants, LIMIT/OFFSET);
     ``page_size=0``/``None`` returns the full dataset for CSV export.
     """
-    if not (_is_admin() or _is_trainer()):
-        frappe.throw(_("Only L&D Admin and Trainers can generate this report."))
+    if not (_is_admin() or _is_trainer() or _is_manager()):
+        frappe.throw(_("Only L&D Admin, L&D Manager and Trainers can generate this report."))
 
     today_dt = frappe.utils.getdate()
     from_dt = frappe.utils.getdate(from_date) if from_date else frappe.utils.getdate(f"{today_dt.year}-01-01")
@@ -2832,12 +3009,16 @@ def get_agent_options(enabled_only=False):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _require_can_write():
-    if not (_is_admin() or _is_trainer()):
+    if not (_is_admin() or _is_trainer() or _is_manager()):
         frappe.throw("You don't have permission to create trainings.")
 
 
 def _ensure_can_update(doc):
     if _is_admin():
+        return
+    if _is_manager():
+        if not _manager_can_access_training(doc):
+            frappe.throw(_("You don't have permission to update this training."))
         return
     emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, ["name", "employee_name"], as_dict=True) or {}
     emp_id = emp.get("name")
@@ -4044,15 +4225,18 @@ def get_dashboard_data(year=None, month=None, zone=None, region=None, district=N
     # keep only rows whose end (to_date or from_date) falls within the month
     all_rows = [r for r in all_rows if str(r.to_date or r.from_date or "")[:10] >= month_start]
 
-    # Trainers are exempt from the Permission Manager geo filter, so keep their
-    # dashboard limited to their own / assigned trainings.
-    if _is_trainer() and not _is_admin():
-        _own = _owner_scope()
-        all_rows = [
-            r for r in all_rows
-            if r.owner == _own.get("owner")
-            or (_own.get("trainer") and r.trainer == _own.get("trainer"))
-        ]
+    # Trainers/Managers are exempt from the Permission Manager geo filter, so
+    # keep their dashboard limited to their own / team trainings.
+    if not _is_admin():
+        if _is_manager():
+            all_rows = [r for r in all_rows if _manager_can_access_training(r)]
+        elif _is_trainer():
+            _own = _owner_scope()
+            all_rows = [
+                r for r in all_rows
+                if r.owner == _own.get("owner")
+                or (_own.get("trainer") and r.trainer == _own.get("trainer"))
+            ]
 
     # trainer filter (param was previously unused)
     trainer_keys_set = None
@@ -4063,12 +4247,16 @@ def get_dashboard_data(year=None, month=None, zone=None, region=None, district=N
             emp = frappe.db.get_value("Employee", {"employee_name": t}, ["name", "employee_name"], as_dict=True)
         keys = {k for k in ((emp["name"], emp["employee_name"]) if emp else (t,)) if k}
         trainer_keys_set = keys
-        # non-admins may only view their own dashboard
+        # Managers may view their reportees; trainers only themselves.
         if not _is_admin():
-            self_emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, ["name", "employee_name"], as_dict=True)
-            self_keys = {k for k in ((self_emp["name"], self_emp["employee_name"]) if self_emp else ()) if k}
-            if not (keys & self_keys):
-                frappe.throw(_("You can only view your own dashboard."), frappe.PermissionError)
+            if _is_manager():
+                if not _manager_trainer_allowed(keys):
+                    frappe.throw(_("You can only view dashboard data for your team."), frappe.PermissionError)
+            else:
+                self_emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, ["name", "employee_name"], as_dict=True)
+                self_keys = {k for k in ((self_emp["name"], self_emp["employee_name"]) if self_emp else ()) if k}
+                if not (keys & self_keys):
+                    frappe.throw(_("You can only view your own dashboard."), frappe.PermissionError)
         all_rows = [r for r in all_rows if (r.trainer or "") in keys]
 
     # geo filter
@@ -4108,10 +4296,12 @@ def get_dashboard_data(year=None, month=None, zone=None, region=None, district=N
     pm_end   = f"{py}-{pm:02d}-{pm_last}"
     prev_rows_raw = frappe.db.get_all(
         "Training", filters={"docstatus": ["<", 2], "from_date": ["<=", pm_end]},
-        fields=["name", "from_date", "to_date", "status", "status_override", *COMPLETION_FIELDS],
+        fields=["name", "owner", "from_date", "to_date", "status", "status_override", "trainer", *COMPLETION_FIELDS],
         limit_page_length=5000,
     )
     prev_rows = [r for r in prev_rows_raw if str(r.to_date or r.from_date or "")[:10] >= pm_start]
+    if _is_manager() and not _is_admin():
+        prev_rows = [r for r in prev_rows if _manager_can_access_training(r)]
 
     def _st(r):
         sc = sum(1 for f in COMPLETION_FIELDS if r.get(f))
@@ -4473,6 +4663,12 @@ def get_trainers_list(search=None, department=None, branch=None, sort=None, page
     page      = int(page or 1)
     page_size = int(page_size or 12)
 
+    manager_team_ids = None
+    if _is_manager() and not _is_admin():
+        manager_team_ids = _my_manager_team_ids()
+        if not manager_team_ids:
+            return {"trainers": [], "total": 0, "page": page, "page_size": page_size}
+
     # All distinct trainer values from Training doctype. The field stores
     # employee_name (portal + desk), but older rows may hold the Employee ID,
     # so resolve both to Employee records.
@@ -4487,9 +4683,15 @@ def get_trainers_list(search=None, department=None, branch=None, sort=None, page
     if not trainer_values:
         return {"trainers": [], "total": 0, "page": page, "page_size": page_size}
 
+    resolved_filters = {"status": "Active"}
+    if manager_team_ids is not None:
+        resolved_filters = [
+            ["status", "=", "Active"],
+            ["name", "in", manager_team_ids],
+        ]
     resolved = frappe.db.get_all(
         "Employee",
-        filters={"status": "Active"},
+        filters=resolved_filters,
         or_filters=[
             ["name", "in", trainer_values],
             ["employee_name", "in", trainer_values],
@@ -4618,6 +4820,11 @@ def get_trainer_profile(employee_id):
     )
     if not emp:
         frappe.throw(f"Employee {employee_id} not found.")
+
+    # L&D Managers may only open profiles of their reportees.
+    if _is_manager() and not _is_admin():
+        if employee_id not in set(_my_manager_team_ids()):
+            frappe.throw(_("You can only view trainers who report to you."), frappe.PermissionError)
 
     # Branch code: prefer the Employee's sol_id, then sahayog_branch, then
     # the Branch master's own sol_id.
@@ -4756,7 +4963,7 @@ def get_trainer_dashboard_data(trainer=None, months=6, year=None, month=None):
     filter_month = int(month) if month else None
 
     if not trainer:
-        if _is_admin():
+        if _is_admin() or _is_manager():
             frappe.throw(_("trainer is required"))
         trainer = _my_trainer_name() or frappe.session.user
 
@@ -4768,14 +4975,18 @@ def get_trainer_dashboard_data(trainer=None, months=6, year=None, month=None):
 
     trainer_keys = list({k for k in (emp["name"], emp["employee_name"]) if k})
 
-    # Permission: admin any; otherwise only self.
+    # Permission: admin any; manager own reportees; otherwise only self.
     if not _is_admin():
-        self_emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, ["name", "employee_name"], as_dict=True)
-        self_keys = set()
-        if self_emp:
-            self_keys = {k for k in (self_emp["name"], self_emp["employee_name"]) if k}
-        if not (set(trainer_keys) & self_keys):
-            frappe.throw(_("You can only view your own trainer dashboard."), frappe.PermissionError)
+        if _is_manager():
+            if not _manager_trainer_allowed(trainer_keys):
+                frappe.throw(_("You can only view trainer dashboards for your team."), frappe.PermissionError)
+        else:
+            self_emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, ["name", "employee_name"], as_dict=True)
+            self_keys = set()
+            if self_emp:
+                self_keys = {k for k in (self_emp["name"], self_emp["employee_name"]) if k}
+            if not (set(trainer_keys) & self_keys):
+                frappe.throw(_("You can only view your own trainer dashboard."), frappe.PermissionError)
 
     # Bio (mirrors get_trainer_profile).
     bio = frappe.db.get_value(
@@ -5030,9 +5241,15 @@ def get_trainer_departments():
     values = [r.trainer for r in trainer_rows if r.trainer]
     if not values:
         return []
+    emp_filters = {"status": "Active"}
+    if _is_manager() and not _is_admin():
+        manager_team_ids = _my_manager_team_ids()
+        if not manager_team_ids:
+            return []
+        emp_filters = [["status", "=", "Active"], ["name", "in", manager_team_ids]]
     # trainer stores employee_name; match Employee ID too for older rows.
     depts = frappe.db.get_all("Employee",
-                               filters={"status": "Active"},
+                               filters=emp_filters,
                                or_filters=[["name", "in", values], ["employee_name", "in", values]],
                                fields=["department"], group_by="department")
     return sorted([d.department for d in depts if d.department])
@@ -5046,8 +5263,14 @@ def get_trainer_branches():
     values = [r.trainer for r in trainer_rows if r.trainer]
     if not values:
         return []
+    emp_filters = {"status": "Active"}
+    if _is_manager() and not _is_admin():
+        manager_team_ids = _my_manager_team_ids()
+        if not manager_team_ids:
+            return []
+        emp_filters = [["status", "=", "Active"], ["name", "in", manager_team_ids]]
     rows = frappe.db.get_all("Employee",
-                              filters={"status": "Active"},
+                              filters=emp_filters,
                               or_filters=[["name", "in", values], ["employee_name", "in", values]],
                               fields=["branch"], group_by="branch")
     return sorted([r.branch for r in rows if r.branch])
