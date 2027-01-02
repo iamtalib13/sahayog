@@ -315,7 +315,10 @@ def has_branch_visit_review_permission(doc, ptype=None, user=None):
         return True
 
     # Edit-like actions: only creator, visited_by, Administrator/System Manager.
+    # Branch head is allowed at permission level; controller restricts to BM-only fields.
     if ptype in ("write", "submit", "cancel", "delete"):
+        if _branch_head_matches_employee(_get("branch_head"), employee.name):
+            return True
         return False
 
     # Read access: allow branch head and same admin-department users.
