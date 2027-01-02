@@ -236,6 +236,8 @@ class BranchVisitReview(Document):
 			return
 		if self.is_visitor_user():
 			return
+		if self.is_branch_head_user() and self._only_bm_input_changed():
+			return
 		frappe.throw(
 			_("Only the record creator, Visited By, or Administrator can edit this Branch Visit Review."),
 			frappe.PermissionError,
@@ -412,7 +414,7 @@ class BranchVisitReview(Document):
 
 		non_bm_response_fields = (
 			"category", "parameter_name", "response", "observation",
-			"rating_score", "attachment", "qty", "condition",
+			"rating_score", "attachment", "qty", "condition", "admin_input",
 		)
 		for row in (self.get("responses") or []):
 			previous_row = previous_by_name.get(getattr(row, "name", None))
@@ -420,8 +422,8 @@ class BranchVisitReview(Document):
 				if any(not self._values_equal(previous_row.get(field), row.get(field)) for field in non_bm_response_fields):
 					return False
 			else:
-				# Added row: only BM input fields may carry values.
-				if any(row.get(field) for field in ("response", "observation", "rating_score", "attachment", "qty")):
+				# Added row: only BM Remark may carry values.
+				if any(row.get(field) for field in ("response", "observation", "rating_score", "attachment", "qty", "admin_input")):
 					return False
 
 		return True
@@ -605,6 +607,12 @@ class BranchVisitReview(Document):
 		return can_sign_visitor(self.visited_by)
 
 	def is_branch_head_user(self) -> bool:
+		user = frappe.session.user
+		if user == "Administrator":
+			return True
+		emp = frappe.db.get_value("Employee", {"user_id": user}, "name")
+		if emp and self.branch_head and emp == self.branch_head:
+			return True
 		return can_sign_branch_head(self.branch)
 
 	def on_update(self):
