@@ -187,16 +187,86 @@ function selectEvent(event: CalendarEvent) {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-5 sm:px-6 lg:px-8">
-    <div class="flex flex-wrap items-center gap-2.5">
-      <h2 class="mr-2 text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
-        {{ title }}
-      </h2>
+  <div class="mx-auto w-full max-w-[1280px] px-4 pb-10 pt-5 sm:px-6 md:pt-6 lg:px-8">
+    <!-- Mobile header toolbar (unchanged) -->
+    <div class="md:hidden">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h2 class="mr-2 text-[18px] font-semibold leading-[22px] text-[#1D2C2C]">
+          {{ title }}
+        </h2>
 
-      <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class="flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E5ECEA] bg-white text-[#1D2C2C] hover:bg-[#F5F8F7] sm:h-[38px] sm:w-8"
+            aria-label="Previous period"
+            @click="previous"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            class="flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E5ECEA] bg-white text-[#1D2C2C] hover:bg-[#F5F8F7] sm:h-[38px] sm:w-8"
+            aria-label="Next period"
+            @click="next"
+          >
+            ›
+          </button>
+        </div>
+
+        <div class="hidden w-full md:block md:w-auto">
+          <AppSelect
+            v-model="employeeFilter"
+            :options="employeeSelectOptions"
+            placeholder="All employees"
+          />
+        </div>
+
+        <div class="hidden w-full md:block md:w-auto">
+          <AppSelect
+            v-model="statusFilter"
+            :options="statusSelectOptions"
+            placeholder="All statuses"
+          />
+        </div>
+
+        <div class="ml-auto hidden h-[38px] items-center rounded-[7px] bg-[#EDF2F1] p-[3px] md:flex">
+          <button
+            type="button"
+            class="flex h-[32px] w-[84px] items-center justify-center rounded-[5px] text-[12px] leading-[15px]"
+            :class="
+              view === 'month'
+                ? 'bg-white font-semibold text-[#1D2C2C] shadow-sm'
+                : 'font-medium text-[#6C7B7B]'
+            "
+            @click="view = 'month'"
+          >
+            Month
+          </button>
+          <button
+            type="button"
+            class="flex h-[32px] w-[84px] items-center justify-center rounded-[5px] text-[12px] leading-[15px]"
+            :class="
+              view === 'week'
+                ? 'bg-white font-semibold text-[#1D2C2C] shadow-sm'
+                : 'font-medium text-[#6C7B7B]'
+            "
+            @click="view = 'week'"
+          >
+            Week
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calendar toolbar -->
+    <div
+      class="hidden flex-wrap items-center gap-2.5 rounded-[14px] border border-[#E6E6E6] bg-white px-3.5 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.035)] md:flex md:mt-5"
+    >
+      <div class="flex items-center gap-1">
         <button
           type="button"
-          class="flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E5ECEA] bg-white text-[#1D2C2C] hover:bg-[#F5F8F7] sm:h-[38px] sm:w-8"
+          class="flex h-9 w-9 items-center justify-center rounded-[9px] border border-[#E6E6E6] bg-white text-[16px] text-[#171717] transition hover:bg-[#FAFAFA]"
           aria-label="Previous period"
           @click="previous"
         >
@@ -204,16 +274,27 @@ function selectEvent(event: CalendarEvent) {
         </button>
         <button
           type="button"
-          class="flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E5ECEA] bg-white text-[#1D2C2C] hover:bg-[#F5F8F7] sm:h-[38px] sm:w-8"
+          class="flex h-9 w-9 items-center justify-center rounded-[9px] border border-[#E6E6E6] bg-white text-[16px] text-[#171717] transition hover:bg-[#FAFAFA]"
           aria-label="Next period"
           @click="next"
         >
           ›
         </button>
-
       </div>
 
-      <div class="hidden w-full md:block md:w-auto">
+      <button
+        type="button"
+        class="inline-flex h-9 items-center rounded-[9px] border border-[#E6E6E6] bg-white px-3 text-[11px] font-semibold text-[#404040] transition hover:bg-[#FAFAFA]"
+        @click="goToday"
+      >
+        Today
+      </button>
+
+      <h2 class="ml-1 mr-1 text-[16px] font-semibold leading-[20px] text-[#171717] md:text-[18px] md:leading-[22px]">
+        {{ title }}
+      </h2>
+
+      <div class="hidden w-[170px] md:block">
         <AppSelect
           v-model="employeeFilter"
           :options="employeeSelectOptions"
@@ -221,7 +302,7 @@ function selectEvent(event: CalendarEvent) {
         />
       </div>
 
-      <div class="hidden w-full md:block md:w-auto">
+      <div class="hidden w-[158px] md:block">
         <AppSelect
           v-model="statusFilter"
           :options="statusSelectOptions"
@@ -229,14 +310,14 @@ function selectEvent(event: CalendarEvent) {
         />
       </div>
 
-      <div class="ml-auto hidden h-[38px] items-center rounded-[7px] bg-[#EDF2F1] p-[3px] md:flex">
+      <div class="ml-auto hidden h-9 items-center rounded-[10px] bg-[#F3F3F3] p-[3px] md:flex">
         <button
           type="button"
-          class="flex h-[32px] w-[84px] items-center justify-center rounded-[5px] text-[12px] leading-[15px]"
+          class="flex h-[30px] w-[76px] items-center justify-center rounded-[8px] text-[11.5px] leading-[15px] transition"
           :class="
             view === 'month'
-              ? 'bg-white font-semibold text-[#1D2C2C] shadow-sm'
-              : 'font-medium text-[#6C7B7B]'
+              ? 'bg-white font-semibold text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+              : 'font-medium text-[#737373]'
           "
           @click="view = 'month'"
         >
@@ -244,11 +325,11 @@ function selectEvent(event: CalendarEvent) {
         </button>
         <button
           type="button"
-          class="flex h-[32px] w-[84px] items-center justify-center rounded-[5px] text-[12px] leading-[15px]"
+          class="flex h-[30px] w-[76px] items-center justify-center rounded-[8px] text-[11.5px] leading-[15px] transition"
           :class="
             view === 'week'
-              ? 'bg-white font-semibold text-[#1D2C2C] shadow-sm'
-              : 'font-medium text-[#6C7B7B]'
+              ? 'bg-white font-semibold text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+              : 'font-medium text-[#737373]'
           "
           @click="view = 'week'"
         >
@@ -319,7 +400,7 @@ function selectEvent(event: CalendarEvent) {
       </div>
     </div>
 
-    <div class="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_322px]">
+    <div class="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div class="min-w-0">
         <MonthView
           :cursor="cursor"
@@ -396,7 +477,7 @@ function selectEvent(event: CalendarEvent) {
           </div>
         </div>
 
-        <div class="mt-4 flex flex-wrap items-center gap-5 text-[11px] leading-[13px] text-[#6C7B7B]">
+        <div class="mt-4 flex flex-wrap items-center gap-5 md:hidden text-[11px] leading-[13px] text-[#6C7B7B]">
           <span class="inline-flex items-center gap-2">
             <span class="h-[7px] w-[7px] rounded-full bg-[#217344]" /> Approved
           </span>
@@ -410,9 +491,24 @@ function selectEvent(event: CalendarEvent) {
             <span class="h-[7px] w-[7px] rounded-full bg-[#B43930]" /> Rejected
           </span>
         </div>
+
+        <div class="mt-4 hidden flex-wrap items-center gap-2 md:flex text-[11px] leading-[13px] text-[#737373]">
+          <span class="inline-flex items-center gap-2 rounded-full border border-[#E6E6E6] bg-white px-2.5 py-1.5">
+            <span class="h-[7px] w-[7px] rounded-full bg-[#1B7A4B]" /> Approved
+          </span>
+          <span class="inline-flex items-center gap-2 rounded-full border border-[#E6E6E6] bg-white px-2.5 py-1.5">
+            <span class="h-[7px] w-[7px] rounded-full bg-[#9A6700]" /> Pending approval
+          </span>
+          <span class="inline-flex items-center gap-2 rounded-full border border-[#E6E6E6] bg-white px-2.5 py-1.5">
+            <span class="h-[7px] w-[7px] rounded-full bg-[#737373]" /> Draft
+          </span>
+          <span class="inline-flex items-center gap-2 rounded-full border border-[#E6E6E6] bg-white px-2.5 py-1.5">
+            <span class="h-[7px] w-[7px] rounded-full bg-[#B42318]" /> Rejected
+          </span>
+        </div>
       </div>
 
-      <aside class="hidden lg:block">
+      <aside class="hidden lg:sticky lg:top-[88px] lg:block">
         <TravelDetailsPanel
           v-if="selectedEvent"
           :request="selectedEvent.row"
@@ -421,13 +517,30 @@ function selectEvent(event: CalendarEvent) {
         />
         <div
           v-else
-          class="rounded-lg border border-[#E5ECEA] bg-white px-[22px] py-6"
+          class="rounded-[16px] border border-[#E6E6E6] bg-white px-5 py-7 text-center shadow-[0_2px_8px_rgba(0,0,0,0.035)]"
         >
-          <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#6C7B7B]">
-            Travel details
+          <span
+            class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F2F2F2] text-[#262626]"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="4" width="18" height="17" rx="2.5" />
+              <path d="M8 2v4M16 2v4M3 10h18" />
+            </svg>
+          </span>
+          <p class="mt-3 text-[13px] font-semibold text-[#171717]">
+            Select a trip
           </p>
-          <p class="mt-3 text-[12px] leading-[18px] text-[#6C7B7B]">
-            Select a travel request on the calendar to see the employee, dates,
+          <p class="mt-1.5 text-[11.5px] leading-[17px] text-[#737373]">
+            Choose a travel request on the calendar to see the employee, dates,
             purpose and approval status.
           </p>
         </div>

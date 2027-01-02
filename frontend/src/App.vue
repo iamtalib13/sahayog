@@ -22,7 +22,7 @@ onMounted(() => loadTravel())
 <template>
   <FrappeUIProvider>
     <div
-      class="flex min-h-screen overflow-x-clip bg-white text-[#1D2C2C] antialiased md:bg-[#F5F8F7]"
+      class="flex min-h-screen overflow-x-clip bg-white text-[#1D2C2C] antialiased md:bg-[#F6F6F6]"
     >
       <AppSidebar :open="navOpen" @close="navOpen = false" />
 

@@ -117,14 +117,13 @@ async function confirmReject() {
 }
 
 function actionTone(tone: string): string {
-  const base = ''
   if (tone === 'green')
-    return 'border-[#217344] bg-[#E9F7EF] text-[#217344] hover:bg-[#DCEFE6]'
+    return 'border-[#9FD3B5] bg-[#E9F7EF] text-[#186B42] hover:bg-[#DCEFE6]'
   if (tone === 'amber')
-    return 'border-[#8D620C] bg-[#FFF6DD] text-[#8D620C] hover:bg-[#FDEFD6]'
+    return 'border-[#E8CF98] bg-[#FEF4E2] text-[#8A5C00] hover:bg-[#FDEFD6]'
   if (tone === 'red')
-    return 'border-[#B43930] bg-[#FDECEC] text-[#B43930] hover:bg-[#FAD9D9]'
-  return 'border-[#3B7374] bg-[#EAF2F1] text-[#3B7374] hover:bg-[#D7E9E8]'
+    return 'border-[#EDB9B4] bg-[#FDECEA] text-[#B42318] hover:bg-[#FAD9D9]'
+  return 'border-[#D4D4D4] bg-[#F2F2F2] text-[#262626] hover:bg-[#E8E8E8]'
 }
 watch(
   () => props.request?.name,
@@ -152,24 +151,27 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
     v-if="request"
     class="flex flex-col"
     :class="[
-      plain ? '' : 'h-full rounded-lg border border-[#E5ECEA] bg-white',
+      plain ? '' : 'overflow-hidden rounded-[16px] border border-[#E6E6E6] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.035)]',
       bounded ? 'max-h-[calc(100dvh_-_12.5rem)]' : '',
     ]"
   >
-    <div v-if="!plain || closable" class="flex items-center justify-between px-5 pt-4">
-      <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#6C7B7B]">
-        Travel details
+    <div
+      v-if="!plain || closable"
+      class="flex items-center justify-between border-b border-[#E6E6E6] px-5 py-3"
+    >
+      <p class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#737373]">
+        Travel request details
       </p>
       <button
         v-if="closable"
         type="button"
-        class="flex h-9 w-9 items-center justify-center rounded-full text-[#6C7B7B] active:bg-[#F5F8F7] hover:bg-[#F5F8F7] sm:h-7 sm:w-7"
+        class="flex h-8 w-8 items-center justify-center rounded-full text-[#737373] transition hover:bg-[#F7F7F7] hover:text-[#171717]"
         aria-label="Close details"
         @click="$emit('close')"
       >
         <svg
           viewBox="0 0 24 24"
-          class="h-5 w-5"
+          class="h-4 w-4"
           fill="none"
           stroke="currentColor"
           stroke-width="1.8"
@@ -182,95 +184,123 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
     </div>
 
     <div
-      class="flex-1 px-5 pb-4 pt-3"
+      class="flex-1 px-5 pb-4 pt-4"
       :class="bounded ? 'min-h-0 overflow-y-auto panel-scroll' : ''"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <StatusBadge :state="request.workflow_state" :full="true" />
-        <span class="text-[11px] font-medium text-[#6C7B7B]">
+        <StatusBadge :state="request.workflow_state" :full="true" pill />
+        <span class="text-[11px] font-medium text-[#737373]">
           {{ request.name }} · {{ request.travel_type || 'Domestic' }}
         </span>
       </div>
 
-      <p class="mt-3 text-[18px] font-semibold leading-snug text-[#1D2C2C]">
-        {{ routeTitle }}
-      </p>
+      <div class="mt-3 flex items-start gap-3">
+        <span
+          class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#F2F2F2] text-[#262626]"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            class="h-[18px] w-[18px]"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M17.2 2.8 9.6 10.4" />
+            <path d="m17.2 2.8-4.8 14.4-2.8-6.4-6.4-2.8 14-5.2Z" />
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <p class="text-[19px] font-semibold leading-[24px] tracking-[-0.01em] text-[#171717]">
+            {{ routeTitle }}
+          </p>
+          <p class="mt-0.5 text-[11.5px] leading-[16px] text-[#737373]">
+            {{ formatDuration(request.departure_date, request.return_date) }}
+          </p>
+        </div>
+      </div>
 
-      <div class="my-3.5 h-px bg-[#E5ECEA]" />
-
-      <!-- Compact 2-column metadata grid (fits cleanly without excessive scrolling) -->
-      <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
-        <div>
-          <dt class="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#6C7B7B]">
+      <!-- Key facts -->
+      <dl class="mt-4 grid grid-cols-2 gap-2.5">
+        <div class="rounded-[12px] border border-[#E6E6E6] bg-[#FAFAFA] px-3 py-2.5">
+          <dt class="text-[9.5px] font-semibold uppercase tracking-[0.07em] text-[#8A8A8A]">
             Employee
           </dt>
-          <dd class="mt-1 text-[12px] font-medium text-[#1D2C2C]">
+          <dd class="mt-1 truncate text-[12.5px] font-semibold leading-[17px] text-[#171717]">
             {{ toTitleCase(request.employee_name) || '—' }}
           </dd>
-          <dd class="text-[10px] text-[#6C7B7B]">
+          <dd class="text-[10.5px] leading-[14px] text-[#737373]">
             {{ request.employee || '—' }}
           </dd>
         </div>
 
-        <div>
-          <dt class="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#6C7B7B]">
+        <div class="rounded-[12px] border border-[#E6E6E6] bg-[#FAFAFA] px-3 py-2.5">
+          <dt class="text-[9.5px] font-semibold uppercase tracking-[0.07em] text-[#8A8A8A]">
             Travel window
           </dt>
-          <dd class="mt-1 text-[12px] font-medium text-[#1D2C2C]">
+          <dd class="mt-1 text-[12px] font-semibold leading-[17px] text-[#171717]">
             {{ formatLongRange(request.departure_date, request.return_date) }}
           </dd>
-          <dd class="text-[10px] text-[#6C7B7B]">
+          <dd class="text-[10.5px] leading-[14px] text-[#737373]">
             {{ formatDuration(request.departure_date, request.return_date) }}
           </dd>
         </div>
 
-        <div>
-          <dt class="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#6C7B7B]">
+        <div class="rounded-[12px] border border-[#E6E6E6] bg-[#FAFAFA] px-3 py-2.5">
+          <dt class="text-[9.5px] font-semibold uppercase tracking-[0.07em] text-[#8A8A8A]">
             Purpose
           </dt>
-          <dd class="mt-1 text-[12px] font-medium text-[#1D2C2C]">
+          <dd class="mt-1 text-[12.5px] font-semibold leading-[17px] text-[#171717]">
             {{ request.purpose_of_travel || '—' }}
           </dd>
         </div>
 
-        <div>
-          <dt class="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#6C7B7B]">
-            Est. total cost
+        <div class="rounded-[12px] border border-[#E6E6E6] bg-[#FAFAFA] px-3 py-2.5">
+          <dt class="text-[9.5px] font-semibold uppercase tracking-[0.07em] text-[#8A8A8A]">
+            Estimated cost
           </dt>
-          <dd class="mt-1 text-[12px] font-semibold text-[#1D2C2C]">
+          <dd class="mt-1 text-[13px] font-semibold leading-[17px] text-[#171717]">
             {{ formatCurrency(request.estimated_travel_cost) }}
           </dd>
         </div>
 
-        <div v-if="request.advance_required" class="col-span-2">
-          <dt class="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#6C7B7B]">
+        <div
+          v-if="request.advance_required"
+          class="col-span-2 rounded-[12px] border border-[#E6E6E6] bg-[#FAFAFA] px-3 py-2.5"
+        >
+          <dt class="text-[9.5px] font-semibold uppercase tracking-[0.07em] text-[#8A8A8A]">
             Advance requested
           </dt>
-          <dd class="mt-1 text-[12px] font-medium text-[#1D2C2C]">
+          <dd class="mt-1 text-[12px] font-medium leading-[17px] text-[#171717]">
             {{ formatCurrency(request.advance_amount) }}
-            <span v-if="request.advance_justification" class="font-normal text-[#6C7B7B]">
+            <span v-if="request.advance_justification" class="font-normal text-[#737373]">
               · {{ request.advance_justification }}
             </span>
           </dd>
         </div>
 
-        <div v-if="request.deviation_requested" class="col-span-2">
-          <dt class="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#6C7B7B]">
+        <div
+          v-if="request.deviation_requested"
+          class="col-span-2 rounded-[12px] border border-[#F0DDB8] bg-[#FEF9EF] px-3 py-2.5"
+        >
+          <dt class="text-[9.5px] font-semibold uppercase tracking-[0.07em] text-[#9A6700]">
             Policy deviation
           </dt>
-          <dd class="mt-1 text-[12px] text-[#8D620C]">
+          <dd class="mt-1 text-[12px] leading-[17px] text-[#8A5C00]">
             {{ request.deviation_reason || 'Requested' }}
           </dd>
         </div>
       </dl>
 
-      <!-- Multi-leg Itinerary Timeline -->
+      <!-- Multi-leg itinerary timeline -->
       <div v-if="itineraryLegs.length" class="mt-4">
         <div class="mb-2 flex items-center justify-between">
-          <p class="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#6C7B7B]">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8A8A8A]">
             Travel itinerary
           </p>
-          <span class="text-[10px] font-medium text-[#6C7B7B]">
+          <span class="rounded-full bg-[#F3F3F3] px-2 py-0.5 text-[10px] font-semibold text-[#666666]">
             {{ itineraryLegs.length }} {{ itineraryLegs.length === 1 ? 'leg' : 'legs' }}
           </span>
         </div>
@@ -279,89 +309,113 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
           <li
             v-for="(leg, idx) in itineraryLegs"
             :key="leg.name || idx"
-            class="rounded-[6px] border border-[#E5ECEA] bg-[#F7FAF9] px-3 py-2"
+            class="rounded-[12px] border border-[#E6E6E6] bg-white px-3 py-2.5"
           >
             <div class="flex items-start justify-between gap-2">
-              <p class="text-[12px] font-semibold text-[#1D2C2C]">
-                {{ idx + 1 }}. {{ leg.travel_from || '—' }} → {{ leg.travel_to || '—' }}
+              <p class="text-[12.5px] font-semibold leading-[17px] text-[#171717]">
+                <span class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F2F2F2] text-[10px] font-semibold text-[#262626]">
+                  {{ idx + 1 }}
+                </span>
+                {{ leg.travel_from || '—' }} → {{ leg.travel_to || '—' }}
               </p>
-              <span class="shrink-0 rounded bg-[#EAF2F1] px-1.5 py-0.5 text-[10px] font-medium text-[#3B7374]">
+              <span class="shrink-0 rounded-full bg-[#F2F2F2] px-2 py-0.5 text-[10px] font-semibold text-[#262626]">
                 {{ leg.mode_of_travel || '—' }}
               </span>
             </div>
 
-            <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6C7B7B]">
-              <span>
-                {{ formatRange(leg.departure_date, leg.arrival_date) }}
-              </span>
-              <span v-if="Number(leg.estimated_cost) > 0" class="font-medium text-[#1D2C2C]">
+            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 pl-6 text-[11px] text-[#737373]">
+              <span>{{ formatRange(leg.departure_date, leg.arrival_date) }}</span>
+              <span v-if="Number(leg.estimated_cost) > 0" class="font-semibold text-[#171717]">
                 {{ formatCurrency(leg.estimated_cost) }}
               </span>
             </div>
 
             <p
               v-if="leg.lodging_required"
-              class="mt-1.5 inline-flex flex-wrap items-center gap-1 rounded bg-[#E9F7EF] px-2 py-0.5 text-[10px] font-medium text-[#217344]"
+              class="ml-6 mt-1.5 inline-flex flex-wrap items-center gap-1 rounded-full bg-[#E9F7EF] px-2.5 py-0.5 text-[10px] font-semibold text-[#186B42]"
             >
               <span>Hotel: {{ leg.preferred_area_for_lodging || 'Required' }}</span>
-              <span v-if="leg.check_in_date || leg.check_out_date">
+              <span v-if="leg.check_in_date || leg.check_out_date" class="font-medium">
                 · {{ formatRange(leg.check_in_date, leg.check_out_date) }}
               </span>
             </p>
 
-            <p v-if="leg.other_details" class="mt-1 text-[10px] text-[#6C7B7B]">
+            <p v-if="leg.other_details" class="ml-6 mt-1 text-[10.5px] leading-[15px] text-[#737373]">
               {{ leg.other_details }}
             </p>
           </li>
         </ol>
       </div>
 
-      <div v-else class="mt-4">
-        <p class="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#6C7B7B]">
+      <div v-else class="mt-4 rounded-[12px] border border-[#E6E6E6] bg-[#FAFAFA] px-3 py-2.5">
+        <p class="text-[9.5px] font-semibold uppercase tracking-[0.07em] text-[#8A8A8A]">
           Mode of travel
         </p>
-        <p class="mt-1 text-[12px] font-medium text-[#1D2C2C]">
+        <p class="mt-1 text-[12.5px] font-semibold text-[#171717]">
           {{ request.mode_of_travel || '—' }}
         </p>
       </div>
 
-      <div class="my-3.5 h-px bg-[#E5ECEA]" />
-
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[6px] border-l-[3px] border-[#3B7374] bg-[#EAF2F1] py-2 pl-3 pr-3">
-        <span class="text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#6C7B7B]">
-          Reporting manager
+      <!-- Reporting manager -->
+      <div class="mt-3.5 flex items-center gap-2.5 rounded-[12px] border border-[#E6E6E6] bg-[#F7F7F7] px-3 py-2.5">
+        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#262626]">
+          <svg
+            viewBox="0 0 20 20"
+            class="h-3.5 w-3.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="10" cy="7" r="3.2" />
+            <path d="M4 16.5a6 6 0 0 1 12 0" />
+          </svg>
         </span>
-        <span class="text-[12px] font-semibold leading-[15px] text-[#1D2C2C]">
-          {{
-            toTitleCase(travelStore.managerNames[request.reporting_manager || '']) ||
-            request.reporting_manager ||
-            '—'
-          }}
-        </span>
+        <div class="min-w-0">
+          <p class="text-[9.5px] font-semibold uppercase leading-[12px] tracking-[0.07em] text-[#8A8A8A]">
+            Reporting manager
+          </p>
+          <p class="mt-0.5 truncate text-[12px] font-semibold leading-[16px] text-[#171717]">
+            {{
+              toTitleCase(travelStore.managerNames[request.reporting_manager || '']) ||
+              request.reporting_manager ||
+              '—'
+            }}
+          </p>
+        </div>
       </div>
-      <p v-if="request.approver_remarks" class="mt-2 text-[11px] leading-[16px] text-[#6C7B7B]">
+
+      <p
+        v-if="request.approver_remarks"
+        class="mt-2.5 rounded-[12px] border border-[#E6E6E6] bg-white px-3 py-2.5 text-[11.5px] leading-[17px] text-[#404040]"
+      >
+        <span class="mb-0.5 block text-[9.5px] font-semibold uppercase tracking-[0.07em] text-[#8A8A8A]">
+          Approver remarks
+        </span>
         {{ request.approver_remarks }}
       </p>
     </div>
 
     <div
       class="px-5 pb-4"
-      :class="bounded ? 'shrink-0 border-t border-[#E5ECEA] bg-white pt-3' : ''"
+      :class="bounded ? 'shrink-0 border-t border-[#E6E6E6] bg-white pt-3' : 'pt-1'"
     >
       <div v-if="availableActions.length" class="mb-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <label
             for="desktop-approver-note"
-            class="text-[9px] font-semibold uppercase leading-[11px] tracking-[0.08em] text-[#6C7B7B]"
+            class="text-[10px] font-semibold uppercase leading-[12px] tracking-[0.08em] text-[#8A8A8A]"
           >
             Approver note
-            <span class="font-normal normal-case tracking-normal text-[#6C7B7B]">(optional)</span>
+            <span class="font-normal normal-case tracking-normal text-[#9A9A9A]">(optional)</span>
           </label>
           <span
             v-if="awaitingMyApproval"
-            class="inline-flex items-center gap-1 rounded-full bg-[#FFF6DD] px-2 py-0.5 text-[10px] font-medium leading-[14px] text-[#8D620C]"
+            class="inline-flex items-center gap-1.5 rounded-full bg-[#FEF4E2] px-2.5 py-1 text-[10px] font-semibold leading-[13px] text-[#8A5C00]"
           >
-            <span class="h-[5px] w-[5px] shrink-0 rounded-full bg-[#8D620C]" />
+            <span class="h-[5px] w-[5px] shrink-0 rounded-full bg-[#C58A1C]" />
             Awaiting your approval
           </span>
         </div>
@@ -370,9 +424,9 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
           v-model="remarks"
           rows="2"
           placeholder="Add a note (reason required to reject)"
-          class="mt-1.5 w-full resize-none rounded-[6px] border border-[#E5ECEA] bg-white px-3 py-2 text-[12px] leading-[16px] text-[#1D2C2C] placeholder:text-[#6C7B7B] focus:border-[#3B7374] focus:outline-none"
+          class="mt-1.5 w-full resize-none rounded-[10px] border border-[#E6E6E6] bg-white px-3 py-2 text-[12px] leading-[17px] text-[#171717] placeholder:text-[#9A9A9A] transition focus:border-[#A3A3A3] focus:outline-none focus:ring-[3px] focus:ring-[#262626]/12"
         />
-        <p v-if="actionError" class="mt-2 text-[11px] leading-[14px] text-[#B43930]">
+        <p v-if="actionError" class="mt-2 text-[11px] leading-[15px] text-[#B42318]">
           {{ actionError }}
         </p>
         <div class="mt-2.5 flex flex-wrap gap-2">
@@ -381,7 +435,7 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
             :key="action.action"
             type="button"
             :disabled="acting"
-            class="inline-flex min-h-[40px] items-center justify-center rounded-[6px] border px-4 text-[12px] font-medium leading-[13px] disabled:opacity-50 sm:min-h-0 sm:h-[34px] sm:px-3 sm:text-[11px]"
+            class="inline-flex h-9 items-center justify-center rounded-[9px] border px-3.5 text-[11.5px] font-semibold leading-[14px] transition disabled:opacity-50"
             :class="actionTone(action.tone)"
             @click="runAction(action.action)"
           >
@@ -393,46 +447,51 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
       <RouterLink
         v-if="request.workflow_state === 'Draft'"
         :to="`/requests/${request.name}/edit`"
-        class="mb-2 flex h-10 items-center justify-center gap-2 rounded-[6px] border border-[#E5ECEA] bg-white text-[12px] font-medium leading-[15px] text-[#1D2C2C] hover:bg-[#F5F8F7] sm:h-[36px]"
+        class="mb-2 flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#E6E6E6] bg-white text-[12px] font-semibold leading-[15px] text-[#171717] transition hover:bg-[#FAFAFA]"
       >
-        Edit Draft <span aria-hidden="true">→</span>
+        Edit draft <span aria-hidden="true">→</span>
       </RouterLink>
       <a
         :href="deskUrl"
-        class="flex h-10 items-center justify-center gap-2 rounded-[6px] bg-[#3B7374] text-[12px] font-medium leading-[15px] text-white hover:bg-[#356C6D] sm:h-[36px]"
+        class="flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#262626] text-[12px] font-semibold leading-[15px] text-white transition hover:bg-[#171717]"
       >
-        View Travel Request <span aria-hidden="true">→</span>
+        Open in Desk <span aria-hidden="true">→</span>
       </a>
     </div>
 
     <Teleport to="body">
       <div
         v-if="confirmOpen"
-        class="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-4 sm:items-center"
+        class="fixed inset-0 z-[60] flex items-end justify-center bg-[#000000]/45 p-4 backdrop-blur-[2px] sm:items-center"
         role="dialog"
         aria-modal="true"
         aria-labelledby="reject-confirm-title"
       >
-        <div class="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
-          <p
-            id="reject-confirm-title"
-            class="text-[15px] font-semibold leading-[19px] text-[#1D2C2C]"
-          >
-            Reject Travel Request?
-          </p>
-          <p class="mt-2 text-[12px] leading-[17px] text-[#6C7B7B]">
+        <div class="w-full max-w-sm rounded-[16px] border border-[#E6E6E6] bg-white p-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.4)]">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#FDECEA] text-[#B42318]">
+              <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M10 5v6M10 14v.2" />
+              </svg>
+            </span>
+            <p
+              id="reject-confirm-title"
+              class="text-[15px] font-semibold leading-[20px] text-[#171717]"
+            >
+              Reject travel request?
+            </p>
+          </div>
+          <p class="mt-2.5 text-[12px] leading-[18px] text-[#737373]">
             {{ request.name }} will be rejected and the employee will need to
             resubmit. Your reason will be saved in the timeline.
           </p>
-          <p
-            class="mt-4 rounded-[6px] bg-[#F5F8F7] px-3 py-2 text-[12px] leading-[17px] text-[#1D2C2C]"
-          >
+          <p class="mt-3 rounded-[10px] border border-[#E6E6E6] bg-[#FAFAFA] px-3 py-2 text-[12px] leading-[17px] text-[#171717]">
             “{{ remarks.trim() }}”
           </p>
-          <div class="mt-5 flex justify-end gap-2">
+          <div class="mt-4 flex justify-end gap-2">
             <button
               type="button"
-              class="inline-flex h-10 items-center rounded-[6px] border border-[#E5ECEA] bg-white px-4 text-[12px] font-medium leading-[15px] text-[#1D2C2C] hover:bg-[#F5F8F7]"
+              class="inline-flex h-9 items-center rounded-[9px] border border-[#E6E6E6] bg-white px-3.5 text-[12px] font-semibold text-[#171717] transition hover:bg-[#FAFAFA]"
               @click="cancelReject"
             >
               Cancel
@@ -440,10 +499,10 @@ const itineraryLegs = computed(() => props.request?.itinerary || [])
             <button
               type="button"
               :disabled="acting"
-              class="inline-flex h-10 items-center rounded-[6px] bg-[#B43930] px-4 text-[12px] font-medium leading-[15px] text-white hover:bg-[#9a1c13] disabled:opacity-50"
+              class="inline-flex h-9 items-center rounded-[9px] bg-[#B42318] px-3.5 text-[12px] font-semibold text-white transition hover:bg-[#961B12] disabled:opacity-50"
               @click="confirmReject"
             >
-              Reject Request
+              Reject request
             </button>
           </div>
         </div>
