@@ -101,3 +101,4 @@ sahayog.patches.enable_audit_track_changes
 sahayog.patches.create_ta_manager_role
 sahayog.patches.add_ta_incentive_indexes
 sahayog.patches.custom_fields.add_finacle_deactivated_on_to_employee
+sahayog.patches.add_ld_manager_role
