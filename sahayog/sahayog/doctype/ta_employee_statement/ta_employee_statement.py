@@ -1,6 +1,7 @@
 # Copyright (c) 2026, Developer Team and contributors
 # For license information, please see license.txt
 
+import re
 from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
 
@@ -70,6 +71,48 @@ def _build_debit_ac_no(credit_ac_no, suffix):
 	if len(credit_ac) >= 4 and suffix:
 		return "{0}{1}".format(credit_ac[:4], suffix)
 	return ""
+
+
+def _normalize_link_key(value):
+	return re.sub(r"\s+", "", str(value or "")).upper()
+
+
+def _build_link_lookup(doctype):
+	names = frappe.get_all(doctype, pluck="name", limit_page_length=0)
+	exact = set(names)
+	normalized = {}
+	initials = {}
+	for name in names:
+		normalized.setdefault(_normalize_link_key(name), []).append(name)
+		words = re.findall(r"[A-Za-z0-9]+", str(name))
+		if len(words) > 1:
+			key = "".join(word[0] for word in words).upper()
+			initials.setdefault(key, []).append(name)
+	return exact, normalized, initials
+
+
+def _resolve_link_value(value, lookup):
+	"""Resolve a legacy Link value to an existing record, or return None.
+
+	Matches exact names, then whitespace/case-normalized names
+	(e.g. ``ZONE-1`` -> ``Zone -1``), then unambiguous initials
+	(e.g. ``HO`` -> ``Head Office``). Unknown values are dropped instead
+	of failing the whole TA calculation on Link validation.
+	"""
+	raw = str(value or "").strip()
+	if not raw:
+		return None
+	exact, normalized, initials = lookup
+	if raw in exact:
+		return raw
+	key = _normalize_link_key(raw)
+	matches = normalized.get(key) or []
+	if len(matches) == 1:
+		return matches[0]
+	matches = initials.get(key) or []
+	if len(matches) == 1:
+		return matches[0]
+	return None
 
 
 def _get_employee_name_for_user(user):
@@ -249,6 +292,12 @@ def calculate_ta(ta_month):
 
 	month_label = month_end.strftime("%b-%y")
 	narration = "TA for month of {0}".format(month_label)
+	link_lookups = {}
+
+	def resolve_link(doctype, value):
+		if doctype not in link_lookups:
+			link_lookups[doctype] = _build_link_lookup(doctype)
+		return _resolve_link_value(value, link_lookups[doctype])
 
 	for employee_name, entry in summary.items():
 		employee_doc = entry["employee_doc"]
@@ -281,10 +330,12 @@ def calculate_ta(ta_month):
 				"employee_code": employee_doc.get("employee_number"),
 				"employee_name": employee_doc.get("employee_name"),
 				"role": role,
-				"zone": employee_doc.get("custom_zone"),
-				"region": employee_doc.get("custom_region"),
+				"zone": resolve_link("Zone", employee_doc.get("custom_zone")),
+				"region": resolve_link("Region", employee_doc.get("custom_region")),
 				"district": employee_doc.get("custom_district"),
-				"branch": employee_doc.get("sahayog_branch"),
+				"branch": resolve_link(
+					"Sahayog Branch", employee_doc.get("sahayog_branch")
+				),
 				"dd_ac": counts.get("DD", 0),
 				"rd_ac": counts.get("RD", 0),
 				"smbg_ac": counts.get("SMBG", 0),
