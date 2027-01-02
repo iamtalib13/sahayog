@@ -199,7 +199,7 @@
    "default": "0",
    "fieldname": "branch_head_signoff",
    "fieldtype": "Check",
-   "label": "Branch Head Sign-Off"
+   "label": "Branch Manager Sign-Off"
   },
   {
    "fieldname": "branch_head_signed_at",
