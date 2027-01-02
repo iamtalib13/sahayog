@@ -100,7 +100,7 @@ frappe.ui.form.on("Branch Visit Review", {
 	refresh(frm) {
 		make_form_sidebar_collapsible(frm);
 		const is_admin = frappe.session.user === "Administrator" || (frappe.user_roles || []).includes("System Manager");
-		if (frm.is_new() && !frm.doc.visited_by && !is_admin) {
+		if (frm.is_new() && !is_admin) {
 			frappe.db.get_value("Employee", { user_id: frappe.session.user }, "name").then((r) => {
 				if (r && r.message && r.message.name) {
 					frm.set_value("visited_by", r.message.name);
