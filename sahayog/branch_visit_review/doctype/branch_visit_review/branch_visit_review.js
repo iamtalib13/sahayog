@@ -1165,7 +1165,7 @@ function render_checklist(frm, template) {
 								})
 							: null;
 						if (!linked) {
-							return "<span class='raise-ticket' title='Raise ticket' style='cursor:pointer;'>&#9998;</span>";
+							return "<span class='raise-ticket' title='Raise ticket' style='cursor:pointer;color:#5e64ff;font-size:12px;white-space:nowrap;'>&#9998; Raise Ticket</span>";
 						}
 						let tlink = frappe.utils.get_form_link
 							? frappe.utils.get_form_link("Sahayog Ticket", linked.sahayog_ticket)
