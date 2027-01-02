@@ -5728,24 +5728,18 @@
         }
       }
 
-      /* Trainers directory: 3x3 grid fits the viewport — no scrolling needed.
-         Cards shrink to share the available height; pagination stays visible. */
+      /* Trainers directory: 3x3 grid fills the viewport when space allows.
+         Cards never shrink below their content; at 100% zoom / shorter
+         screens the view scrolls instead of clipping card content. */
       #trainersView {
-        overflow: hidden;
+        overflow-y: auto;
+        overflow-x: hidden;
         min-height: 0;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-      }
-      #trainersView::-webkit-scrollbar {
-        width: 0;
-        height: 0;
-        display: none;
       }
       #trainersView #trnGrid {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow: hidden;
-        grid-template-rows: repeat(3, minmax(0, 1fr));
+        flex: 1 0 auto;
+        overflow: visible;
+        grid-template-rows: repeat(3, minmax(min-content, 1fr));
       }
       #trainersView .trn-card {
         min-height: 0;
